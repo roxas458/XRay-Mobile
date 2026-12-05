@@ -11,8 +11,9 @@ android {
         applicationId "org.openxray"
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName "1.6.02"
+        versionCode 2
+        versionName "0.1.0"
+        resValue "string", "mobile_version", versionName
 
         // Crash reporting to GitHub issues. Everything is opt-in at build time
         // so a plain checkout ships a binary with no credentials in it:
@@ -23,7 +24,7 @@ android {
         buildConfigField "String", "GITHUB_TOKEN",
                 "\"${(project.findProperty('OXR_GITHUB_TOKEN') ?: '').toString().replace('"', '\\"')}\""
         buildConfigField "String", "GITHUB_REPO",
-                "\"${(project.findProperty('OXR_GITHUB_REPO') ?: 'Eternal-Entropia/openxray-android').toString()}\""
+                "\"${(project.findProperty('OXR_GITHUB_REPO') ?: 'roxas458/XRay-Mobile').toString()}\""
         // Point this at a Cloudflare Worker to keep the token off the device
         // entirely; the reporter then needs no Authorization header of its own
         // beyond whatever the relay expects.

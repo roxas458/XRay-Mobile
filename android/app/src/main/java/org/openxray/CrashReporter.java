@@ -36,8 +36,8 @@ import java.util.Locale;
  */
 public final class CrashReporter {
 
-    public static final String GITREPORTS_OWNER = "Eternal-Entropia";
-    public static final String GITREPORTS_REPO = "openxray-android";
+    public static final String GITREPORTS_OWNER = "roxas458";
+    public static final String GITREPORTS_REPO = "XRay-Mobile";
     public static final String GITREPORTS_BASE_URL =
             "https://gitreports.com/issue/" + GITREPORTS_OWNER + "/" + GITREPORTS_REPO;
 
