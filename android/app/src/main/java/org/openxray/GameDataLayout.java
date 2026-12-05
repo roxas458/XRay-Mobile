@@ -21,7 +21,7 @@ final class GameDataLayout {
         if (name == null) return false;
         String lower = name.toLowerCase(Locale.ROOT);
         if (lower.equals("thumbs.db") || lower.endsWith(".vc.db")) return false;
-        return lower.matches(".+\\.(?:db|xdb)[0-9]*");
+        return lower.matches(".+\\.(?:db|xdb)[0-9]*") || lower.matches("gamedata(?:_mp)?\\.db[a-z]");
     }
 
     private static void collect(File dir, List<File> out) {
@@ -65,7 +65,7 @@ final class GameDataLayout {
             this.warnings = Collections.unmodifiableList(new ArrayList<>(warnings));
         }
         String summary() {
-            String result = ("cs".equals(mode) ? "Clear Sky" : "CoP") + ": " + archives + " archives (" + archiveBytes / (1024 * 1024) + " MiB), " + saves + " nonempty " + saveExtension + " saves";
+            String result = ("soc".equals(mode) ? "Shadow of Chernobyl" : "cs".equals(mode) ? "Clear Sky" : "CoP") + ": " + archives + " archives (" + archiveBytes / (1024 * 1024) + " MiB), " + saves + " nonempty " + saveExtension + " saves";
             if (!warnings.isEmpty()) result += "\nCheck: " + String.join("; ", warnings);
             return result;
         }
@@ -79,8 +79,18 @@ final class GameDataLayout {
         return inspectModern(root, "cs");
     }
 
+    static Report inspectSoc(File root) {
+        return inspectModern(root, "soc");
+    }
+
+    static Report inspect(File root, String mode) {
+        if ("soc".equals(mode)) return inspectSoc(root);
+        if ("cs".equals(mode)) return inspectClearSky(root);
+        return inspectCop(root);
+    }
+
     private static Report inspectModern(File root, String mode) {
-        String extension = "cs".equals(mode) ? ".sav" : ".scop";
+        String extension = "cop".equals(mode) ? ".scop" : ".sav";
         List<String> warnings = new ArrayList<>();
         File[] archives = collectArchives(root);
         long bytes = 0;
@@ -89,10 +99,19 @@ final class GameDataLayout {
             warnings.add("game directory not found");
             return new Report(mode, extension, 0, 0, 0, warnings);
         }
-        for (String name : new String[]{"levels", "resources", "localization"}) {
-            List<File> group = new ArrayList<>();
-            collect(new File(root, name), group);
-            if (group.isEmpty()) warnings.add("no " + name + " archives (may be a flat/repacked install)");
+        if ("soc".equals(mode)) {
+            boolean hasRootArchives = false;
+            for (File file : archives) {
+                if (root.equals(file.getParentFile()) && file.getName().toLowerCase(Locale.ROOT).startsWith("gamedata.db")) hasRootArchives = true;
+            }
+            if (!hasRootArchives) warnings.add("no root gamedata.db parts (check original SoC installation; alternate layouts may work)");
+            if (new File(root, "gamedata/configs").isDirectory()) warnings.add("gamedata/configs exists; SoC uses gamedata/config (not moved)");
+        } else {
+            for (String name : new String[]{"levels", "resources", "localization"}) {
+                List<File> group = new ArrayList<>();
+                collect(new File(root, name), group);
+                if (group.isEmpty()) warnings.add("no " + name + " archives (may be a flat/repacked install)");
+            }
         }
         File saves = new File(root, "_appdata_/savedgames");
         File[] valid = saves.listFiles(file -> file.isFile() && file.canRead()
@@ -102,9 +121,9 @@ final class GameDataLayout {
             File[] files = dir.listFiles(file -> file.isFile() && file.getName().endsWith(extension));
             if (files != null && files.length > 0) warnings.add("legacy saves in " + legacy + " (not auto-moved)");
         }
-        if ("cs".equals(mode)) {
+        if (!"cop".equals(mode)) {
             File[] other = saves.listFiles(file -> file.isFile() && file.getName().endsWith(".scop"));
-            if (other != null && other.length > 0) warnings.add(".scop saves present; Clear Sky normally writes .sav (not converted)");
+            if (other != null && other.length > 0) warnings.add(".scop saves present; " + ("soc".equals(mode) ? "Shadow of Chernobyl" : "Clear Sky") + " normally writes .sav (not converted)");
             if (valid != null) {
                 int unusual = 0;
                 for (File file : valid) if (!ClearSkyCompatibility.hasEngineSaveHeader(file)) unusual++;
@@ -122,6 +141,10 @@ final class GameDataLayout {
         ensureModernStorage(root, "Clear Sky");
     }
 
+    static void ensureSocStorage(File root) throws IOException {
+        ensureModernStorage(root, "Shadow of Chernobyl");
+    }
+
     private static void ensureModernStorage(File root, String title) throws IOException {
         for (String rel : new String[]{"_appdata_", "_appdata_/savedgames", "_appdata_/logs", "_appdata_/screenshots"}) {
             File dir = new File(root, rel);
@@ -132,14 +155,18 @@ final class GameDataLayout {
     }
 
     static void validateCopFilesystem(String text) throws IOException {
-        validateModernFilesystem(text, "CoP");
+        validateModernFilesystem(text, "CoP", "configs");
     }
 
     static void validateClearSkyFilesystem(String text) throws IOException {
-        validateModernFilesystem(text, "Clear Sky");
+        validateModernFilesystem(text, "Clear Sky", "configs");
     }
 
-    private static void validateModernFilesystem(String text, String title) throws IOException {
+    static void validateSocFilesystem(String text) throws IOException {
+        validateModernFilesystem(text, "Shadow of Chernobyl", "config");
+    }
+
+    private static void validateModernFilesystem(String text, String title, String configFolder) throws IOException {
         Map<String, String[]> aliases = new HashMap<>();
         for (String line : text.split("\\r?\\n")) {
             String trimmed = line.trim();
@@ -159,7 +186,7 @@ final class GameDataLayout {
         requireAlias(title, aliases, "$arch_dir_patches$", "$fs_root$", "patches");
         requireAlias(title, aliases, "$game_arch_mp$", "$fs_root$", "mp");
         requireAlias(title, aliases, "$game_data$", "$fs_root$", "gamedata");
-        requireAlias(title, aliases, "$game_config$", "$game_data$", "configs");
+        requireAlias(title, aliases, "$game_config$", "$game_data$", configFolder);
         requireAlias(title, aliases, "$game_scripts$", "$game_data$", "scripts");
         requireAlias(title, aliases, "$game_saves$", "$app_data_root$", "savedgames");
     }

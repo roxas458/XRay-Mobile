@@ -1,5 +1,14 @@
 # XRay-Mobile changelog
 
+## 0.7.0 — Shadow of Chernobyl
+
+- Recognize legacy lettered gamedata.db parts and inspect root archive layout without imposing CoP folder requirements.
+- Validate SoC filesystem aliases, including singular gamedata/config, and initialize isolated appdata folders.
+- Diagnose nonempty .sav saves, unfamiliar headers, foreign extensions and legacy locations without conversion.
+- Normalize only game_mode=soc in stale configs with backup; preserve inherited Lua and slot settings.
+- Remove inherited save-loading actions from graphics config for all three games.
+- Add 23 host checks (111 expected total). Native startup and gameplay still require device verification.
+
 ## 0.6.0 — Clear Sky
 
 - Clear Sky-specific resource inventory, canonical folders and filesystem alias validation.

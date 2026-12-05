@@ -1,0 +1,7 @@
+# Shadow of Chernobyl 0.7.0
+
+Base 0.6.0: successful Android APK and 88 host checks. Original legally owned SoC data belongs in the soc directory. Recognize numbered and lettered gamedata.db parts, without requiring the separate levels/resources/localization directories used by later games. Inventory warnings are not proof of missing or corrupt resources. Engine archive decryption and loading are unchanged.
+
+Use gamedata/config rather than gamedata/configs; the latter is reported but never moved. Validate the actual installed fsgame aliases and create mode-local _appdata_ folders. Save diagnostics use .sav and the same nonblocking engine-header heuristic as CS (not a complete save validator). Do not rename or convert .scop or legacy saves. Graphics settings no longer insert load_last_save for any game.
+
+Only the selected game_mode key in the SoC compatibility section is normalized; if changed, back up the previous file as openxray.ltx.soc.user.bak. Keep the existing SoC Lua and slot semantics, which differ from CS. No speculative changes to gameplay scripts. Host tests exercise archive names, config normalization, actual packaged fsgame and filesystem fixtures. Device acceptance: startup with original data, main menu, new game, UI and touch navigation, save/load and restart, transition between levels, log collection, independent profiles for all three games. No device performance or gameplay results yet.

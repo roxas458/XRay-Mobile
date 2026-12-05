@@ -437,6 +437,9 @@ public class OpenXRayActivity extends SDLActivity {
             } else if ("cs".equals(gameMode)) {
                 AppLog.i("FileSystem", GameDataLayout.inspectClearSky(dir).summary());
                 GameDataLayout.ensureClearSkyStorage(dir);
+            } else {
+                AppLog.i("FileSystem", GameDataLayout.inspectSoc(dir).summary());
+                GameDataLayout.ensureSocStorage(dir);
             }
 
             // res/ is split per game: res/soc/* for Shadow of Chernobyl,
@@ -482,6 +485,11 @@ public class OpenXRayActivity extends SDLActivity {
                 if (installed == null) throw new java.io.IOException("Cannot read Clear Sky filesystem config");
                 GameDataLayout.validateClearSkyFilesystem(new String(installed, java.nio.charset.StandardCharsets.UTF_8));
                 AppLog.i("FileSystem", "Clear Sky filesystem aliases verified; save directory ready");
+            } else {
+                byte[] installed = readFile(targetFsgame);
+                if (installed == null) throw new java.io.IOException("Cannot read SoC filesystem config");
+                GameDataLayout.validateSocFilesystem(new String(installed, java.nio.charset.StandardCharsets.UTF_8));
+                AppLog.i("FileSystem", "SoC filesystem aliases verified; save directory ready");
             }
         } catch (Exception e) {
             throw new java.io.IOException("Could not prepare game data: " + e.getMessage(), e);
@@ -712,6 +720,21 @@ public class OpenXRayActivity extends SDLActivity {
                 throw new java.io.IOException("Cannot create config directory " + configDir);
             }
             File cfg = new File(configDir, "openxray.ltx");
+            if ("soc".equals(gameMode)) {
+                byte[] original = readFile(cfg);
+                if (original == null) throw new java.io.IOException("Missing SoC compatibility config");
+                String previous = new String(original, java.nio.charset.StandardCharsets.UTF_8);
+                String corrected = SocCompatibility.prepareConfig(previous);
+                if (!previous.equals(corrected)) {
+                    File backup = new File(configDir, "openxray.ltx.soc.user.bak");
+                    if (!backup.exists()) {
+                        try (java.io.InputStream in = new java.io.ByteArrayInputStream(original)) { copyAtomically(in, backup); }
+                    }
+                    try (java.io.InputStream in = new java.io.ByteArrayInputStream(corrected.getBytes(java.nio.charset.StandardCharsets.UTF_8))) { copyAtomically(in, cfg); }
+                }
+                AppLog.i("FileSystem", "SoC game_mode verified; inherited Lua and slot configuration preserved");
+                return;
+            }
             if ("cs".equals(gameMode)) {
                 byte[] original = readFile(cfg);
                 if (original == null) throw new java.io.IOException("Missing Clear Sky compatibility config");
