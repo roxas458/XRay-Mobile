@@ -9,3 +9,7 @@ With diagnostics enabled, a foreground handler samples Java heap, native heap al
 Unchanged files previously selected for extraction are compared using two 8 KiB buffers, checked for cancellation, and not rewritten if identical; changed scripts/shaders still follow inherited replacement rules. This may reduce storage writes on repeat launches but does not cache archive data or guarantee reduced startup time. Native data loading/allocators unchanged.
 
 Device acceptance: compare 30/45/60 targets at identical quality and resolution; track frame times, memory, thermal states and load duration across multiple runs; check background/foreground transitions and actual game logs for each title. 23 new host checks, expected 157 total; no hardware benchmarks yet.
+
+## CI recovery
+
+The first 0.9.0 attempt passed all 157 host checks and installed the Android toolchain, but Maven Central returned HTTP 429 before compilation. Gradle dependency caching is enabled using setup-java with Android Gradle files as the cache inputs. Build retries at most twice after 90/180 seconds, only when output reports a 429 rate limit. Other failures exit immediately. The first run may still have a cold cache; external rate limits cannot be guaranteed to disappear. No engine code is changed by this CI fix.
