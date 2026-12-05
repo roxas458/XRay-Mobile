@@ -503,7 +503,25 @@ public class LauncherActivity extends AppCompatActivity {
         return "soc";
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (mEditGamePath != null && mTextPathStatus != null) checkGamePathStatus();
+    }
+
+    private boolean hasStorageAccess() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                ? Environment.isExternalStorageManager()
+                : ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                    == PackageManager.PERMISSION_GRANTED;
+    }
+
     private void checkGamePathStatus() {
+        if (!hasStorageAccess()) {
+            mTextPathStatus.setText("Storage permission required");
+            mTextPathStatus.setTextColor(ContextCompat.getColor(this, R.color.status_red));
+            return;
+        }
         String pathStr = mEditGamePath.getText().toString().trim();
         if (pathStr.isEmpty()) {
             mTextPathStatus.setText("Path not specified");
@@ -517,12 +535,12 @@ public class LauncherActivity extends AppCompatActivity {
         String mode = selectedGameMode();
         File dir = new File(pathStr, mode);
 
-        File[] dbFiles = AppLog.collectDatabaseArchives(dir);
-        if (dbFiles != null && dbFiles.length > 0) {
-            mTextPathStatus.setText("✓ Found " + dbFiles.length + " game archives for " + mode + " in " + dir.getAbsolutePath());
+        try {
+            int count = RuntimePreflight.validateGameDirectory(dir, AppLog.collectDatabaseArchives(dir));
+            mTextPathStatus.setText("✓ Found " + count + " readable game archives for " + mode);
             mTextPathStatus.setTextColor(ContextCompat.getColor(this, R.color.status_green));
-        } else {
-            mTextPathStatus.setText("✗ No game archives in " + dir.getAbsolutePath() + " — copy the " + mode + " archives there");
+        } catch (java.io.IOException | SecurityException e) {
+            mTextPathStatus.setText("✗ " + e.getMessage());
             mTextPathStatus.setTextColor(ContextCompat.getColor(this, R.color.status_red));
         }
     }
@@ -554,6 +572,16 @@ public class LauncherActivity extends AppCompatActivity {
         savePreferences();
 
         String basePath = mEditGamePath.getText().toString().trim();
+        if (!hasStorageAccess()) {
+            Toast.makeText(this, "Grant storage access, then press Start again.", Toast.LENGTH_LONG).show();
+            checkAndRequestPermissions();
+            return;
+        }
+        if (basePath.isEmpty()) {
+            checkGamePathStatus();
+            Toast.makeText(this, "Select a game data directory first.", Toast.LENGTH_LONG).show();
+            return;
+        }
 
         String gameMode = "soc";
         if (mRadioCs.isChecked()) {
@@ -566,10 +594,13 @@ public class LauncherActivity extends AppCompatActivity {
         // Saves, configs, logs and gamedata.db of different games never mix.
         String pathStr = basePath.isEmpty() ? basePath : new File(basePath, gameMode).getAbsolutePath();
         File dir = new File(pathStr);
-        if (!pathStr.isEmpty() && !dir.exists()) {
-            try {
-                dir.mkdirs();
-            } catch (Exception ignored) {}
+        try {
+            RuntimePreflight.validateGameDirectory(dir, AppLog.collectDatabaseArchives(dir));
+        } catch (java.io.IOException | SecurityException e) {
+            checkGamePathStatus();
+            new AlertDialog.Builder(this).setTitle("Game data not ready")
+                    .setMessage(e.getMessage()).setPositiveButton("OK", null).show();
+            return;
         }
 
         // Build args string

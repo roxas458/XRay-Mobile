@@ -1,8 +1,8 @@
-# XRay-Mobile — 0.1.0 Foundation
+# XRay-Mobile — 0.2.0 Android Runtime
 
 Unofficial Android development fork of [Eternal-Entropia/openxray-android](https://github.com/Eternal-Entropia/openxray-android), based on OpenXRay. The Android port is credited to Eternal Entropia and lesad710; see the original README below and both license files.
 
-**Development alpha:** the launcher exposes all three games, but successful compilation, installation and gameplay of this fork have not yet been verified. See [Foundation build and validation guide](doc/xray-mobile-foundation.md).
+**Development alpha:** the launcher exposes all three games, but successful compilation, installation and gameplay of this fork have not yet been verified. See [Foundation build and validation guide](doc/xray-mobile-foundation.md) and [Android Runtime validation notes](doc/xray-mobile-runtime.md).
 
 The mobile application version is independent of the upstream engine version. Original PC game files must come from a lawful copy and are not supplied as part of this project.
 
