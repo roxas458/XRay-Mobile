@@ -1,5 +1,13 @@
 # XRay-Mobile changelog
 
+## 0.6.0 — Clear Sky
+
+- Clear Sky-specific resource inventory, canonical folders and filesystem alias validation.
+- Count native .sav files; warn about foreign extensions, legacy save locations and unrecognized save headers. No conversion or deletion.
+- Restore game_mode=cs and legacy slot ordering in stale Clear Sky configs, with one pre-change backup. Preserve user Lua choices and report differences from bundled defaults.
+- Remove inherited save-loading actions from Clear Sky graphics writes; CoP behavior unchanged.
+- Add 24 host checks; real-device gameplay, Lua behavior and save loading still unvalidated.
+
 ## 0.5.0 — Call of Pripyat
 
 - Recognize .db/.xdb numbered archives and ignore unrelated Windows database files.

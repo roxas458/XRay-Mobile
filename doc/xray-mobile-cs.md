@@ -1,0 +1,7 @@
+# Clear Sky 0.6.0
+
+Base 0.5.0 built successfully with 64 host checks. Use the existing cs subfolder containing legally owned Clear Sky archives. Canonical filesystem aliases are taken from res/cs/fsgame.ltx; the launcher reports resource groups and creates isolated _appdata_ directories. Missing archive groups are warnings because flat archives may be valid. Native source alife_space.h defines SAVE_EXTENSION_LEGACY as .sav, and alife_storage_manager.cpp uses it for ClearSkyMode. The Java header check mirrors CSavedGameWrapper::valid_saved_game (marker 0xffffffff, version >= 7); a matching header does not prove a save is valid. Warnings are nonblocking. Existing files are not moved, deleted, or converted.
+
+The bundled Clear Sky compatibility config requires game_mode=cs and minus_one_slot_ordering=true. Existing stale copies are corrected atomically with a pre-change backup openxray.ltx.cs.user.bak. Only these two keys are normalized; custom Lua settings are preserved, with a warning if they differ from the inherited recommendations (allow_nil_conversion=true and allow_escape_sequences=false). The original warning about nil conversion remains relevant. No change to Lua binding semantics. CoP tests remain in CI.
+
+Device acceptance: launch clean CS data, start new game, verify inventory and interaction, detector/PDA, UI, save and reload .sav, restart, travel between areas, verify no data crossover with CoP, check native logs. No actual gameplay or performance test performed. 24 new host checks, 88 total expected.

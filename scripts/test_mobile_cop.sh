@@ -3,5 +3,5 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-javac -d "$tmp" android/app/src/main/java/org/openxray/GameDataLayout.java scripts/tests/GameDataLayoutTest.java
+javac -d "$tmp" android/app/src/main/java/org/openxray/GameDataLayout.java android/app/src/main/java/org/openxray/ClearSkyCompatibility.java scripts/tests/GameDataLayoutTest.java
 java -cp "$tmp" org.openxray.GameDataLayoutTest

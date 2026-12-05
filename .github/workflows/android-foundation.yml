@@ -19,6 +19,7 @@ on:
       - 'scripts/test_mobile_rendering.sh'
       - 'scripts/test_mobile_touch.sh'
       - 'scripts/test_mobile_cop.sh'
+      - 'scripts/test_mobile_cs.sh'
       - '.github/legacy-workflows/**'
       - 'scripts/tests/**'
       - '.github/workflows/android-foundation.yml'
@@ -61,6 +62,8 @@ jobs:
         run: bash scripts/test_mobile_touch.sh
       - name: Test Call of Pripyat data layout
         run: bash scripts/test_mobile_cop.sh
+      - name: Test Clear Sky data and compatibility
+        run: bash scripts/test_mobile_cs.sh
       - name: Install Android toolchain
         run: |
           set -euo pipefail
@@ -83,17 +86,17 @@ jobs:
           python3 scripts/verify_mobile_apk.py "$apk"
           "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$apk" > apk-badging.txt
           grep -F "package: name='org.openxray'" apk-badging.txt
-          grep -F "versionName='0.5.0'" apk-badging.txt
-          grep -F "versionCode='6'" apk-badging.txt
+          grep -F "versionName='0.6.0'" apk-badging.txt
+          grep -F "versionCode='7'" apk-badging.txt
           mkdir -p mobile-artifact
-          cp "$apk" mobile-artifact/XRay-Mobile-0.5.0-arm64-debug.apk
+          cp "$apk" mobile-artifact/XRay-Mobile-0.6.0-arm64-debug.apk
           mv apk-badging.txt mobile-artifact/
           git rev-parse HEAD > mobile-artifact/commit.txt
           cd mobile-artifact
           sha256sum *.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: XRay-Mobile-0.5.0-arm64-debug
+          name: XRay-Mobile-0.6.0-arm64-debug
           path: mobile-artifact/
           if-no-files-found: error
           retention-days: 7

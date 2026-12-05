@@ -434,6 +434,9 @@ public class OpenXRayActivity extends SDLActivity {
                 GameDataLayout.Report report = GameDataLayout.inspectCop(dir);
                 AppLog.i("FileSystem", report.summary());
                 GameDataLayout.ensureCopStorage(dir);
+            } else if ("cs".equals(gameMode)) {
+                AppLog.i("FileSystem", GameDataLayout.inspectClearSky(dir).summary());
+                GameDataLayout.ensureClearSkyStorage(dir);
             }
 
             // res/ is split per game: res/soc/* for Shadow of Chernobyl,
@@ -474,6 +477,11 @@ public class OpenXRayActivity extends SDLActivity {
                 if (installed == null) throw new java.io.IOException("Cannot read CoP filesystem config");
                 GameDataLayout.validateCopFilesystem(new String(installed, java.nio.charset.StandardCharsets.UTF_8));
                 AppLog.i("FileSystem", "CoP filesystem aliases verified; save directory ready");
+            } else if ("cs".equals(gameMode)) {
+                byte[] installed = readFile(targetFsgame);
+                if (installed == null) throw new java.io.IOException("Cannot read Clear Sky filesystem config");
+                GameDataLayout.validateClearSkyFilesystem(new String(installed, java.nio.charset.StandardCharsets.UTF_8));
+                AppLog.i("FileSystem", "Clear Sky filesystem aliases verified; save directory ready");
             }
         } catch (Exception e) {
             throw new java.io.IOException("Could not prepare game data: " + e.getMessage(), e);
@@ -704,6 +712,24 @@ public class OpenXRayActivity extends SDLActivity {
                 throw new java.io.IOException("Cannot create config directory " + configDir);
             }
             File cfg = new File(configDir, "openxray.ltx");
+            if ("cs".equals(gameMode)) {
+                byte[] original = readFile(cfg);
+                if (original == null) throw new java.io.IOException("Missing Clear Sky compatibility config");
+                String previous = new String(original, java.nio.charset.StandardCharsets.UTF_8);
+                String corrected = ClearSkyCompatibility.prepareConfig(previous);
+                if (!previous.equals(corrected)) {
+                    File backup = new File(configDir, "openxray.ltx.cs.user.bak");
+                    if (!backup.exists()) {
+                        try (java.io.InputStream in = new java.io.ByteArrayInputStream(original)) { copyAtomically(in, backup); }
+                    }
+                    try (java.io.InputStream in = new java.io.ByteArrayInputStream(corrected.getBytes(java.nio.charset.StandardCharsets.UTF_8))) { copyAtomically(in, cfg); }
+                }
+                if (!ClearSkyCompatibility.hasRecommendedLuaConfig(corrected)) {
+                    AppLog.w("FileSystem", "Clear Sky Lua settings differ from bundled recommendations; user choices preserved");
+                }
+                AppLog.i("FileSystem", "Clear Sky game_mode and legacy slot ordering configured");
+                return;
+            }
             java.util.List<String> lines = new java.util.ArrayList<>();
             if (cfg.exists()) {
                 try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.FileReader(cfg))) {

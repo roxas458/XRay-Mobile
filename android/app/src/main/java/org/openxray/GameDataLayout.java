@@ -50,31 +50,44 @@ final class GameDataLayout {
     }
 
     static final class Report {
+        final String mode;
+        final String saveExtension;
         final int archives;
         final int saves;
         final long archiveBytes;
         final List<String> warnings;
-        Report(int archives, int saves, long bytes, List<String> warnings) {
+        Report(String mode, String saveExtension, int archives, int saves, long bytes, List<String> warnings) {
+            this.mode = mode;
+            this.saveExtension = saveExtension;
             this.archives = archives;
             this.saves = saves;
             this.archiveBytes = bytes;
             this.warnings = Collections.unmodifiableList(new ArrayList<>(warnings));
         }
         String summary() {
-            String result = "CoP: " + archives + " archives (" + archiveBytes / (1024 * 1024) + " MiB), " + saves + " native .scop saves";
+            String result = ("cs".equals(mode) ? "Clear Sky" : "CoP") + ": " + archives + " archives (" + archiveBytes / (1024 * 1024) + " MiB), " + saves + " nonempty " + saveExtension + " saves";
             if (!warnings.isEmpty()) result += "\nCheck: " + String.join("; ", warnings);
             return result;
         }
     }
 
     static Report inspectCop(File root) {
+        return inspectModern(root, "cop");
+    }
+
+    static Report inspectClearSky(File root) {
+        return inspectModern(root, "cs");
+    }
+
+    private static Report inspectModern(File root, String mode) {
+        String extension = "cs".equals(mode) ? ".sav" : ".scop";
         List<String> warnings = new ArrayList<>();
         File[] archives = collectArchives(root);
         long bytes = 0;
         for (File file : archives) bytes += file.length();
         if (root == null || !root.isDirectory()) {
             warnings.add("game directory not found");
-            return new Report(0, 0, 0, warnings);
+            return new Report(mode, extension, 0, 0, 0, warnings);
         }
         for (String name : new String[]{"levels", "resources", "localization"}) {
             List<File> group = new ArrayList<>();
@@ -83,25 +96,50 @@ final class GameDataLayout {
         }
         File saves = new File(root, "_appdata_/savedgames");
         File[] valid = saves.listFiles(file -> file.isFile() && file.canRead()
-                && file.length() > 0 && file.getName().endsWith(".scop"));
+                && file.length() > 0 && file.getName().endsWith(extension));
         for (String legacy : new String[]{"savedgames", "appdata/savedgames"}) {
             File dir = new File(root, legacy);
-            File[] files = dir.listFiles(file -> file.isFile() && file.getName().endsWith(".scop"));
+            File[] files = dir.listFiles(file -> file.isFile() && file.getName().endsWith(extension));
             if (files != null && files.length > 0) warnings.add("legacy saves in " + legacy + " (not auto-moved)");
         }
-        return new Report(archives.length, valid == null ? 0 : valid.length, bytes, warnings);
+        if ("cs".equals(mode)) {
+            File[] other = saves.listFiles(file -> file.isFile() && file.getName().endsWith(".scop"));
+            if (other != null && other.length > 0) warnings.add(".scop saves present; Clear Sky normally writes .sav (not converted)");
+            if (valid != null) {
+                int unusual = 0;
+                for (File file : valid) if (!ClearSkyCompatibility.hasEngineSaveHeader(file)) unusual++;
+                if (unusual > 0) warnings.add(unusual + " .sav files have an unrecognized engine header; actual load not tested");
+            }
+        }
+        return new Report(mode, extension, archives.length, valid == null ? 0 : valid.length, bytes, warnings);
     }
 
     static void ensureCopStorage(File root) throws IOException {
+        ensureModernStorage(root, "CoP");
+    }
+
+    static void ensureClearSkyStorage(File root) throws IOException {
+        ensureModernStorage(root, "Clear Sky");
+    }
+
+    private static void ensureModernStorage(File root, String title) throws IOException {
         for (String rel : new String[]{"_appdata_", "_appdata_/savedgames", "_appdata_/logs", "_appdata_/screenshots"}) {
             File dir = new File(root, rel);
             if ((!dir.isDirectory() && !dir.mkdirs()) || !dir.canRead() || !dir.canWrite()) {
-                throw new IOException("CoP data directory not writable: " + dir);
+                throw new IOException(title + " data directory not writable: " + dir);
             }
         }
     }
 
     static void validateCopFilesystem(String text) throws IOException {
+        validateModernFilesystem(text, "CoP");
+    }
+
+    static void validateClearSkyFilesystem(String text) throws IOException {
+        validateModernFilesystem(text, "Clear Sky");
+    }
+
+    private static void validateModernFilesystem(String text, String title) throws IOException {
         Map<String, String[]> aliases = new HashMap<>();
         for (String line : text.split("\\r?\\n")) {
             String trimmed = line.trim();
@@ -113,24 +151,24 @@ final class GameDataLayout {
             for (int i = 0; i < parts.length; i++) parts[i] = parts[i].trim().replace('\\', '/');
             aliases.put(name, parts);
         }
-        requireAlias(aliases, "$app_data_root$", "$fs_root$", "_appdata_");
-        requireAlias(aliases, "$arch_dir$", "$fs_root$", "");
-        requireAlias(aliases, "$arch_dir_levels$", "$fs_root$", "levels");
-        requireAlias(aliases, "$arch_dir_resources$", "$fs_root$", "resources");
-        requireAlias(aliases, "$arch_dir_localization$", "$fs_root$", "localization");
-        requireAlias(aliases, "$arch_dir_patches$", "$fs_root$", "patches");
-        requireAlias(aliases, "$game_arch_mp$", "$fs_root$", "mp");
-        requireAlias(aliases, "$game_data$", "$fs_root$", "gamedata");
-        requireAlias(aliases, "$game_config$", "$game_data$", "configs");
-        requireAlias(aliases, "$game_scripts$", "$game_data$", "scripts");
-        requireAlias(aliases, "$game_saves$", "$app_data_root$", "savedgames");
+        requireAlias(title, aliases, "$app_data_root$", "$fs_root$", "_appdata_");
+        requireAlias(title, aliases, "$arch_dir$", "$fs_root$", "");
+        requireAlias(title, aliases, "$arch_dir_levels$", "$fs_root$", "levels");
+        requireAlias(title, aliases, "$arch_dir_resources$", "$fs_root$", "resources");
+        requireAlias(title, aliases, "$arch_dir_localization$", "$fs_root$", "localization");
+        requireAlias(title, aliases, "$arch_dir_patches$", "$fs_root$", "patches");
+        requireAlias(title, aliases, "$game_arch_mp$", "$fs_root$", "mp");
+        requireAlias(title, aliases, "$game_data$", "$fs_root$", "gamedata");
+        requireAlias(title, aliases, "$game_config$", "$game_data$", "configs");
+        requireAlias(title, aliases, "$game_scripts$", "$game_data$", "scripts");
+        requireAlias(title, aliases, "$game_saves$", "$app_data_root$", "savedgames");
     }
 
-    private static void requireAlias(Map<String, String[]> aliases, String name, String parent, String folder) throws IOException {
+    private static void requireAlias(String title, Map<String, String[]> aliases, String name, String parent, String folder) throws IOException {
         String[] parts = aliases.get(name);
         String location = parts == null || parts.length < 4 ? "" : parts[3].replaceAll("/+$", "");
         if (parts == null || parts.length < 3 || !parent.equals(parts[2]) || !folder.equals(location)) {
-            throw new IOException("Missing or incorrect CoP filesystem alias: " + name);
+            throw new IOException("Missing or incorrect " + title + " filesystem alias: " + name);
         }
     }
 }

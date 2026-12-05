@@ -540,8 +540,8 @@ public class LauncherActivity extends AppCompatActivity {
         try {
             int count = RuntimePreflight.validateGameDirectory(dir, AppLog.collectDatabaseArchives(dir));
             String summary = "✓ Found " + count + " readable game archives for " + mode;
-            if ("cop".equals(mode)) {
-                GameDataLayout.Report report = GameDataLayout.inspectCop(dir);
+            if ("cop".equals(mode) || "cs".equals(mode)) {
+                GameDataLayout.Report report = "cs".equals(mode) ? GameDataLayout.inspectClearSky(dir) : GameDataLayout.inspectCop(dir);
                 summary += "\n" + report.summary();
                 mTextPathStatus.setTextColor(ContextCompat.getColor(this, report.warnings.isEmpty() ? R.color.status_green : R.color.amber_primary));
             } else {
@@ -606,6 +606,7 @@ public class LauncherActivity extends AppCompatActivity {
         try {
             RuntimePreflight.validateGameDirectory(dir, AppLog.collectDatabaseArchives(dir));
             if ("cop".equals(gameMode)) AppLog.i("Launcher", GameDataLayout.inspectCop(dir).summary());
+            if ("cs".equals(gameMode)) AppLog.i("Launcher", GameDataLayout.inspectClearSky(dir).summary());
         } catch (java.io.IOException | SecurityException e) {
             checkGamePathStatus();
             new AlertDialog.Builder(this).setTitle("Game data not ready")
@@ -1024,7 +1025,7 @@ public class LauncherActivity extends AppCompatActivity {
     private void updateUserLtxSettingsIfChanged(String modePathStr, String gameMode, String diff,
             boolean noShadows, boolean dLights, boolean noSun, boolean fastDxt,
             String graphicsPreset, int resW, int resH) {
-        String sig = "render-v5|" + new File(modePathStr).getAbsolutePath() + "|" + graphicsPreset + "|" + resW + "x" + resH + "|"
+        String sig = ("cs".equals(gameMode) ? "render-v6-cs|" : "render-v5|") + new File(modePathStr).getAbsolutePath() + "|" + graphicsPreset + "|" + resW + "x" + resH + "|"
                 + noShadows + "|" + dLights + "|" + noSun + "|" + fastDxt + "|" + diff;
         String key = "applied_gfx_signature_" + gameMode;
         String prev = mPrefs.getString(key, null);
@@ -1162,8 +1163,9 @@ public class LauncherActivity extends AppCompatActivity {
                     while ((line = reader.readLine()) != null) {
                         String trimmed = line.trim();
                         // load_last_save is an action, not a graphics variable.
-                        // Remove only this inherited auto-load command for CoP.
-                        if ("cop".equals(new File(pathStr).getName()) && GameDataLayout.isAutoLoadCommand(trimmed)) continue;
+                        // Remove only this inherited auto-load command for CoP/CS.
+                        String mode = new File(pathStr).getName();
+                        if (("cop".equals(mode) || "cs".equals(mode)) && GameDataLayout.isAutoLoadCommand(trimmed)) continue;
                         if (!"none".equals(graphicsPreset) && isManagedGraphicsKey(trimmed)) {
                             continue;
                         }
@@ -1185,7 +1187,9 @@ public class LauncherActivity extends AppCompatActivity {
                 lines.add("renderer renderer_rgl");
             }
 
-            if ("cop".equals(new File(pathStr).getName())) {
+            if ("cs".equals(new File(pathStr).getName())) {
+                AppLog.i("Launcher", "Clear Sky save inventory: " + GameDataLayout.inspectClearSky(new File(pathStr)).summary());
+            } else if ("cop".equals(new File(pathStr).getName())) {
                 // The in-game menu chooses a save from $game_saves$. Never execute
                 // a save-loading command as a side effect of graphics updates.
                 AppLog.i("Launcher", "CoP save inventory: " + GameDataLayout.inspectCop(new File(pathStr)).summary());
