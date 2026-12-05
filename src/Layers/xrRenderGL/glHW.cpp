@@ -212,7 +212,7 @@ void CHW::CreateDevice(SDL_Window* hWnd)
 #endif
     }
 
-    int iMaxVTFUnits, iMaxCTIUnits;
+    int iMaxVTFUnits = 0, iMaxCTIUnits = 0;
     glGetIntegerv(GL_MAX_VERTEX_TEXTURE_IMAGE_UNITS, &iMaxVTFUnits);
     glGetIntegerv(GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, &iMaxCTIUnits);
 
@@ -232,9 +232,21 @@ void CHW::CreateDevice(SDL_Window* hWnd)
 
     Msg("* [GLES] Active Renderer: [%s]", AdapterName ? AdapterName : "Unknown");
     Msg("* [GLES] Active Vendor: [%s]", glGetString(GL_VENDOR) ? reinterpret_cast<pcstr>(glGetString(GL_VENDOR)) : "Unknown");
-    Msg("* GPU vendor: [%s] device: [%s]", glGetString(GL_VENDOR), AdapterName);
-    Msg("* GPU OpenGL version: %s", OpenGLVersionString);
-    Msg("* GPU OpenGL shading language version: %s", ShadingVersion);
+    const auto vendor = reinterpret_cast<pcstr>(glGetString(GL_VENDOR));
+    Msg("* GPU vendor: [%s] device: [%s]", vendor ? vendor : "Unknown", AdapterName ? AdapterName : "Unknown");
+    Msg("* GPU OpenGL version: %s", OpenGLVersionString ? OpenGLVersionString : "Unknown");
+    Msg("* GPU OpenGL shading language version: %s", ShadingVersion ? ShadingVersion : "Unknown");
+#if defined(XR_PLATFORM_ANDROID) || defined(XRAY_USE_GLES)
+    GLint major = 0, minor = 0, maxTexture = 0, maxDrawBuffers = 0, maxAttachments = 0;
+    glGetIntegerv(GL_MAJOR_VERSION, &major);
+    glGetIntegerv(GL_MINOR_VERSION, &minor);
+    if (major >= 3) ESVersion = major * 10 + minor;
+    glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxTexture);
+    glGetIntegerv(GL_MAX_DRAW_BUFFERS, &maxDrawBuffers);
+    glGetIntegerv(GL_MAX_COLOR_ATTACHMENTS, &maxAttachments);
+    Msg("* [Mobile GPU] actual GLES %d.%d, texture limit %d, draw buffers %d, color attachments %d",
+        major, minor, maxTexture, maxDrawBuffers, maxAttachments);
+#endif
     Msg("* GPU OpenGL VTF units: [%d] CTI units: [%d]", iMaxVTFUnits, iMaxCTIUnits);
     Msg("* GL_EXT_clip_cull_distance (hardware gl_ClipDistance): %s", ClipCullDistanceSupported ? "yes" : "no");
 

@@ -33,6 +33,7 @@ public class OpenXRayActivity extends SDLActivity {
     private volatile boolean mPreparationCancelled = false;
     private static final Object GAME_DATA_IO_LOCK = new Object();
     private View mLoadingOverlay;
+    private String mEffectiveRenderBackend = RenderPolicy.NATIVE;
 
     @Override
     protected String[] getLibraries() {
@@ -51,24 +52,17 @@ public class OpenXRayActivity extends SDLActivity {
 
     @Override
     public void loadLibraries() {
-        Intent intent = getIntent();
-        String backend = (intent != null && intent.hasExtra("extra_render_backend"))
-            ? intent.getStringExtra("extra_render_backend")
-            : "native";
-
-        if ("angle_vulkan".equalsIgnoreCase(backend) || "angle_gles".equalsIgnoreCase(backend)) {
-            AppLog.i("Libraries", "Preloading ANGLE native libraries for " + backend + "...");
+        if (RenderPolicy.isAngle(mEffectiveRenderBackend)) {
             try {
+                org.libsdl.app.SDL.loadLibrary("c++_shared", this);
                 org.libsdl.app.SDL.loadLibrary("EGL_angle", this);
-                AppLog.i("Libraries", "  -> Preloaded libEGL_angle.so successfully");
-            } catch (Throwable t) {
-                AppLog.w("Libraries", "  -> Note: libEGL_angle.so preload: " + t.getMessage());
-            }
-            try {
                 org.libsdl.app.SDL.loadLibrary("GLESv2_angle", this);
-                AppLog.i("Libraries", "  -> Preloaded libGLESv2_angle.so successfully");
-            } catch (Throwable t) {
-                AppLog.w("Libraries", "  -> Note: libGLESv2_angle.so preload: " + t.getMessage());
+                AppLog.i("RenderBackend", "ANGLE preload succeeded");
+            } catch (LinkageError | RuntimeException error) {
+                AppLog.e("RenderBackend", "ANGLE preload failed; native driver requested", error);
+                clearRenderEnvironment();
+                mEffectiveRenderBackend = RenderPolicy.NATIVE;
+                Toast.makeText(this, "ANGLE preload failed. Trying native OpenGL ES.", Toast.LENGTH_LONG).show();
             }
         }
 
@@ -171,69 +165,47 @@ public class OpenXRayActivity extends SDLActivity {
         AppLog.i("Activity", "OpenXRayActivity onCreate finished successfully");
     }
 
-    private String findNativeLib(String libName) {
-        try {
-            String appLibDir = getApplicationInfo().nativeLibraryDir;
-            if (appLibDir != null) {
-                File f = new File(appLibDir, libName);
-                if (f.exists()) {
-                    AppLog.i("RenderBackend", "Found " + libName + " in app nativeLibraryDir: " + f.getAbsolutePath());
-                    return f.getAbsolutePath();
-                }
-            }
-        } catch (Exception ignored) {}
-
-        String[] systemDirs = {
-            "/apex/com.android.angle/lib64",
-            "/system/lib64/egl",
-            "/vendor/lib64/egl"
-        };
-        for (String dir : systemDirs) {
-            File f = new File(dir, libName);
-            if (f.exists()) {
-                AppLog.i("RenderBackend", "Found " + libName + " in system path: " + f.getAbsolutePath());
-                return f.getAbsolutePath();
+    private void clearRenderEnvironment() {
+        for (String key : new String[]{"SDL_VIDEO_EGL_DRIVER", "SDL_VIDEO_GL_DRIVER", "ANGLE_DEFAULT_PLATFORM"}) {
+            try {
+                android.system.Os.unsetenv(key);
+            } catch (Exception e) {
+                AppLog.e("RenderBackend", "Could not clear " + key, e);
+                throw new IllegalStateException("Cannot reset renderer environment", e);
             }
         }
-        return null;
     }
 
-    private void configureRenderBackend(String backend) {
-        if ("angle_vulkan".equalsIgnoreCase(backend) || "angle_gles".equalsIgnoreCase(backend)) {
-            // NOTE: valid ANGLE_DEFAULT_PLATFORM values are vulkan/gl/d3d11/metal/null.
-            // On Android, "gl" selects the native OpenGL ES backend (EGL_PLATFORM_ANGLE_TYPE_OPENGLES_ANGLE).
-            String platform = "angle_vulkan".equalsIgnoreCase(backend) ? "vulkan" : "gl";
-            AppLog.i("RenderBackend", ">>> Configuring ANGLE (" + platform + " backend) <<<");
-
-            String eglPath = findNativeLib("libEGL_angle.so");
-            String glesPath = findNativeLib("libGLESv2_angle.so");
-
-            if (eglPath != null && glesPath != null) {
-                try {
-                    android.system.Os.setenv("SDL_VIDEO_EGL_DRIVER", eglPath, true);
-                    android.system.Os.setenv("SDL_VIDEO_GL_DRIVER", glesPath, true);
-                    android.system.Os.setenv("ANGLE_DEFAULT_PLATFORM", platform, true);
-                    AppLog.i("RenderBackend", "Environment configured for ANGLE: EGL=" + eglPath + ", GLES=" + glesPath + ", PLATFORM=" + platform);
-                } catch (Exception e) {
-                    AppLog.e("RenderBackend", "Failed to set environment variables for ANGLE: " + e.getMessage(), e);
-                }
-            } else {
-                AppLog.e("RenderBackend", "ANGLE libraries (libEGL_angle.so / libGLESv2_angle.so) not found in APK or system! Falling back to Native OpenGLES.");
-                runOnUiThread(() -> Toast.makeText(this, "ANGLE libraries not found in APK. Using Native OpenGLES.", Toast.LENGTH_LONG).show());
-                try {
-                    android.system.Os.unsetenv("SDL_VIDEO_EGL_DRIVER");
-                    android.system.Os.unsetenv("SDL_VIDEO_GL_DRIVER");
-                    android.system.Os.unsetenv("ANGLE_DEFAULT_PLATFORM");
-                } catch (Exception ignored) {}
-            }
-        } else {
-            AppLog.i("RenderBackend", ">>> Using Native OpenGLES backend (system driver) <<<");
+    private void configureRenderBackend(String requested) {
+        clearRenderEnvironment();
+        String path = getApplicationInfo().nativeLibraryDir;
+        File dir = path == null ? null : new File(path);
+        boolean hasVulkan = getPackageManager().hasSystemFeature(
+                PackageManager.FEATURE_VULKAN_HARDWARE_VERSION);
+        boolean angleReady = RenderPolicy.hasAnglePair(dir);
+        mEffectiveRenderBackend = RenderPolicy.resolve(requested, angleReady, hasVulkan);
+        android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        android.content.pm.ConfigurationInfo info = am == null ? null : am.getDeviceConfigurationInfo();
+        AppLog.i("RenderBackend", "Requested=" + requested + ", selected=" + mEffectiveRenderBackend
+                + ", packagedANGLE=" + angleReady + ", VulkanFeature=" + hasVulkan
+                + ", advertisedGLES=" + (info == null ? "unknown" : info.getGlEsVersion()));
+        if (RenderPolicy.isAngle(mEffectiveRenderBackend)) {
             try {
-                android.system.Os.unsetenv("SDL_VIDEO_EGL_DRIVER");
-                android.system.Os.unsetenv("SDL_VIDEO_GL_DRIVER");
-                android.system.Os.unsetenv("ANGLE_DEFAULT_PLATFORM");
-            } catch (Exception ignored) {}
+                android.system.Os.setenv("SDL_VIDEO_EGL_DRIVER", new File(dir, "libEGL_angle.so").getAbsolutePath(), true);
+                android.system.Os.setenv("SDL_VIDEO_GL_DRIVER", new File(dir, "libGLESv2_angle.so").getAbsolutePath(), true);
+                android.system.Os.setenv("ANGLE_DEFAULT_PLATFORM",
+                        RenderPolicy.ANGLE_VULKAN.equals(mEffectiveRenderBackend) ? "vulkan" : "gl", true);
+            } catch (Exception e) {
+                AppLog.e("RenderBackend", "ANGLE environment setup failed", e);
+                clearRenderEnvironment();
+                mEffectiveRenderBackend = RenderPolicy.NATIVE;
+            }
         }
+        if (RenderPolicy.isAngle(requested) && !RenderPolicy.isAngle(mEffectiveRenderBackend)) {
+            Toast.makeText(this, "Requested ANGLE mode unavailable. Using native OpenGL ES.", Toast.LENGTH_LONG).show();
+        }
+        AppLog.i("RenderBackend", "Effective requested backend: " + mEffectiveRenderBackend
+                + " (actual GPU renderer is reported by the native GL context)");
     }
 
     @Override

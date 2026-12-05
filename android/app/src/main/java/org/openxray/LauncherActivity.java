@@ -507,6 +507,7 @@ public class LauncherActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         if (mEditGamePath != null && mTextPathStatus != null) checkGamePathStatus();
+        updateRenderBackendStatus();
     }
 
     private boolean hasStorageAccess() {
@@ -1014,7 +1015,7 @@ public class LauncherActivity extends AppCompatActivity {
     private void updateUserLtxSettingsIfChanged(String modePathStr, String gameMode, String diff,
             boolean noShadows, boolean dLights, boolean noSun, boolean fastDxt,
             String graphicsPreset, int resW, int resH) {
-        String sig = graphicsPreset + "|" + resW + "x" + resH + "|"
+        String sig = "render-v3|" + new File(modePathStr).getAbsolutePath() + "|" + graphicsPreset + "|" + resW + "x" + resH + "|"
                 + noShadows + "|" + dLights + "|" + noSun + "|" + fastDxt + "|" + diff;
         String key = "applied_gfx_signature_" + gameMode;
         String prev = mPrefs.getString(key, null);
@@ -1033,12 +1034,13 @@ public class LauncherActivity extends AppCompatActivity {
             AppLog.i("Launcher", "Graphics preset is 'none', writing resolution only: "
                     + resW + "x" + resH);
         }
-        updateUserLtxSettings(modePathStr, diff, noShadows, dLights, noSun, fastDxt, graphicsPreset, resW, resH);
-        mPrefs.edit().putString(key, sig).apply();
+        if (updateUserLtxSettings(modePathStr, diff, noShadows, dLights, noSun, fastDxt, graphicsPreset, resW, resH)) {
+            mPrefs.edit().putString(key, sig).apply();
+        }
     }
 
-    private void updateUserLtxSettings(String pathStr, String diff, boolean noShadows, boolean dLights, boolean noSun, boolean fastDxt, String graphicsPreset, int resW, int resH) {
-        if (pathStr == null || pathStr.isEmpty()) return;
+    private boolean updateUserLtxSettings(String pathStr, String diff, boolean noShadows, boolean dLights, boolean noSun, boolean fastDxt, String graphicsPreset, int resW, int resH) {
+        if (pathStr == null || pathStr.isEmpty()) return false;
         try {
             File appDataDir = new File(pathStr, "_appdata_");
             if (!appDataDir.exists()) {
@@ -1150,7 +1152,7 @@ public class LauncherActivity extends AppCompatActivity {
                     String line;
                     while ((line = reader.readLine()) != null) {
                         String trimmed = line.trim();
-                        if (isManagedGraphicsKey(trimmed)) {
+                        if (!"none".equals(graphicsPreset) && isManagedGraphicsKey(trimmed)) {
                             continue;
                         }
                         boolean replaced = false;
@@ -1258,13 +1260,26 @@ public class LauncherActivity extends AppCompatActivity {
             if (!hasWpn5) lines.add("bind wpn_5 k5");
             if (!hasWpn6) lines.add("bind wpn_6 k6");
 
-            try (java.io.BufferedWriter writer = new java.io.BufferedWriter(new java.io.FileWriter(targetFile))) {
+            android.util.AtomicFile atomic = new android.util.AtomicFile(targetFile);
+            java.io.FileOutputStream output = atomic.startWrite();
+            try {
+                java.io.BufferedWriter writer = new java.io.BufferedWriter(new java.io.OutputStreamWriter(output, java.nio.charset.StandardCharsets.UTF_8));
                 for (String l : lines) {
                     writer.write(l);
                     writer.newLine();
                 }
+                writer.flush();
+                output.getFD().sync();
+                atomic.finishWrite(output);
+            } catch (Exception e) {
+                atomic.failWrite(output);
+                throw e;
             }
-        } catch (Exception ignored) {}
+            return true;
+        } catch (Exception e) {
+            AppLog.e("Launcher", "Graphics settings not saved", e);
+            return false;
+        }
     }
 
     private void openFolderPicker() {
@@ -1359,6 +1374,9 @@ public class LauncherActivity extends AppCompatActivity {
             mResolutionList.add(new ResolutionItem("540p Screen (" + w540 + "x540)", w540, 540));
         }
 
+        int w480 = RenderPolicy.widthForHeight(screenW, screenH, 480);
+        mResolutionList.add(new ResolutionItem("480p Screen (" + w480 + "x480, low GPU load)", w480, 480));
+
         // 3. Standard fixed resolutions
         mResolutionList.add(new ResolutionItem("Full HD (1920x1080, 16:9)", 1920, 1080));
         mResolutionList.add(new ResolutionItem("720p (1280x720, 16:9)", 1280, 720));
@@ -1450,43 +1468,28 @@ public class LauncherActivity extends AppCompatActivity {
         });
     }
 
-    private boolean isAngleAvailable() {
-        try {
-            String appLibDir = getApplicationInfo().nativeLibraryDir;
-            if (appLibDir != null && new File(appLibDir, "libEGL_angle.so").exists()) {
-                return true;
-            }
-        } catch (Exception ignored) {}
-        String[] systemDirs = {
-            "/apex/com.android.angle/lib64",
-            "/system/lib64/egl",
-            "/vendor/lib64/egl"
-        };
-        for (String dir : systemDirs) {
-            if (new File(dir, "libEGL_angle.so").exists()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private void updateRenderBackendStatus() {
         if (mTextRenderBackendStatus == null || mSpinnerRenderBackend == null) return;
         Object selected = mSpinnerRenderBackend.getSelectedItem();
-        if (selected instanceof RenderBackendItem) {
-            RenderBackendItem item = (RenderBackendItem) selected;
-            if ("angle_vulkan".equals(item.id) || "angle_gles".equals(item.id)) {
-                mTextRenderBackendStatus.setVisibility(View.VISIBLE);
-                if (isAngleAvailable()) {
-                    mTextRenderBackendStatus.setText("✓ ANGLE libraries detected in APK");
-                    mTextRenderBackendStatus.setTextColor(ContextCompat.getColor(this, R.color.status_green));
-                } else {
-                    mTextRenderBackendStatus.setText("⚠ ANGLE libraries not found in APK. Run scripts/build_angle.bat to build them (will fallback to Native).");
-                    mTextRenderBackendStatus.setTextColor(ContextCompat.getColor(this, R.color.amber_primary));
-                }
-            } else {
-                mTextRenderBackendStatus.setVisibility(View.GONE);
-            }
+        if (!(selected instanceof RenderBackendItem)) return;
+        RenderBackendItem item = (RenderBackendItem) selected;
+        String path = getApplicationInfo().nativeLibraryDir;
+        boolean pair = RenderPolicy.hasAnglePair(path == null ? null : new File(path));
+        boolean vulkan = getPackageManager().hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION);
+        String effective = RenderPolicy.resolve(item.id, pair, vulkan);
+        android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        android.content.pm.ConfigurationInfo info = am == null ? null : am.getDeviceConfigurationInfo();
+        String gles = info == null ? "unknown" : info.getGlEsVersion();
+        mTextRenderBackendStatus.setVisibility(View.VISIBLE);
+        if (!item.id.equals(effective)) {
+            mTextRenderBackendStatus.setText("ANGLE unavailable: " + (!pair ? "library pair missing" : "Vulkan feature absent")
+                    + ". Native OpenGL ES will be requested. Device GLES " + gles);
+            mTextRenderBackendStatus.setTextColor(ContextCompat.getColor(this, R.color.amber_primary));
+        } else {
+            mTextRenderBackendStatus.setText("Device GLES " + gles + " | Vulkan feature: " + (vulkan ? "yes" : "no")
+                    + (RenderPolicy.isAngle(effective) ? " | ANGLE experimental (driver not tested)" : " | native driver"));
+            mTextRenderBackendStatus.setTextColor(ContextCompat.getColor(this, R.color.text_muted));
         }
     }
+
 }
