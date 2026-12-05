@@ -26,6 +26,15 @@ import java.util.Arrays;
 public class OpenXRayActivity extends SDLActivity {
 
     private TouchOverlayView mTouchOverlay;
+    private final android.os.Handler mPerformanceHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private boolean mPerformanceSampling;
+    private final Runnable mPerformanceTick = new Runnable() {
+        @Override public void run() {
+            if (!mPerformanceSampling) return;
+            logPerformance("periodic");
+            mPerformanceHandler.postDelayed(this, 30000L);
+        }
+    };
 
     private final Object mInitLock = new Object();
     private boolean mGameDataReady = false;
@@ -222,6 +231,7 @@ public class OpenXRayActivity extends SDLActivity {
     protected void onResume() {
         AppLog.i("Activity", "OpenXRayActivity onResume");
         super.onResume();
+        startPerformanceSampling();
         if (mTouchOverlay != null) mTouchOverlay.setInputEnabled(hasWindowFocus() && isNativeStartReady() && mSDLThread != null && !mBrokenLibraries);
         hideSystemUI();
     }
@@ -256,6 +266,7 @@ public class OpenXRayActivity extends SDLActivity {
     @Override
     protected void onPause() {
         AppLog.i("Activity", "OpenXRayActivity onPause");
+        stopPerformanceSampling();
         if (mTouchOverlay != null) mTouchOverlay.setInputEnabled(false);
         super.onPause();
     }
@@ -264,12 +275,56 @@ public class OpenXRayActivity extends SDLActivity {
     protected void onDestroy() {
         AppLog.i("Activity", "OpenXRayActivity onDestroy");
         mPreparationCancelled = true;
+        stopPerformanceSampling();
         if (mTouchOverlay != null) mTouchOverlay.setInputEnabled(false);
         super.onDestroy();
         // A clean teardown: drop the crash marker so the next launcher start
         // does not offer to report a non-crash.
         CrashReporter.markGameStoppedCleanly(this);
         AppLog.close();
+    }
+
+    private boolean performanceLogEnabled() {
+        return getIntent() != null && getIntent().getBooleanExtra("extra_performance_log", false);
+    }
+
+    private void startPerformanceSampling() {
+        stopPerformanceSampling();
+        if (!performanceLogEnabled() || mBrokenLibraries) return;
+        mPerformanceSampling = true;
+        mPerformanceHandler.post(mPerformanceTick);
+    }
+
+    private void stopPerformanceSampling() {
+        mPerformanceSampling = false;
+        mPerformanceHandler.removeCallbacks(mPerformanceTick);
+    }
+
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (performanceLogEnabled()) logPerformance("trim=" + level);
+    }
+
+    private void logPerformance(String reason) {
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            android.app.ActivityManager.MemoryInfo info = new android.app.ActivityManager.MemoryInfo();
+            if (am != null) am.getMemoryInfo(info);
+            Runtime runtime = Runtime.getRuntime();
+            long javaUsed = runtime.totalMemory() - runtime.freeMemory();
+            long nativeAllocated = android.os.Debug.getNativeHeapAllocatedSize();
+            int thermal = -1;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+                if (pm != null) thermal = pm.getCurrentThermalStatus();
+            }
+            AppLog.i("Performance", reason + " javaHeapMiB=" + PerformancePolicy.toMiB(javaUsed)
+                    + " nativeHeapAllocatedMiB=" + PerformancePolicy.toMiB(nativeAllocated)
+                    + " systemAvailableMiB=" + PerformancePolicy.toMiB(info.availMem)
+                    + " systemLowMemory=" + info.lowMemory + " thermalStatus=" + thermal);
+        } catch (RuntimeException e) {
+            AppLog.w("Performance", "Diagnostic sample unavailable: " + e.getMessage());
+        }
     }
 
     private boolean hasStorageAccess() {
@@ -581,8 +636,21 @@ public class OpenXRayActivity extends SDLActivity {
                         || targetDir.getName().endsWith(".s")
                         || targetDir.getName().endsWith(".h");
                 if (shouldExtract) {
-                    try (java.io.InputStream in = getAssets().open(assetPath)) {
-                        copyAtomically(in, targetDir);
+                    // Preserve existing overlay policy: changed bundled scripts/shaders
+                    // still replace old copies. Avoid fsync and writes for identical files.
+                    boolean same = false;
+                    if (targetDir.isFile() && targetDir.length() > 0
+                            && !new File(targetDir.getPath() + ".bak").exists()
+                            && !new File(targetDir.getPath() + ".new").exists()) {
+                        try (java.io.InputStream asset = getAssets().open(assetPath);
+                             java.io.InputStream installed = new java.io.FileInputStream(targetDir)) {
+                            same = PerformancePolicy.sameContent(asset, installed, this::checkPreparationActive);
+                        }
+                    }
+                    if (!same) {
+                        try (java.io.InputStream in = getAssets().open(assetPath)) {
+                            copyAtomically(in, targetDir);
+                        }
                     }
                 }
             } else {

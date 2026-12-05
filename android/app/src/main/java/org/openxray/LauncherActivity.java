@@ -64,6 +64,8 @@ public class LauncherActivity extends AppCompatActivity {
     private CheckBox mCheckNoSun;
     private CheckBox mCheckFastDxt;
     private Spinner mSpinnerGraphicsPreset;
+    private Spinner mSpinnerPerformance;
+    private CheckBox mCheckPerformanceLog;
     private java.util.List<GraphicsPresetItem> mGraphicsPresetList = new java.util.ArrayList<>();
     private ArrayAdapter<GraphicsPresetItem> mGraphicsPresetAdapter;
     private Spinner mSpinnerResolution;
@@ -275,6 +277,11 @@ public class LauncherActivity extends AppCompatActivity {
         mCheckFastDxt = findViewById(R.id.check_fastdxt);
         mSpinnerGraphicsPreset = findViewById(R.id.spinner_graphics_preset);
         setupGraphicsPresetSpinner();
+        mSpinnerPerformance = findViewById(R.id.spinner_performance);
+        mCheckPerformanceLog = findViewById(R.id.check_performance_log);
+        ArrayAdapter<String> performanceAdapter = new ArrayAdapter<>(this, R.layout.item_resolution_spinner, PerformancePolicy.LABELS);
+        performanceAdapter.setDropDownViewResource(R.layout.item_resolution_dropdown);
+        mSpinnerPerformance.setAdapter(performanceAdapter);
         mSpinnerResolution = findViewById(R.id.spinner_resolution);
         setupResolutionSpinner();
         mSpinnerRenderBackend = findViewById(R.id.spinner_render_backend);
@@ -377,6 +384,8 @@ public class LauncherActivity extends AppCompatActivity {
             mCheckFastDxt.setChecked(mPrefs.getBoolean("fastdxt", true));
         }
 
+        mSpinnerPerformance.setSelection(PerformancePolicy.profileIndex(mPrefs.getString("performance_profile", "game")));
+        mCheckPerformanceLog.setChecked(mPrefs.getBoolean("performance_log", false));
         String savedPreset = mPrefs.getString("graphics_preset", "none");
         int presetIndex = 0;
         for (int i = 0; i < mGraphicsPresetList.size(); i++) {
@@ -473,6 +482,8 @@ public class LauncherActivity extends AppCompatActivity {
             .putInt("look_sens", Math.max(5, mSeekLookSens.getProgress()))
             .putInt("touch_opacity", Math.max(20, mSeekTouchOpacity.getProgress()))
             .putInt("touch_scale", Math.max(70, mSeekTouchScale.getProgress()))
+            .putString("performance_profile", selectedPerformanceProfile().id)
+            .putBoolean("performance_log", mCheckPerformanceLog.isChecked())
             .apply();
 
         if (mSpinnerResolution != null && mSpinnerResolution.getSelectedItem() instanceof ResolutionItem) {
@@ -496,6 +507,10 @@ public class LauncherActivity extends AppCompatActivity {
                 .putString("graphics_preset", item.id)
                 .apply();
         }
+    }
+
+    private PerformancePolicy.Profile selectedPerformanceProfile() {
+        return PerformancePolicy.profile(mSpinnerPerformance == null ? 0 : mSpinnerPerformance.getSelectedItemPosition());
     }
 
     private String selectedGameMode() {
@@ -694,6 +709,7 @@ public class LauncherActivity extends AppCompatActivity {
         gameIntent.putExtra("extra_look_sensitivity", sens);
         gameIntent.putExtra("extra_touch_opacity", opacity);
         gameIntent.putExtra("extra_touch_scale", scale);
+        gameIntent.putExtra("extra_performance_log", mCheckPerformanceLog.isChecked());
         // Normal Start opens the original main menu; New Game starts in gameplay mode.
         gameIntent.putExtra("extra_initial_menu_mode", !isNewGame);
 
@@ -1024,6 +1040,8 @@ public class LauncherActivity extends AppCompatActivity {
             String graphicsPreset, int resW, int resH) {
         String sig = ("soc".equals(gameMode) ? "render-v7-soc|" : "cs".equals(gameMode) ? "render-v6-cs|" : "render-v5|") + new File(modePathStr).getAbsolutePath() + "|" + graphicsPreset + "|" + resW + "x" + resH + "|"
                 + noShadows + "|" + dLights + "|" + noSun + "|" + fastDxt + "|" + diff;
+        PerformancePolicy.Profile performance = selectedPerformanceProfile();
+        sig += "|fps:" + performance.id;
         String key = "applied_gfx_signature_" + gameMode;
         String prev = mPrefs.getString(key, null);
         File probe = new File(new File(modePathStr, "_appdata_"), "user.ltx");
@@ -1041,12 +1059,12 @@ public class LauncherActivity extends AppCompatActivity {
             AppLog.i("Launcher", "Graphics preset is 'none', writing resolution only: "
                     + resW + "x" + resH);
         }
-        if (updateUserLtxSettings(modePathStr, diff, noShadows, dLights, noSun, fastDxt, graphicsPreset, resW, resH)) {
+        if (updateUserLtxSettings(modePathStr, diff, noShadows, dLights, noSun, fastDxt, graphicsPreset, resW, resH, performance)) {
             mPrefs.edit().putString(key, sig).apply();
         }
     }
 
-    private boolean updateUserLtxSettings(String pathStr, String diff, boolean noShadows, boolean dLights, boolean noSun, boolean fastDxt, String graphicsPreset, int resW, int resH) {
+    private boolean updateUserLtxSettings(String pathStr, String diff, boolean noShadows, boolean dLights, boolean noSun, boolean fastDxt, String graphicsPreset, int resW, int resH, PerformancePolicy.Profile performance) {
         if (pathStr == null || pathStr.isEmpty()) return false;
         try {
             File appDataDir = new File(pathStr, "_appdata_");
@@ -1162,6 +1180,7 @@ public class LauncherActivity extends AppCompatActivity {
                         // load_last_save is an action, not a graphics variable.
                         // All three game modes use the in-game save selection.
                         if (GameDataLayout.isAutoLoadCommand(trimmed)) continue;
+                        if (performance.managed() && PerformancePolicy.isLimitCommand(trimmed)) continue;
                         if (!"none".equals(graphicsPreset) && isManagedGraphicsKey(trimmed)) {
                             continue;
                         }
@@ -1189,6 +1208,12 @@ public class LauncherActivity extends AppCompatActivity {
                 if (!updatedKeys.contains(entry.getKey())) {
                     lines.add(entry.getKey() + " " + entry.getValue());
                 }
+            }
+
+            // Apply after the preset and existing settings. No duplicate limit keys.
+            if (performance.managed()) {
+                lines.add("rs_fps_limit " + performance.gameFps);
+                lines.add("rs_fps_limit_in_menu " + performance.menuFps);
             }
 
             boolean hasQuickSave = false;

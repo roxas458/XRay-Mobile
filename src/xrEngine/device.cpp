@@ -23,8 +23,14 @@ ENGINE_API bool g_bRendering = false;
 ENGINE_API bool g_bBenchmark = false;
 string512 g_sBenchmarkName;
 
+#if defined(XR_PLATFORM_ANDROID)
+// Mobile defaults only; user.ltx console settings override these.
+int ps_fps_limit = 60;
+int ps_fps_limit_in_menu = 30;
+#else
 int ps_fps_limit = 501;
 int ps_fps_limit_in_menu = 60;
+#endif
 
 // Internal resolution scale, applied in CRenderDevice::SelectResolution().
 // 1.0 = render at the window size. Lower values shrink Device.dwWidth/dwHeight,

@@ -1,5 +1,13 @@
 # XRay-Mobile changelog
 
+## 0.9.0 — Performance Update
+
+- Add independent FPS profiles (keep current, 30/30, 45/30, 60/30, 90/60, engine maximum 501/60).
+- Android-only engine defaults 60 gameplay / 30 menu; existing game config can override.
+- Optional foreground memory and Android thermal status logs at 30-second intervals, stopped on pause/destroy.
+- Compare bundled scripts/shaders against installed copies with bounded buffers and skip identical writes; preserve existing extraction policy and cancellation.
+- Add 23 host checks (157 expected total). No device FPS, battery, thermal or memory benchmarks yet.
+
 ## 0.8.0 — Mobile Interface
 
 - Add a manual MENU/PLAY mode switch, with normal launcher Start initially using menu mode.
