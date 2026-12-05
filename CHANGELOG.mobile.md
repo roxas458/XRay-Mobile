@@ -7,6 +7,7 @@
 - Launcher GPU capability summary and native GL context diagnostics; actual GLES version and texture/MRT limits.
 - Preserve in-game graphics settings in None mode and write user.ltx atomically; cache only successful writes.
 - Aspect-matched 480p resolution option and 14 host policy checks.
+- CI uses the runner's preinstalled SDK manager directly, avoiding the failed obsolete tools installation in 0.2.0.
 - Native build, GPU behavior and performance remain unverified.
 
 ## 0.2.0 — Android Runtime

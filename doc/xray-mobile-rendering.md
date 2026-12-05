@@ -7,3 +7,5 @@ Launcher displays advertised GLES and Vulkan feature; native engine logs actual 
 Graphics settings: None preserves existing managed graphics keys except explicitly selected resolution. AtomicFile is used for user.ltx writes, and the launcher only records successful application. The 480p screen-aspect mode reduces requested pixel count; measure actual framebuffer size and FPS before drawing conclusions.
 
 Validation: run bash scripts/test_mobile_rendering.sh and prior tests. On Adreno and Mali test native launch for each mode, 480p/native resolution, saving settings in game and relaunching, missing ANGLE pair, optional ANGLE Vulkan/GLES with suitable libraries, suspend/resume, shader compilation, visual correctness and memory. Record actual GL logs and compare frame times on the same scene. Device validation pending.
+
+CI correction: 0.2.0 passed all 11 host tests but setup-android@v3 failed at its obsolete `sdkmanager tools` command. The Ubuntu workflow now invokes the preinstalled SDK manager directly and installs only the required packages. Native compilation remains pending.
