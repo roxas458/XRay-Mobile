@@ -160,6 +160,12 @@ public class OpenXRayActivity extends SDLActivity {
             : "native";
         AppLog.i("Activity", "Selected render backend: " + renderBackend);
         configureRenderBackend(renderBackend);
+        try {
+            android.system.Os.unsetenv("XRAY_MOBILE_MOD_ROOT");
+            android.system.Os.unsetenv("XRAY_MOBILE_MOD_INDEX");
+        } catch (android.system.ErrnoException e) {
+            AppLog.w("Mods", "Unable to clear previous mod environment: " + e.getMessage());
+        }
 
         super.onCreate(savedInstanceState);
 
@@ -546,9 +552,26 @@ public class OpenXRayActivity extends SDLActivity {
                 GameDataLayout.validateSocFilesystem(new String(installed, java.nio.charset.StandardCharsets.UTF_8));
                 AppLog.i("FileSystem", "SoC filesystem aliases verified; save directory ready");
             }
+            prepareModIndex(dir, gameMode, intent == null ? "" : intent.getStringExtra("extra_mod_name"));
         } catch (Exception e) {
             throw new java.io.IOException("Could not prepare game data: " + e.getMessage(), e);
         }
+    }
+
+    private void prepareModIndex(File dir, String mode, String name) throws Exception {
+        android.system.Os.unsetenv("XRAY_MOBILE_MOD_ROOT");
+        android.system.Os.unsetenv("XRAY_MOBILE_MOD_INDEX");
+        ModLayout.Selection selection = ModLayout.scan(dir, mode, name, this::checkPreparationActive);
+        if (selection == null) {
+            AppLog.i("Mods", "Managed mod disabled; base gamedata unchanged");
+            return;
+        }
+        File index = new File(getCacheDir(), "mobile-mod-" + mode + ".index");
+        byte[] manifest = (String.join("\n", selection.paths) + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        try (java.io.InputStream in = new java.io.ByteArrayInputStream(manifest)) { copyAtomically(in, index); }
+        android.system.Os.setenv("XRAY_MOBILE_MOD_ROOT", selection.root.getAbsolutePath(), true);
+        android.system.Os.setenv("XRAY_MOBILE_MOD_INDEX", index.getAbsolutePath(), true);
+        AppLog.i("Mods", "Selected " + name + ": " + selection.paths.size() + " files; " + selection.looseConflicts + " overlaps with base loose files. No files copied to gamedata.");
     }
 
     // The engine mounts game archives (.db) only for the directories listed in

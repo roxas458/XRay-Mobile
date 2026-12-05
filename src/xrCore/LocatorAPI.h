@@ -1,4 +1,6 @@
 #pragma once
+#include <map>
+#include <string>
 
 #pragma warning(push)
 #pragma warning(disable : 4995)
@@ -157,6 +159,11 @@ private:
     void check_pathes();
 
     files_set m_files;
+#if defined(XR_PLATFORM_ANDROID)
+    std::map<std::string, std::string> m_mobile_mod_files;
+    void mount_mobile_mod();
+    void apply_mobile_mod_index();
+#endif
     bool bNoRecurse{ true };
 
     Lock* m_auth_lock;

@@ -26,6 +26,7 @@ on:
       - 'scripts/build_mobile_apk.sh'
       - 'scripts/test_mobile_save_header.sh'
       - 'scripts/test_mobile_lua.sh'
+      - 'scripts/test_mobile_mods.sh'
       - '.github/legacy-workflows/**'
       - 'scripts/tests/**'
       - '.github/workflows/android-foundation.yml'
@@ -36,7 +37,7 @@ permissions:
 
 concurrency:
   group: xray-mobile-android-arm64
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   arm64-debug:
@@ -85,6 +86,8 @@ jobs:
         run: bash scripts/test_mobile_save_header.sh
       - name: Test native Lua loading policy
         run: bash scripts/test_mobile_lua.sh
+      - name: Test mobile mod layout
+        run: bash scripts/test_mobile_mods.sh
       - name: Install Android toolchain
         run: |
           set -euo pipefail
@@ -108,17 +111,17 @@ jobs:
           python3 scripts/verify_mobile_apk.py "$apk"
           "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$apk" > apk-badging.txt
           grep -F "package: name='org.openxray'" apk-badging.txt
-          grep -F "versionName='0.11.0'" apk-badging.txt
-          grep -F "versionCode='12'" apk-badging.txt
+          grep -F "versionName='0.12.0'" apk-badging.txt
+          grep -F "versionCode='13'" apk-badging.txt
           mkdir -p mobile-artifact
-          cp "$apk" mobile-artifact/XRay-Mobile-0.11.0-arm64-debug.apk
+          cp "$apk" mobile-artifact/XRay-Mobile-0.12.0-arm64-debug.apk
           mv apk-badging.txt mobile-artifact/
           git rev-parse HEAD > mobile-artifact/commit.txt
           cd mobile-artifact
           sha256sum *.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: XRay-Mobile-0.11.0-arm64-debug
+          name: XRay-Mobile-0.12.0-arm64-debug
           path: mobile-artifact/
           if-no-files-found: error
           retention-days: 7

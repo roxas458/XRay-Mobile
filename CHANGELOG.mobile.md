@@ -1,5 +1,14 @@
 # XRay-Mobile changelog
 
+## 0.12.0 — Mod Support
+
+- Select one optional loose-resource mod per game, under mods/name/gamedata.
+- Validate names, paths, case collisions, protected config and resource limits before launch.
+- Native Android VFS registers mod resources at startup and reads their physical files without copying to base gamedata.
+- Report overlaps with base resources; blank selection disables the managed overlay on restart.
+- Add 25 host layout checks (212 expected total). Device mount and actual mod gameplay remain unverified.
+- Queue builds instead of canceling the preceding Android validation run.
+
 ## 0.11.0 — Compatibility Update
 
 - Stop creating script coroutines when module loading fails; register coroutine state before compiling its entry chunk.

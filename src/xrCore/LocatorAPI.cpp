@@ -19,6 +19,11 @@
 #include "file_stream_reader.h"
 #include "xrCore/Threading/Lock.hpp"
 #include "Crypto/trivial_encryptor.h"
+#if defined(XR_PLATFORM_ANDROID)
+#include <fstream>
+#include <cstdlib>
+#include <string>
+#endif
 
 constexpr size_t VFS_STANDARD_FILE = std::numeric_limits<size_t>::max();
 
@@ -1093,6 +1098,9 @@ void CLocatorAPI::_initialize(u32 flags, pcstr target_folder, pcstr fs_name)
         Msg("FS: fallback archive scan registered %zu archives.", m_archives.size());
     }
 
+#if defined(XR_PLATFORM_ANDROID)
+    mount_mobile_mod();
+#endif
     const size_t M2 = Memory.mem_usage();
     Msg("FS: %zu files cached %zu archives, %zuKb memory used.", m_files.size(), m_archives.size(), (M2 - M1) / 1024);
 
@@ -1123,6 +1131,74 @@ void CLocatorAPI::_initialize(u32 flags, pcstr target_folder, pcstr fs_name)
     xrDebug::OnFilesystemInitialized();
 }
 
+#if defined(XR_PLATFORM_ANDROID)
+namespace
+{
+bool valid_mobile_mod_relative(const std::string& path)
+{
+    if (path.empty() || path.size() >= 240 || path.front() == '/' || path.back() == '/') return false;
+    size_t begin = 0;
+    for (size_t i = 0; i <= path.size(); ++i)
+    {
+        if (i == path.size() || path[i] == '/')
+        {
+            if (i == begin || path[begin] == '.' || path[begin] == ' ' || path[i-1] == '.' || path[i-1] == ' ') return false;
+            begin = i + 1;
+            continue;
+        }
+        const unsigned char c = path[i];
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+              (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.' || c == ' ')) return false;
+    }
+    return true;
+}
+}
+
+void CLocatorAPI::mount_mobile_mod()
+{
+    m_mobile_mod_files.clear();
+    const char* root = std::getenv("XRAY_MOBILE_MOD_ROOT");
+    const char* index = std::getenv("XRAY_MOBILE_MOD_INDEX");
+    if (!root || !*root || !index || !*index || !path_exist("$game_data$")) return;
+    std::ifstream input(index);
+    if (!input) { Msg("! Mobile mod index cannot be opened"); return; }
+    string_path logical_root;
+    update_path(logical_root, "$game_data$", "");
+    std::string relative;
+    size_t overlaps = 0;
+    while (std::getline(input, relative))
+    {
+        if (m_mobile_mod_files.size() >= 50000 || !valid_mobile_mod_relative(relative)) continue;
+        std::string actual = std::string(root) + "/" + relative;
+        std::string logical = std::string(logical_root) + relative;
+        if (logical.size() >= 256 || actual.size() >= sizeof(string_path)) continue;
+        string256 key;
+        xr_strcpy(key, sizeof(key), logical.c_str());
+        xr_fs_strlwr(key);
+        restore_path_separators(key);
+        struct stat st{};
+        if (stat(actual.c_str(), &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 0 ||
+            static_cast<unsigned long long>(st.st_size) > 2147483647ULL) continue;
+        if (exist(key)) ++overlaps;
+        m_mobile_mod_files.emplace(key, actual);
+    }
+    apply_mobile_mod_index();
+    Msg("* Mobile mod: %zu indexed resources, %zu base overlaps", m_mobile_mod_files.size(), overlaps);
+}
+
+void CLocatorAPI::apply_mobile_mod_index()
+{
+    for (const auto& entry : m_mobile_mod_files)
+    {
+        struct stat st{};
+        if (stat(entry.second.c_str(), &st) != 0 || !S_ISREG(st.st_mode) ||
+            st.st_size < 0 || static_cast<unsigned long long>(st.st_size) > 2147483647ULL) continue;
+        const auto size = static_cast<u32>(st.st_size);
+        Register(entry.first.c_str(), VFS_STANDARD_FILE, 0, 0, size, size, static_cast<u32>(st.st_mtime));
+    }
+}
+#endif
+
 void CLocatorAPI::_destroy()
 {
     ZoneScoped;
@@ -1133,6 +1209,9 @@ void CLocatorAPI::_destroy()
         xr_free(str);
     }
     m_files.clear();
+#if defined(XR_PLATFORM_ANDROID)
+    m_mobile_mod_files.clear();
+#endif
 
     for (auto& it : m_paths)
     {
@@ -1652,6 +1731,23 @@ T* CLocatorAPI::r_open_impl(pcstr path, pcstr _fname)
         return nullptr;
 
     // OK, analyse
+#if defined(XR_PLATFORM_ANDROID)
+    const auto mod = m_mobile_mod_files.find(desc->name);
+    if (mod != m_mobile_mod_files.end())
+    {
+        struct stat st{};
+        if (stat(mod->second.c_str(), &st) != 0 || !S_ISREG(st.st_mode) ||
+            st.st_size < 0 || static_cast<unsigned long long>(st.st_size) > 2147483647ULL) return nullptr;
+        string_path physical;
+        if (mod->second.size() >= sizeof(physical)) return nullptr;
+        xr_strcpy(physical, sizeof(physical), mod->second.c_str());
+        file actual = *desc;
+        actual.size_real = actual.size_compressed = static_cast<u32>(st.st_size);
+        file_from_cache_impl(R, physical, actual);
+        if (m_Flags.test(flDumpFileActivity)) _register_open_file(R, fname);
+        return R;
+    }
+#endif
     if (VFS_STANDARD_FILE == desc->vfs)
         file_from_cache(R, fname, sizeof fname, *desc, source_name);
     else
@@ -2025,6 +2121,9 @@ void CLocatorAPI::rescan_pathes()
             P->m_Flags.set(FS_Path::flNeedRescan, false);
         }
     }
+#if defined(XR_PLATFORM_ANDROID)
+    apply_mobile_mod_index();
+#endif
 }
 
 void CLocatorAPI::lock_rescan() { m_iLockRescan++; }

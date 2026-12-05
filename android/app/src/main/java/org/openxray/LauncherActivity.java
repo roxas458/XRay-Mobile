@@ -46,6 +46,8 @@ public class LauncherActivity extends AppCompatActivity {
     private static final int BROWSE_FOLDER_REQUEST_CODE = 2002;
 
     private EditText mEditGamePath;
+    private EditText mEditModName;
+    private String mModMode;
     private Button mBtnBrowsePath;
     private Button mBtnCheckPath;
     private Button mBtnViewLogs;
@@ -260,13 +262,17 @@ public class LauncherActivity extends AppCompatActivity {
             mBtnReportBug.setOnClickListener(v -> showBugTrackerDialog());
         }
 
+        mEditModName = findViewById(R.id.edit_mod_name);
         mRadioGroupGameMode = findViewById(R.id.radiogroup_gamemode);
         mRadioSoc = findViewById(R.id.radio_soc);
         mRadioCs = findViewById(R.id.radio_cs);
         mRadioCop = findViewById(R.id.radio_cop);
         if (mRadioGroupGameMode != null) {
             // Each game lives in its own subfolder (soc/cs/cop) — re-check files on switch.
-            mRadioGroupGameMode.setOnCheckedChangeListener((group, checkedId) -> checkGamePathStatus());
+            mRadioGroupGameMode.setOnCheckedChangeListener((group, checkedId) -> {
+                loadModForMode(selectedGameMode());
+                checkGamePathStatus();
+            });
         }
 
         mCheckNoIntro = findViewById(R.id.check_nointro);
@@ -386,6 +392,7 @@ public class LauncherActivity extends AppCompatActivity {
 
         mSpinnerPerformance.setSelection(PerformancePolicy.profileIndex(mPrefs.getString("performance_profile", "game")));
         mCheckPerformanceLog.setChecked(mPrefs.getBoolean("performance_log", false));
+        loadModForMode(selectedGameMode());
         String savedPreset = mPrefs.getString("graphics_preset", "none");
         int presetIndex = 0;
         for (int i = 0; i < mGraphicsPresetList.size(); i++) {
@@ -458,7 +465,20 @@ public class LauncherActivity extends AppCompatActivity {
         else mRadioDiffNovice.setChecked(true);
     }
 
+    private void loadModForMode(String mode) {
+        if (mEditModName == null || mPrefs == null || mode.equals(mModMode)) return;
+        saveModSelection();
+        mModMode = mode;
+        mEditModName.setText(mPrefs.getString("mod_name_" + mode, ""));
+    }
+
+    private void saveModSelection() {
+        if (mEditModName != null && mModMode != null && mPrefs != null)
+            mPrefs.edit().putString("mod_name_" + mModMode, mEditModName.getText().toString().trim()).apply();
+    }
+
     private void savePreferences() {
+        saveModSelection();
         String mode = "soc";
         if (mRadioCs.isChecked()) mode = "cs";
         else if (mRadioCop.isChecked()) mode = "cop";
@@ -616,6 +636,7 @@ public class LauncherActivity extends AppCompatActivity {
         File dir = new File(pathStr);
         try {
             RuntimePreflight.validateGameDirectory(dir, AppLog.collectDatabaseArchives(dir));
+            ModLayout.validateSelection(dir, mEditModName.getText().toString().trim());
             AppLog.i("Launcher", GameDataLayout.inspect(dir, gameMode).summary());
         } catch (java.io.IOException | SecurityException e) {
             checkGamePathStatus();
@@ -705,6 +726,7 @@ public class LauncherActivity extends AppCompatActivity {
         gameIntent.putExtra("extra_args", finalArgs);
         gameIntent.putExtra("extra_game_path", pathStr);
         gameIntent.putExtra("extra_game_mode", gameMode);
+        gameIntent.putExtra("extra_mod_name", mEditModName.getText().toString().trim());
         gameIntent.putExtra("extra_render_backend", renderBackend);
         gameIntent.putExtra("extra_look_sensitivity", sens);
         gameIntent.putExtra("extra_touch_opacity", opacity);

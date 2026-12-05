@@ -364,6 +364,33 @@
                         android:textSize="12sp"
                         android:layout_marginBottom="10dp" />
                     <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Optional mod folder (blank = off)"
+                        android:textColor="@color/text_muted"
+                        android:textSize="11sp"
+                        android:layout_marginBottom="4dp" />
+                    <EditText
+                        android:id="@+id/edit_mod_name"
+                        android:layout_width="match_parent"
+                        android:layout_height="42dp"
+                        android:background="@drawable/edittext_bg"
+                        android:inputType="textNoSuggestions"
+                        android:singleLine="true"
+                        android:maxLength="48"
+                        android:hint="example_mod"
+                        android:textColor="@color/text_main"
+                        android:textColorHint="@color/text_muted"
+                        android:textSize="12sp"
+                        android:paddingHorizontal="8dp" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Place one mod in the selected game's mods/name/gamedata folder. Restart to change mods."
+                        android:textColor="@color/text_muted"
+                        android:textSize="11sp"
+                        android:layout_marginBottom="10dp" />
+                    <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Additional arguments:"
