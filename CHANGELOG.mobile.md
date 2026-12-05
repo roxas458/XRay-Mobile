@@ -1,5 +1,14 @@
 # XRay-Mobile changelog
 
+## 0.11.0 — Compatibility Update
+
+- Stop creating script coroutines when module loading fails; register coroutine state before compiling its entry chunk.
+- Restore Lua stack on failed console chunks and avoid fixed-size command formatting buffers.
+- Check generated namespace headers and combined script buffer sizes; bound the missing-file cache.
+- Destroy script processes before closing their VM and free old script buffers on reinitialization.
+- Preserve inherited Lua thread-root workaround, script scheduling, gameplay scripts and mode-specific Lua options.
+- Add 17 native policy checks (187 expected total). Actual Lua execution, quest progression and device behavior remain unverified.
+
 ## 0.10.0 — Engine & Gameplay Compatibility
 
 - Retain the existing trilogy launcher.

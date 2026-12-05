@@ -58,6 +58,7 @@ extern XRSCRIPTENGINE_API int g_LuaDumpDepth;
 
 class XRSCRIPTENGINE_API CScriptEngine
 {
+    friend class CScriptThread;
 public:
     constexpr static cpcstr ARGUMENT_ENGINE_NOJIT = "-nojit";
     typedef AssociativeVector<ScriptProcessor, CScriptProcess*> CScriptProcessStorage;

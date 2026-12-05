@@ -12,6 +12,8 @@
 #include "xrCore/ModuleLookup.hpp"
 
 #include "script_engine.hpp"
+#include "mobile_lua_policy.h"
+#include <cstdio>
 #include "script_process.hpp"
 #include "script_profiler.hpp"
 #include "script_thread.hpp"
@@ -124,12 +126,21 @@ void CScriptEngine::reinit()
     stateMapLock.Leave();
     if (m_virtual_machine)
     {
+        // Destroy script processes while their VM is still alive.
+        while (!m_script_processes.empty())
+            remove_script_process(m_script_processes.begin()->first);
+        m_current_thread = nullptr;
         if (m_profiler)
             m_profiler->OnDispose(m_virtual_machine);
-
-        lua_close(m_virtual_machine);
-        UnregisterState(m_virtual_machine);
+        auto* previous = m_virtual_machine;
+        lua_close(previous);
+        UnregisterState(previous);
+        m_virtual_machine = nullptr;
     }
+    if (scriptBuffer) xr_free(scriptBuffer);
+    scriptBufferSize = 0;
+    m_last_no_file_length = 0;
+    *m_last_no_file = 0;
 #if defined(XR_PLATFORM_ANDROID) || defined(XR_PLATFORM_LINUX) || defined(XR_ARCHITECTURE_ARM64)
     m_virtual_machine = luaL_newstate();
 #else
@@ -288,6 +299,11 @@ bool CScriptEngine::parse_namespace(pcstr caNamespaceName, pstr b, size_t b_size
 {
     *b = 0;
     *c = 0;
+    if (!caNamespaceName || !MobileLuaPolicy::namespaceFits(caNamespaceName, 256, b_size, c_size))
+    {
+        script_log(LuaMessageType::Error, "Invalid or oversized script namespace");
+        return false;
+    }
     pstr S2;
     STRCONCAT(S2, caNamespaceName);
     pstr S = S2;
@@ -325,17 +341,24 @@ lua_State* L, LPCSTR caBuffer, size_t tSize, LPCSTR caScriptName, LPCSTR caNameS
         LPCSTR header = file_header;
         if (!parse_namespace(caNameSpaceName, a, sizeof(a), b, sizeof(b)))
             return false;
-        xr_sprintf(insert, header, caNameSpaceName, a, b);
-        const size_t str_len = xr_strlen(insert);
-        const size_t total_size = str_len + tSize;
-        if (total_size >= scriptBufferSize)
+        const int written = std::snprintf(insert, sizeof(insert), header, caNameSpaceName, a, b);
+        if (written < 0 || static_cast<size_t>(written) >= sizeof(insert))
         {
-            scriptBufferSize = total_size;
+            script_log(LuaMessageType::Error, "Script namespace header exceeds its buffer: %s", caScriptName);
+            return false;
+        }
+        const size_t str_len = static_cast<size_t>(written);
+        size_t total_size = 0;
+        if (!MobileLuaPolicy::combinedSize(str_len, tSize, total_size)) return false;
+        if (total_size + 1 > scriptBufferSize)
+        {
+            scriptBufferSize = total_size + 1;
             scriptBuffer = (char*)xr_realloc(scriptBuffer, scriptBufferSize);
         }
-        xr_strcpy(scriptBuffer, total_size, insert);
-        CopyMemory(scriptBuffer + str_len, caBuffer, tSize);
-        l_iErrorCode = luaL_loadbuffer(L, scriptBuffer, tSize + str_len, caScriptName);
+        CopyMemory(scriptBuffer, insert, str_len);
+        if (tSize) CopyMemory(scriptBuffer + str_len, caBuffer, tSize);
+        scriptBuffer[total_size] = 0;
+        l_iErrorCode = luaL_loadbuffer(L, scriptBuffer, total_size, caScriptName);
     }
     else
         l_iErrorCode = luaL_loadbuffer(L, caBuffer, tSize, caScriptName);
@@ -658,10 +681,15 @@ CScriptEngine::~CScriptEngine()
         xr_delete(m_profiler);
     }
 
-    if (m_virtual_machine)
-        lua_close(m_virtual_machine);
     while (!m_script_processes.empty())
         remove_script_process(m_script_processes.begin()->first);
+    if (m_virtual_machine)
+    {
+        auto* previous = m_virtual_machine;
+        lua_close(previous);
+        UnregisterState(previous);
+        m_virtual_machine = nullptr;
+    }
 #ifdef DEBUG
     flush_log();
 #endif
@@ -1033,8 +1061,14 @@ bool CScriptEngine::load_file(const char* scriptName, const char* namespaceName)
 
 bool CScriptEngine::process_file_if_exists(LPCSTR file_name, bool warn_if_not_exist)
 {
+    if (!file_name) return false;
     const size_t string_length = xr_strlen(file_name);
-    if (!warn_if_not_exist && no_file_exists(file_name, string_length))
+    if (string_length >= 256)
+    {
+        script_log(LuaMessageType::Error, "Script name exceeds namespace buffer");
+        return false;
+    }
+    if (!m_reload_modules && !warn_if_not_exist && no_file_exists(file_name, string_length))
         return false;
     string_path S, S1;
     if (m_reload_modules || (*file_name && !namespace_loaded(file_name)))
@@ -1204,13 +1238,19 @@ bool CScriptEngine::UnregisterState(lua_State* state)
 
 bool CScriptEngine::no_file_exists(pcstr file_name, size_t string_length)
 {
-    if (m_last_no_file_length != string_length)
+    if (!MobileLuaPolicy::cacheable(string_length, sizeof(m_last_no_file)) || m_last_no_file_length != string_length)
         return false;
     return !memcmp(m_last_no_file, file_name, string_length);
 }
 
 void CScriptEngine::add_no_file(pcstr file_name, size_t string_length)
 {
+    if (!MobileLuaPolicy::cacheable(string_length, sizeof(m_last_no_file)))
+    {
+        m_last_no_file_length = 0;
+        *m_last_no_file = 0;
+        return;
+    }
     m_last_no_file_length = string_length;
     CopyMemory(m_last_no_file, file_name, string_length + 1);
 }
@@ -1236,9 +1276,8 @@ CScriptThread* CScriptEngine::CreateScriptThread(LPCSTR caNamespaceName, bool do
 {
     auto thread = xr_new<CScriptThread>(this, caNamespaceName, do_string, reload);
     lua_State* threadLua = thread->lua();
-    if (threadLua)
-        RegisterState(threadLua, this);
-    else
+    // Constructor registers the coroutine before compiling its entry chunk.
+    if (!threadLua)
         xr_delete(thread);
     return thread;
 }
@@ -1248,16 +1287,17 @@ void CScriptEngine::DestroyScriptThread(const CScriptThread* thread)
 #ifdef DEBUG
     Msg("* Destroying script thread %s", thread->script_name().c_str());
 #endif
+    UnregisterState(thread->lua());
     try
     {
 #ifndef LUABIND_HAS_BUGS_WITH_LUA_THREADS
-        luaL_unref(lua(), LUA_REGISTRYINDEX, thread->thread_reference());
+        if (lua() && thread->thread_reference() != LUA_NOREF)
+            luaL_unref(lua(), LUA_REGISTRYINDEX, thread->thread_reference());
 #endif
     }
     catch (...)
     {
     }
-    UnregisterState(thread->lua());
 }
 
 bool CScriptEngine::is_editor()

@@ -9,6 +9,7 @@
 #include "pch.hpp"
 #include "script_thread.hpp"
 #include "script_engine.hpp"
+#include <string>
 
 #ifdef USE_DEBUGGER
 #include "script_debugger.hpp"
@@ -32,21 +33,24 @@ CScriptThread::CScriptThread(CScriptEngine* scriptEngine, LPCSTR caNamespaceName
 {
     this->scriptEngine = scriptEngine;
     m_virtual_machine = nullptr;
+    m_thread_reference = LUA_NOREF;
     m_active = false;
     lua_State* engineLua = scriptEngine->lua();
+    if (!engineLua || !caNamespaceName) return;
+    const int initial_top = lua_gettop(engineLua);
     try
     {
-        string256 S;
+        std::string source;
         if (!do_string)
         {
             m_script_name = caNamespaceName;
-            scriptEngine->process_file(caNamespaceName, reload);
+            if (!scriptEngine->process_file(caNamespaceName, reload)) return;
         }
         else
         {
             m_script_name = "console command";
-            xr_sprintf(S, "function %s()\n%s\nend\n", main_function, caNamespaceName);
-            int l_iErrorCode = luaL_loadbuffer(engineLua, S, xr_strlen(S), "@console_command");
+            source = std::string("function ") + main_function + "()\n" + caNamespaceName + "\nend\n";
+            int l_iErrorCode = luaL_loadbuffer(engineLua, source.data(), source.size(), "@console_command");
             if (!l_iErrorCode)
             {
                 l_iErrorCode = lua_pcall(engineLua, 0, 0, 0);
@@ -54,6 +58,7 @@ CScriptThread::CScriptThread(CScriptEngine* scriptEngine, LPCSTR caNamespaceName
                 {
                     CScriptEngine::print_output(engineLua, m_script_name.c_str(), l_iErrorCode);
                     CScriptEngine::on_error(engineLua);
+                    lua_settop(engineLua, initial_top);
                     return;
                 }
             }
@@ -61,29 +66,33 @@ CScriptThread::CScriptThread(CScriptEngine* scriptEngine, LPCSTR caNamespaceName
             {
                 CScriptEngine::print_output(engineLua, m_script_name.c_str(), l_iErrorCode);
                 CScriptEngine::on_error(engineLua);
+                lua_settop(engineLua, initial_top);
                 return;
             }
         }
         m_virtual_machine = lua_newthread(engineLua);
-        VERIFY2(lua(), "Cannot create new Lua thread");
+        if (!lua()) return;
+        // Error reporting during load_buffer needs an already registered state.
+        CScriptEngine::RegisterState(lua(), scriptEngine);
+#ifndef LUABIND_HAS_BUGS_WITH_LUA_THREADS
+        m_thread_reference = luaL_ref(engineLua, LUA_REGISTRYINDEX);
+#endif
 #if !defined(USE_LUA_STUDIO) && defined(DEBUG)
 #ifdef USE_DEBUGGER
-        if (scriptEngine.debugger() && scriptEngine.debugger()->Active())
+        if (scriptEngine->debugger() && scriptEngine->debugger()->Active())
             lua_sethook(lua(), CDbgLuaHelper::hookLua, LUA_MASKLINE | LUA_MASKCALL | LUA_MASKRET, 0);
         else
 #endif
             lua_sethook(lua(), CScriptEngine::lua_hook_call, LUA_MASKLINE | LUA_MASKCALL | LUA_MASKRET, 0);
 #endif
-        if (!do_string)
-            xr_sprintf(S, "%s.main()", caNamespaceName);
-        else
-            xr_sprintf(S, "%s()", main_function);
-        if (!scriptEngine->load_buffer(lua(), S, xr_strlen(S), "@_thread_main"))
+        source = !do_string ? std::string(caNamespaceName) + ".main()" : std::string(main_function) + "()";
+        if (!scriptEngine->load_buffer(lua(), source.data(), source.size(), "@_thread_main"))
             return;
         m_active = true;
     }
     catch (...)
     {
+        if (!m_virtual_machine) lua_settop(engineLua, initial_top);
         m_active = false;
     }
 }
@@ -91,8 +100,7 @@ CScriptThread::CScriptThread(CScriptEngine* scriptEngine, LPCSTR caNamespaceName
 CScriptThread::~CScriptThread() { scriptEngine->DestroyScriptThread(this); }
 bool CScriptThread::update()
 {
-    if (!m_active)
-        R_ASSERT2(false, "Cannot resume dead Lua thread!");
+    if (!m_active || !lua()) return false;
     try
     {
         scriptEngine->current_thread(this);
@@ -100,7 +108,7 @@ bool CScriptThread::update()
         if (l_iErrorCode && l_iErrorCode != LUA_YIELD)
         {
             CScriptEngine::print_output(lua(), m_script_name.c_str(), l_iErrorCode);
-            CScriptEngine::on_error(scriptEngine->lua());
+            CScriptEngine::on_error(lua());
 #ifdef DEBUG
             print_stack(lua());
 #endif
