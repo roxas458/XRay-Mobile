@@ -1,0 +1,41 @@
+package org.openxray;
+
+public final class MobileUiPolicyTest {
+    private static int cases;
+    private static void check(boolean ok) {
+        if (!ok) throw new AssertionError("Mobile UI case " + (cases + 1));
+        cases++;
+    }
+    public static void main(String[] args) {
+        MobileUiPolicy.SafeArea area = new MobileUiPolicy.SafeArea(2400, 1080, 100, 0, 80, 20);
+        check(area.width() == 2220);
+        check(area.height() == 1060);
+        check(area.x(0) == 100);
+        check(area.x(1) == 2320);
+        check(area.y(1) == 1060);
+        check(area.fitX(0, 50) == 150);
+        check(area.fitX(2400, 50) == 2270);
+        check(area.fitY(0, 50) == 50);
+        check(area.fitY(1080, 50) == 1010);
+        check(area.radius(10000) == 477);
+        check(area.x(-1) == 100);
+        check(area.x(2) == 2320);
+        MobileUiPolicy.SafeArea bad = new MobileUiPolicy.SafeArea(100, 50, 90, 45, 90, 45);
+        check(bad.width() == 100 && bad.height() == 50);
+        check(MobileUiPolicy.fitText(20, 100, 50) == 10);
+        check(MobileUiPolicy.fitText(20, 30, 50) == 20);
+        MobileUiPolicy.MenuGesture gesture = new MobileUiPolicy.MenuGesture();
+        gesture.begin(100, 100, 1000, 10);
+        check(!gesture.move(104, 104));
+        check(gesture.isTap(104, 104, 1200));
+        check(!gesture.isTap(104, 104, 1400));
+        check(gesture.move(120, 100));
+        check(!gesture.isTap(100, 100, 1250));
+        gesture.reset();
+        check(!gesture.isTap(100, 100, 1250));
+        gesture.begin(0, 0, 500, 10);
+        check(!gesture.isTap(0, 0, 499));
+        check(!gesture.isTap(20, 0, 550));
+        System.out.println("Mobile interface policy: " + cases + " tests passed");
+    }
+}

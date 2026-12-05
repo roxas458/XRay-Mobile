@@ -1,5 +1,14 @@
 # XRay-Mobile changelog
 
+## 0.8.0 — Mobile Interface
+
+- Add a manual MENU/PLAY mode switch, with normal launcher Start initially using menu mode.
+- Compact menu overlay replaces gameplay controls with Back, Inventory, PDA, right click and Select.
+- Relative touchpad, tap-to-click with movement/time thresholds and explicit held Select for dragging.
+- Respect Android display cutout safe insets and preserve per-game proportional layouts.
+- Fit overlay labels to available button widths and add a text shadow.
+- Add 23 host checks (134 expected total). Native UI XML, fonts, game-state detection and direct absolute tapping are unchanged; device validation pending.
+
 ## 0.7.0 — Shadow of Chernobyl
 
 - Recognize legacy lettered gamedata.db parts and inspect root archive layout without imposing CoP folder requirements.

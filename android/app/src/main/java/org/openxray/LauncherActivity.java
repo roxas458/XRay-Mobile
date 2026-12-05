@@ -694,6 +694,8 @@ public class LauncherActivity extends AppCompatActivity {
         gameIntent.putExtra("extra_look_sensitivity", sens);
         gameIntent.putExtra("extra_touch_opacity", opacity);
         gameIntent.putExtra("extra_touch_scale", scale);
+        // Normal Start opens the original main menu; New Game starts in gameplay mode.
+        gameIntent.putExtra("extra_initial_menu_mode", !isNewGame);
 
         startActivity(gameIntent);
     }

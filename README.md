@@ -1,4 +1,4 @@
-# XRay-Mobile — 0.7.0 Shadow of Chernobyl
+# XRay-Mobile — 0.8.0 Mobile Interface
 
 Unofficial Android development fork of [Eternal-Entropia/openxray-android](https://github.com/Eternal-Entropia/openxray-android), based on OpenXRay. The Android port is credited to Eternal Entropia and lesad710; see the original README below and both license files.
 

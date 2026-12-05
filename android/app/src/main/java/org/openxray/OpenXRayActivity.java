@@ -821,6 +821,7 @@ public class OpenXRayActivity extends SDLActivity {
             mTouchOverlay.setOverlayAlpha(opacity);
             mTouchOverlay.setControlsScale(scale);
             mTouchOverlay.setLookSensitivity(sens);
+            mTouchOverlay.setMenuMode(intent.getBooleanExtra("extra_initial_menu_mode", false));
         }
 
         android.widget.RelativeLayout.LayoutParams params = new android.widget.RelativeLayout.LayoutParams(

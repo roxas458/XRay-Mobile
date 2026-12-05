@@ -10,6 +10,9 @@ import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.WindowInsets;
+import android.view.DisplayCutout;
+import android.os.Build;
 
 import org.libsdl.app.SDLActivity;
 
@@ -146,6 +149,14 @@ public class TouchOverlayView extends View {
     private String mGameMode = "soc";
     private boolean mInputEnabled = false;
     private final TouchMath.MotionAccumulator mLookMotion = new TouchMath.MotionAccumulator();
+    private final MobileUiPolicy.MenuGesture mMenuGesture = new MobileUiPolicy.MenuGesture();
+    private final RectF mModeBounds = new RectF();
+    private final Paint mModePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mModeText = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private MobileUiPolicy.SafeArea mSafeArea = new MobileUiPolicy.SafeArea(1, 1, 0, 0, 0, 0);
+    private int mInsetLeft, mInsetTop, mInsetRight, mInsetBottom;
+    private boolean mMenuMode;
+    private int mModePointerId = -1;
 
     // Mouse button bitmask currently active
     private int mCurrentMouseButtonState = 0;
@@ -158,6 +169,36 @@ public class TouchOverlayView extends View {
 
     // Artifact detector button (CoP/Clear Sky only — SoC has no detector slot).
     private boolean mDetectorEnabled = false;
+
+    /** Explicit user-selected mode; no assumption about native menu visibility. */
+    public void setMenuMode(boolean menu) {
+        if (mMenuMode == menu) return;
+        mMenuMode = menu;
+        reloadLayout();
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        requestApplyInsets();
+    }
+
+    @Override
+    public WindowInsets onApplyWindowInsets(WindowInsets insets) {
+        int left = 0, top = 0, right = 0, bottom = 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            DisplayCutout cutout = insets.getDisplayCutout();
+            if (cutout != null) {
+                left = cutout.getSafeInsetLeft(); top = cutout.getSafeInsetTop();
+                right = cutout.getSafeInsetRight(); bottom = cutout.getSafeInsetBottom();
+            }
+        }
+        if (left != mInsetLeft || top != mInsetTop || right != mInsetRight || bottom != mInsetBottom) {
+            mInsetLeft = left; mInsetTop = top; mInsetRight = right; mInsetBottom = bottom;
+            reloadLayout();
+        }
+        return super.onApplyWindowInsets(insets);
+    }
 
     public void setGameMode(String mode) {
         mGameMode = TouchMath.mode(mode);
@@ -262,6 +303,11 @@ public class TouchOverlayView extends View {
         mTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mTextPaint.setTextAlign(Paint.Align.CENTER);
         mTextPaint.setTypeface(Typeface.DEFAULT_BOLD);
+        mTextPaint.setShadowLayer(1.5f, 0f, 1f, Color.BLACK);
+        mModeText.setTextAlign(Paint.Align.CENTER);
+        mModeText.setTypeface(Typeface.DEFAULT_BOLD);
+        mModeText.setColor(Color.WHITE);
+        mModePaint.setColor(Color.argb(230, 29, 34, 30));
 
         updatePaints();
     }
@@ -351,16 +397,28 @@ public class TouchOverlayView extends View {
         releaseAllInputs();
         mButtons.clear();
         if (w <= 0 || h <= 0) return;
+        mSafeArea = new MobileUiPolicy.SafeArea(w, h, mInsetLeft, mInsetTop, mInsetRight, mInsetBottom);
+        float dp = getResources().getDisplayMetrics().density;
+        float chipW = Math.min(mSafeArea.width() * 0.19f, 112 * dp);
+        float chipH = Math.min(mSafeArea.height() * 0.14f, 44 * dp);
+        float chipX = mSafeArea.x(0.20f);
+        float chipY = mSafeArea.top + chipH * 0.7f;
+        mModeBounds.set(chipX - chipW / 2, chipY - chipH / 2, chipX + chipW / 2, chipY + chipH / 2);
+        if (mMenuMode) {
+            initMenuButtons(dp);
+            mInitialized = true;
+            return;
+        }
 
         TouchLayoutConfig.LayoutData layout = TouchLayoutConfig.loadLayout(getContext(), mGameMode);
 
-        mJoyBaseX = layout.joyRelX * w;
-        mJoyBaseY = layout.joyRelY * h;
+        mJoyBaseX = mSafeArea.x(layout.joyRelX);
+        mJoyBaseY = mSafeArea.y(layout.joyRelY);
         mJoyThumbX = mJoyBaseX;
         mJoyThumbY = mJoyBaseY;
-        mJoyRadius = Math.min(Math.min(w, h) * 0.45f, h * layout.joyRelRadius * mButtonScale);
-        mJoyBaseX = TouchMath.clamp(mJoyBaseX, mJoyRadius, w - mJoyRadius, w * 0.16f);
-        mJoyBaseY = TouchMath.clamp(mJoyBaseY, mJoyRadius, h - mJoyRadius, h * 0.72f);
+        mJoyRadius = mSafeArea.radius(mSafeArea.height() * layout.joyRelRadius * mButtonScale);
+        mJoyBaseX = mSafeArea.fitX(mJoyBaseX, mJoyRadius);
+        mJoyBaseY = mSafeArea.fitY(mJoyBaseY, mJoyRadius);
         mJoyThumbX = mJoyBaseX;
         mJoyThumbY = mJoyBaseY;
         mJoyDeadzone = layout.joyDeadzone;
@@ -416,25 +474,31 @@ public class TouchOverlayView extends View {
         mInitialized = true;
     }
 
+    private void initMenuButtons(float dp) {
+        float radius = Math.min(28 * dp, Math.min(mSafeArea.width() / 12f, mSafeArea.height() * 0.09f));
+        float y = mSafeArea.bottom - radius - Math.min(6 * dp, radius * 0.2f);
+        mButtons.add(new TouchButton("menu_back", "BACK", KeyEvent.KEYCODE_ESCAPE, mSafeArea.x(0.10f), y, radius, TYPE_DEFAULT));
+        mButtons.add(new TouchButton("menu_inv", "INV", KeyEvent.KEYCODE_I, mSafeArea.x(0.30f), y, radius, TYPE_DEFAULT));
+        mButtons.add(new TouchButton("menu_pda", "PDA", KeyEvent.KEYCODE_P, mSafeArea.x(0.50f), y, radius, TYPE_DEFAULT));
+        mButtons.add(new TouchButton("menu_alt", "ALT", false, mSafeArea.x(0.70f), y, radius));
+        mButtons.add(new TouchButton("menu_select", "SELECT", true, mSafeArea.x(0.90f), y, radius));
+    }
+
     private void addButtonFromConfig(TouchLayoutConfig.LayoutData layout, String id, String label, boolean isLeft) {
         TouchLayoutConfig.ButtonPos pos = layout.buttons.get(id);
         if (pos == null) return;
-        float x = pos.relX * getWidth();
-        float y = pos.relY * getHeight();
-        float r = Math.min(Math.min(getWidth(), getHeight()) * 0.45f, pos.relRadius * getHeight() * mButtonScale);
-        x = TouchMath.clamp(x, r, getWidth() - r, getWidth() * 0.5f);
-        y = TouchMath.clamp(y, r, getHeight() - r, getHeight() * 0.5f);
+        float r = mSafeArea.radius(pos.relRadius * mSafeArea.height() * mButtonScale);
+        float x = mSafeArea.fitX(mSafeArea.x(pos.relX), r);
+        float y = mSafeArea.fitY(mSafeArea.y(pos.relY), r);
         mButtons.add(new TouchButton(id, label, isLeft, x, y, r));
     }
 
     private void addButtonFromConfig(TouchLayoutConfig.LayoutData layout, String id, String label, int keyCode, int type) {
         TouchLayoutConfig.ButtonPos pos = layout.buttons.get(id);
         if (pos == null) return;
-        float x = pos.relX * getWidth();
-        float y = pos.relY * getHeight();
-        float r = Math.min(Math.min(getWidth(), getHeight()) * 0.45f, pos.relRadius * getHeight() * mButtonScale);
-        x = TouchMath.clamp(x, r, getWidth() - r, getWidth() * 0.5f);
-        y = TouchMath.clamp(y, r, getHeight() - r, getHeight() * 0.5f);
+        float r = mSafeArea.radius(pos.relRadius * mSafeArea.height() * mButtonScale);
+        float x = mSafeArea.fitX(mSafeArea.x(pos.relX), r);
+        float y = mSafeArea.fitY(mSafeArea.y(pos.relY), r);
         mButtons.add(new TouchButton(id, label, keyCode, x, y, r, type));
     }
 
@@ -452,6 +516,12 @@ public class TouchOverlayView extends View {
                 float x = event.getX(actionIndex);
                 float y = event.getY(actionIndex);
 
+                // The persistent mode switch takes priority over virtual controls.
+                if (mModeBounds.contains(x, y) && mModePointerId == -1) {
+                    mModePointerId = pointerId;
+                    invalidate();
+                    break;
+                }
                 // 1. Check Buttons first
                 boolean hitButton = false;
                 for (TouchButton btn : mButtons) {
@@ -473,7 +543,7 @@ public class TouchOverlayView extends View {
 
                 // 2. Check Joystick area (Near joystick base)
                 float joyDist = (float) Math.hypot(x - mJoyBaseX, y - mJoyBaseY);
-                if ((joyDist <= mJoyRadius * 1.6f || (x < getWidth() * 0.35f && y > getHeight() * 0.45f)) && mJoyPointerId == -1) {
+                if (!mMenuMode && (joyDist <= mJoyRadius * 1.6f || (x < mSafeArea.x(0.35f) && y > mSafeArea.y(0.45f))) && mJoyPointerId == -1) {
                     mJoyPointerId = pointerId;
                     mJoyActive = true;
                     updateJoystick(x, y);
@@ -487,6 +557,7 @@ public class TouchOverlayView extends View {
                     mLastLookX = x;
                     mLastLookY = y;
                     mLookMotion.reset();
+                    if (mMenuMode) mMenuGesture.begin(x, y, event.getEventTime(), 10f * getResources().getDisplayMetrics().density);
                     break;
                 }
                 break;
@@ -505,6 +576,8 @@ public class TouchOverlayView extends View {
 
                     // Update camera look / relative mouse motion
                     if (pId == mLookPointerId) {
+                        // Suppress tiny menu tap jitter until a deliberate drag.
+                        if (mMenuMode && !mMenuGesture.move(x, y)) continue;
                         float scale = mLookSensitivity * 720f / Math.max(1, getHeight());
                         mLookMotion.add((x - mLastLookX) * scale, (y - mLastLookY) * scale);
                         mLastLookX = x;
@@ -535,6 +608,14 @@ public class TouchOverlayView extends View {
             case MotionEvent.ACTION_POINTER_UP: {
                 int pointerId = event.getPointerId(actionIndex);
 
+                if (pointerId == mModePointerId) {
+                    mModePointerId = -1;
+                    if (mModeBounds.contains(event.getX(actionIndex), event.getY(actionIndex))) {
+                        setMenuMode(!mMenuMode);
+                    }
+                    invalidate();
+                    break;
+                }
                 // Release Joystick
                 if (pointerId == mJoyPointerId) {
                     mJoyPointerId = -1;
@@ -547,8 +628,13 @@ public class TouchOverlayView extends View {
 
                 // Release Look
                 if (pointerId == mLookPointerId) {
+                    if (mMenuMode && mCurrentMouseButtonState == 0 && mMenuGesture.isTap(event.getX(actionIndex), event.getY(actionIndex), event.getEventTime())) {
+                        SDLActivity.onNativeMouse(MotionEvent.BUTTON_PRIMARY, MotionEvent.ACTION_DOWN, 0, 0, true);
+                        SDLActivity.onNativeMouse(0, MotionEvent.ACTION_UP, 0, 0, true);
+                    }
                     mLookPointerId = -1;
                     mLookMotion.reset();
+                    mMenuGesture.reset();
                 }
 
                 // Release Buttons
@@ -575,6 +661,8 @@ public class TouchOverlayView extends View {
     public void releaseAllInputs() {
         mJoyPointerId = -1;
         mLookPointerId = -1;
+        mModePointerId = -1;
+        mMenuGesture.reset();
         mJoyActive = false;
         mJoyThumbX = mJoyBaseX;
         mJoyThumbY = mJoyBaseY;
@@ -677,10 +765,12 @@ public class TouchOverlayView extends View {
         super.onDraw(canvas);
         if (!mInitialized) return;
 
-        // 1. Draw Movement Joystick
-        canvas.drawCircle(mJoyBaseX, mJoyBaseY, mJoyRadius, mBasePaint);
-        canvas.drawCircle(mJoyThumbX, mJoyThumbY, mJoyRadius * 0.45f, mThumbPaint);
-        canvas.drawCircle(mJoyThumbX, mJoyThumbY, mJoyRadius * 0.15f, mThumbDotPaint);
+        // 1. Draw Movement Joystick only in gameplay mode.
+        if (!mMenuMode) {
+            canvas.drawCircle(mJoyBaseX, mJoyBaseY, mJoyRadius, mBasePaint);
+            canvas.drawCircle(mJoyThumbX, mJoyThumbY, mJoyRadius * 0.45f, mThumbPaint);
+            canvas.drawCircle(mJoyThumbX, mJoyThumbY, mJoyRadius * 0.15f, mThumbDotPaint);
+        }
 
         // 2. Draw Touch Buttons
         for (TouchButton btn : mButtons) {
@@ -732,9 +822,18 @@ public class TouchOverlayView extends View {
             // Text Label
             float fontSize = btn.bounds.height() * (btn.label.length() > 6 ? 0.22f : (btn.label.length() > 4 ? 0.26f : (btn.label.length() > 2 ? 0.32f : 0.40f)));
             mTextPaint.setTextSize(fontSize);
+            float measured = mTextPaint.measureText(btn.label);
+            mTextPaint.setTextSize(MobileUiPolicy.fitText(fontSize, measured, btn.bounds.width() * 0.85f));
 
             float textY = btn.bounds.centerY() - ((mTextPaint.descent() + mTextPaint.ascent()) / 2);
             canvas.drawText(btn.label, btn.bounds.centerX(), textY, mTextPaint);
         }
+        // Draw above virtual controls so this escape route is always visible.
+        float round = mModeBounds.height() * 0.22f;
+        canvas.drawRoundRect(mModeBounds, round, round, mModePaint);
+        mModeText.setTextSize(mModeBounds.height() * 0.36f);
+        String label = mMenuMode ? "PLAY" : "MENU";
+        mModeText.setTextSize(MobileUiPolicy.fitText(mModeText.getTextSize(), mModeText.measureText(label), mModeBounds.width() * 0.85f));
+        canvas.drawText(label, mModeBounds.centerX(), mModeBounds.centerY() - (mModeText.ascent() + mModeText.descent()) / 2f, mModeText);
     }
 }
