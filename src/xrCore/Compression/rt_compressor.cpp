@@ -33,3 +33,18 @@ size_t rtc_decompress(void* dst, size_t dst_len, const void* src, size_t src_len
     VERIFY(r == LZO_E_OK);
     return out_size;
 }
+
+bool rtc_decompress_checked(void* dst, size_t dst_len, const void* src, size_t src_len)
+{
+    if (!dst || !src || !dst_len || !src_len)
+        return false;
+    lzo_uint out_size = dst_len;
+    const int result = lzo1x_decompress_safe((const lzo_byte*)src, (lzo_uint)src_len,
+        (lzo_byte*)dst, &out_size, nullptr);
+    if (result != LZO_E_OK || out_size != dst_len)
+    {
+        Msg("! Save decompression rejected: result=%d, expected=%zu, actual=%zu", result, dst_len, (size_t)out_size);
+        return false;
+    }
+    return true;
+}

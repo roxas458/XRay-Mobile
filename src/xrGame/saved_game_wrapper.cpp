@@ -16,6 +16,9 @@
 #include "alife_simulator_header.h"
 #include "alife_simulator.h"
 #include "alife_spawn_registry.h"
+#include "mobile_save_policy.h"
+#include "xrCore/Compression/rt_compressor.h"
+#include <memory>
 
 extern LPCSTR alife_section;
 
@@ -29,75 +32,69 @@ pcstr CSavedGameWrapper::saved_game_full_name(pcstr saved_game_name, string_path
 
 bool CSavedGameWrapper::saved_game_exist(LPCSTR saved_game_name)
 {
+    if (!saved_game_name || !saved_game_name[0]) return false;
     string_path file_name;
-    if (FS.exist(saved_game_full_name(saved_game_name, file_name, SAVE_EXTENSION)))
-        return true;
-    return FS.exist(saved_game_full_name(saved_game_name, file_name, SAVE_EXTENSION_LEGACY));
+    const pcstr extension = (ShadowOfChernobylMode || ClearSkyMode) ? SAVE_EXTENSION_LEGACY : SAVE_EXTENSION;
+    return FS.exist(saved_game_full_name(saved_game_name, file_name, extension));
 }
 
 bool CSavedGameWrapper::valid_saved_game(IReader& stream)
 {
-    if (stream.length() < 8)
-        return (false);
-
-    if (stream.r_u32() != u32(-1))
-        return (false);
-
-    if (stream.r_u32() < ALIFE_VERSION)
-        return (false);
-
-    return (true);
+    // Callers expect the reader at the unpacked-size field on success.
+    if (!MobileSavePolicy::hasPayload(stream.length())) return false;
+    const u32 marker = stream.r_u32();
+    const u32 version = stream.r_u32();
+    const u32 unpacked = stream.r_u32();
+    stream.seek(2 * sizeof(u32));
+#if defined(XR_PLATFORM_ANDROID)
+    constexpr bool mobile = true;
+#else
+    constexpr bool mobile = false;
+#endif
+    return MobileSavePolicy::validHeader(stream.length(), marker, version, ALIFE_VERSION, unpacked, mobile);
 }
 
 bool CSavedGameWrapper::valid_saved_game(LPCSTR saved_game_name)
 {
+    if (!saved_game_name || !saved_game_name[0]) return false;
     string_path file_name;
-    if (!FS.exist(saved_game_full_name(saved_game_name, file_name, SAVE_EXTENSION)))
-        if (!FS.exist(saved_game_full_name(saved_game_name, file_name, SAVE_EXTENSION_LEGACY)))
-        {
-            Msg(">>> [CSavedGameWrapper] valid_saved_game('%s'): file not found!", saved_game_name ? saved_game_name : "<null>");
-            return false;
-        }
-
+    const pcstr extension = (ShadowOfChernobylMode || ClearSkyMode) ? SAVE_EXTENSION_LEGACY : SAVE_EXTENSION;
+    saved_game_full_name(saved_game_name, file_name, extension);
     IReader* stream = FS.r_open(file_name);
-    bool result = valid_saved_game(*stream);
+    if (!stream) return false;
+    const bool result = valid_saved_game(*stream);
     FS.r_close(stream);
-    Msg(">>> [CSavedGameWrapper] valid_saved_game('%s'): stream valid=%d (file: %s)", saved_game_name, (int)result, file_name);
-    return (result);
+    return result;
 }
 
 CSavedGameWrapper::CSavedGameWrapper(LPCSTR saved_game_name)
 {
+    CALifeTimeManager initial_time(alife_section);
+    m_game_time = initial_time.game_time();
+    m_actor_health = 1.f;
+    m_level_id = _LEVEL_ID(-1);
+    m_level_name = "";
+    if (!saved_game_name || !saved_game_name[0]) return;
     string_path file_name;
-    saved_game_full_name(saved_game_name, file_name, SAVE_EXTENSION);
-    if (!FS.exist(file_name))
-        saved_game_full_name(saved_game_name, file_name, SAVE_EXTENSION_LEGACY);
-
-    Msg(">>> [CSavedGameWrapper] Constructor for '%s' (file: '%s')", saved_game_name ? saved_game_name : "<null>", file_name);
-    R_ASSERT3(FS.exist(file_name), "There is no saved game ", saved_game_name);
-
+    const pcstr extension = (ShadowOfChernobylMode || ClearSkyMode) ? SAVE_EXTENSION_LEGACY : SAVE_EXTENSION;
+    saved_game_full_name(saved_game_name, file_name, extension);
     IReader* stream = FS.r_open(file_name);
+    if (!stream) return;
     if (!valid_saved_game(*stream))
     {
-        Msg(">>> [CSavedGameWrapper] stream not valid for '%s'", file_name);
         FS.r_close(stream);
-        CALifeTimeManager time_manager(alife_section);
-        m_game_time = time_manager.game_time();
-        m_actor_health = 1.f;
-        m_level_id = _LEVEL_ID(-1);
-        m_level_name = "";
         return;
     }
 
-    u32 source_count = stream->r_u32();
-    void* source_data = xr_malloc(source_count);
-    const u32 compressed_size = stream->length() - 3 * sizeof(u32);
-    Msg(">>> [CSavedGameWrapper] Calling rtc_decompress: source_count=%u, compressed_size=%u...", source_count, compressed_size);
-    rtc_decompress(source_data, source_count, stream->pointer(), compressed_size);
-    Msg(">>> [CSavedGameWrapper] rtc_decompress done! Closing stream and parsing reader...");
+    const u32 source_count = stream->r_u32();
+    auto free_buffer = [](void* data) { xr_free(data); };
+    std::unique_ptr<void, decltype(free_buffer)> source_data(xr_malloc(source_count), free_buffer);
+    const size_t compressed_size = stream->length() - 3 * sizeof(u32);
+    const bool decoded = rtc_decompress_checked(source_data.get(), source_count, stream->pointer(), compressed_size);
     FS.r_close(stream);
+    if (!decoded) return;
 
-    IReader reader(source_data, source_count);
+    IReader reader(source_data.get(), source_count);
 
     {
         CALifeTimeManager time_manager(alife_section);
@@ -197,5 +194,4 @@ CSavedGameWrapper::CSavedGameWrapper(LPCSTR saved_game_name)
         F_entity_Destroy(object);
     }
 
-    xr_free(source_data);
 }

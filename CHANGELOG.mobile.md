@@ -1,5 +1,14 @@
 # XRay-Mobile changelog
 
+## 0.10.0 — Engine & Gameplay Compatibility
+
+- Retain the existing trilogy launcher.
+- Match save previews and existence checks to the loader's selected .sav/.scop format.
+- Reject incomplete headers, empty payloads and Android unpacked sizes over 512 MiB.
+- Add checked LZO decoding and verify exact decompressed length before unloading the simulation.
+- Close invalid save streams and release preview buffers on early returns.
+- Add 13 native header-policy checks (170 expected total). Device gameplay and full save parser validation remain pending.
+
 ## 0.9.0 — Performance Update
 
 - Add independent FPS profiles (keep current, 30/30, 45/30, 60/30, 90/60, engine maximum 501/60).
