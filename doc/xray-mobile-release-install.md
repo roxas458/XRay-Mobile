@@ -1,0 +1,33 @@
+# XRay-Mobile 1.0.0 RC1 — Installation and testing
+
+## Requirements
+- Android 7.0+ (API 24+), ARM64 Android OS, OpenGL ES 3.0+.
+- A lawful PC copy of each title you want to test; no original game archives are included.
+- Space for the APK, copied game data, saves and extracted overlays. Actual RAM/GPU compatibility is unverified.
+- Use only the APK published with the official fork's prerelease. Verify its SHA256 against SHA256SUMS. On a PC with Android build-tools, use apksigner verify --verbose --print-certs <apk> to inspect the certificate. Debug certificates are not a stable publisher identity.
+
+## Install
+Back up your existing game folders and saves, including _appdata_/savedgames, before changing versions. If Android rejects an upgrade because signing certificates differ, do not remove the old installation until backups are verified. Earlier CI debug APKs may have different signing certificates. The candidate is a debug APK intended for voluntary testing, not a production-signed release.
+
+Copy the original game data to separate directories under your chosen OpenXRay root, for example:
+
+    /storage/emulated/0/OpenXRay/
+        soc/   (original gamedata.db* files)
+        cs/    (original database archives and their folders)
+        cop/   (original database archives and their folders)
+
+Preserve the original directory layout. Select the root and game in the launcher. Android may request file access to load your chosen data; review the requested permission. Bundled overlays are extracted automatically; do not overwrite your original PC installation or mix games. The port maintains separate _appdata_ folders. The menu/play switch is manual.
+
+## Mods (experimental)
+Put one compatible loose-resource mod in <mode>/mods/<name>/gamedata. Select its folder name in the launcher. Clear the name and restart to disable managed mods. No native binary plugins, archive mods, stacking or ZIP installation. Keep independent backup saves.
+
+## Acceptance checklist
+For each title, record device, Android version, GPU, resolution, FPS cap and exact APK commit:
+- Clean installation and launch with valid data; missing-data error.
+- Main menu, new game, movement, inventory, PDA, dialogue.
+- Pause/resume, loss of focus, repeated launches.
+- Save/load/restart, representative quest triggers and transitions between levels.
+- Observe memory/thermal logs and any crashes.
+- Test one trusted compatible mod separately, then disable it.
+
+Report failures with reproducible steps and logs after removing personal information. A successful CI build is not proof of a playable campaign. No device validation has been performed for this candidate yet.

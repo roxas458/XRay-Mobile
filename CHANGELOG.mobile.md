@@ -1,5 +1,13 @@
 # XRay-Mobile changelog
 
+## 1.0.0-rc.1 — Trilogy Release Candidate
+
+- Freeze the feature set from 0.13.0; retain the shared trilogy launcher.
+- Build an ARM64 Android debug-signed test APK, verify signature and required overlay files, reject packaged .db/.xdb archives.
+- Add 7 release packaging tests (233 expected total).
+- Publish the exact verified APK, SHA256, build commit, signature information, installation notes and license as a GitHub prerelease only after CI passes.
+- No physical device testing or stable signing key yet. Not a stable 1.0.0 release.
+
 ## 0.13.0 — Stability Update
 
 - Replace readiness polling with SDL native-state notifications and explicit preparation completion.

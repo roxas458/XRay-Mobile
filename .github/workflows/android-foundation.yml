@@ -15,6 +15,9 @@ on:
       - 'CMakeLists.txt'
       - '.gitmodules'
       - 'scripts/*mobile_apk.py'
+      - 'scripts/verify_trilogy_release.py'
+      - 'scripts/test_verify_trilogy_release.py'
+      - 'doc/xray-mobile-release*.md'
       - 'scripts/test_mobile_runtime.sh'
       - 'scripts/test_mobile_rendering.sh'
       - 'scripts/test_mobile_touch.sh'
@@ -67,6 +70,8 @@ jobs:
           fi
       - name: Test APK verification script
         run: python3 -m unittest discover -s scripts -p test_verify_mobile_apk.py -v
+      - name: Test release packaging policy
+        run: python3 -m unittest discover -s scripts -p test_verify_trilogy_release.py -v
       - name: Test runtime preflight
         run: bash scripts/test_mobile_runtime.sh
       - name: Test rendering policy
@@ -112,19 +117,58 @@ jobs:
           set -euo pipefail
           apk=android/app/build/outputs/apk/debug/app-debug.apk
           python3 scripts/verify_mobile_apk.py "$apk"
+          python3 scripts/verify_trilogy_release.py "$apk"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$apk" > apk-signature.txt
           "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$apk" > apk-badging.txt
           grep -F "package: name='org.openxray'" apk-badging.txt
-          grep -F "versionName='0.13.0'" apk-badging.txt
-          grep -F "versionCode='14'" apk-badging.txt
+          grep -F "versionName='1.0.0-rc.1'" apk-badging.txt
+          grep -F "versionCode='15'" apk-badging.txt
           mkdir -p mobile-artifact
-          cp "$apk" mobile-artifact/XRay-Mobile-0.13.0-arm64-debug.apk
-          mv apk-badging.txt mobile-artifact/
+          cp "$apk" mobile-artifact/XRay-Mobile-1.0.0-rc.1-arm64-debug.apk
+          mv apk-badging.txt apk-signature.txt mobile-artifact/
+          cp LICENSE mobile-artifact/LICENSE.txt
+          cp doc/xray-mobile-release-install.md mobile-artifact/INSTALL.md
+          cp doc/xray-mobile-release-notes.md mobile-artifact/RELEASE-NOTES.md
           git rev-parse HEAD > mobile-artifact/commit.txt
           cd mobile-artifact
           sha256sum *.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: XRay-Mobile-0.13.0-arm64-debug
+          name: XRay-Mobile-1.0.0-rc.1-arm64-debug
           path: mobile-artifact/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
+
+  publish-prerelease:
+    # No publishing from pull requests, forks, or unrelated development branches.
+    if: github.repository == 'roxas458/XRay-Mobile' && github.ref == 'refs/heads/development/1.0.0-rc1-trilogy-release' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: arm64-debug
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: XRay-Mobile-1.0.0-rc.1-arm64-debug
+          path: mobile-artifact
+      - name: Publish verified release candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd mobile-artifact
+          test "$(cat commit.txt)" = "$GITHUB_SHA"
+          sha256sum --check SHA256SUMS
+          tag=v1.0.0-rc.1
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite its files." >&2
+            exit 1
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --draft --prerelease \
+            --title "XRay-Mobile 1.0.0 RC1 - Trilogy Release Candidate" \
+            --notes-file RELEASE-NOTES.md \
+            XRay-Mobile-1.0.0-rc.1-arm64-debug.apk SHA256SUMS commit.txt \
+            apk-badging.txt apk-signature.txt INSTALL.md LICENSE.txt RELEASE-NOTES.md
+          gh release edit "$tag" --draft=false --prerelease
