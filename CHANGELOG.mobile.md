@@ -1,5 +1,14 @@
 # XRay-Mobile changelog
 
+## 0.5.0 — Call of Pripyat
+
+- Recognize .db/.xdb numbered archives and ignore unrelated Windows database files.
+- Report CoP resource groups and native .scop saves; missing groups warn rather than reject repacked installs.
+- Prepare canonical CoP save/log/screenshot folders and verify installed filesystem aliases.
+- Remove inherited save-loading commands from CoP graphics configuration; leave saves and legacy locations untouched.
+- Atomically update game-mode config and filesystem backup.
+- Add 22 host filesystem/config tests. Archive contents, Lua gameplay, FPS and actual save loading remain unverified on devices.
+
 ## 0.4.0 — Touch Controls
 
 - Clear virtual input on focus loss, pause, destruction, cancellation and layout changes.

@@ -539,8 +539,15 @@ public class LauncherActivity extends AppCompatActivity {
 
         try {
             int count = RuntimePreflight.validateGameDirectory(dir, AppLog.collectDatabaseArchives(dir));
-            mTextPathStatus.setText("✓ Found " + count + " readable game archives for " + mode);
-            mTextPathStatus.setTextColor(ContextCompat.getColor(this, R.color.status_green));
+            String summary = "✓ Found " + count + " readable game archives for " + mode;
+            if ("cop".equals(mode)) {
+                GameDataLayout.Report report = GameDataLayout.inspectCop(dir);
+                summary += "\n" + report.summary();
+                mTextPathStatus.setTextColor(ContextCompat.getColor(this, report.warnings.isEmpty() ? R.color.status_green : R.color.amber_primary));
+            } else {
+                mTextPathStatus.setTextColor(ContextCompat.getColor(this, R.color.status_green));
+            }
+            mTextPathStatus.setText(summary);
         } catch (java.io.IOException | SecurityException e) {
             mTextPathStatus.setText("✗ " + e.getMessage());
             mTextPathStatus.setTextColor(ContextCompat.getColor(this, R.color.status_red));
@@ -598,6 +605,7 @@ public class LauncherActivity extends AppCompatActivity {
         File dir = new File(pathStr);
         try {
             RuntimePreflight.validateGameDirectory(dir, AppLog.collectDatabaseArchives(dir));
+            if ("cop".equals(gameMode)) AppLog.i("Launcher", GameDataLayout.inspectCop(dir).summary());
         } catch (java.io.IOException | SecurityException e) {
             checkGamePathStatus();
             new AlertDialog.Builder(this).setTitle("Game data not ready")
@@ -1016,7 +1024,7 @@ public class LauncherActivity extends AppCompatActivity {
     private void updateUserLtxSettingsIfChanged(String modePathStr, String gameMode, String diff,
             boolean noShadows, boolean dLights, boolean noSun, boolean fastDxt,
             String graphicsPreset, int resW, int resH) {
-        String sig = "render-v3|" + new File(modePathStr).getAbsolutePath() + "|" + graphicsPreset + "|" + resW + "x" + resH + "|"
+        String sig = "render-v5|" + new File(modePathStr).getAbsolutePath() + "|" + graphicsPreset + "|" + resW + "x" + resH + "|"
                 + noShadows + "|" + dLights + "|" + noSun + "|" + fastDxt + "|" + diff;
         String key = "applied_gfx_signature_" + gameMode;
         String prev = mPrefs.getString(key, null);
@@ -1153,6 +1161,9 @@ public class LauncherActivity extends AppCompatActivity {
                     String line;
                     while ((line = reader.readLine()) != null) {
                         String trimmed = line.trim();
+                        // load_last_save is an action, not a graphics variable.
+                        // Remove only this inherited auto-load command for CoP.
+                        if ("cop".equals(new File(pathStr).getName()) && GameDataLayout.isAutoLoadCommand(trimmed)) continue;
                         if (!"none".equals(graphicsPreset) && isManagedGraphicsKey(trimmed)) {
                             continue;
                         }
@@ -1174,30 +1185,37 @@ public class LauncherActivity extends AppCompatActivity {
                 lines.add("renderer renderer_rgl");
             }
 
-            File[] saveDirs = new File[] {
-                new File(appDataDir, "savedgames"),
-                new File(pathStr, "savedgames"),
-                new File(pathStr, "appdata/savedgames")
-            };
-            String latestSaveName = null;
-            long latestSaveTime = 0;
-            for (File sDir : saveDirs) {
-                if (sDir.exists() && sDir.isDirectory()) {
-                    File[] files = sDir.listFiles();
-                    if (files != null) {
-                        for (File sf : files) {
-                            String fn = sf.getName();
-                            if ((fn.endsWith(".sav") || fn.endsWith(".scop")) && sf.lastModified() > latestSaveTime) {
-                                latestSaveTime = sf.lastModified();
-                                int dot = fn.lastIndexOf('.');
-                                latestSaveName = (dot > 0) ? fn.substring(0, dot) : fn;
+            if ("cop".equals(new File(pathStr).getName())) {
+                // The in-game menu chooses a save from $game_saves$. Never execute
+                // a save-loading command as a side effect of graphics updates.
+                AppLog.i("Launcher", "CoP save inventory: " + GameDataLayout.inspectCop(new File(pathStr)).summary());
+            } else {
+                File[] saveDirs = new File[] {
+                    new File(appDataDir, "savedgames"),
+                    new File(pathStr, "savedgames"),
+                    new File(pathStr, "appdata/savedgames")
+                };
+                String latestSaveName = null;
+                long latestSaveTime = 0;
+                for (File sDir : saveDirs) {
+                    if (sDir.exists() && sDir.isDirectory()) {
+                        File[] files = sDir.listFiles();
+                        if (files != null) {
+                            for (File sf : files) {
+                                String fn = sf.getName();
+                                if ((fn.endsWith(".sav") || fn.endsWith(".scop")) && sf.lastModified() > latestSaveTime) {
+                                    latestSaveTime = sf.lastModified();
+                                    int dot = fn.lastIndexOf('.');
+                                    latestSaveName = (dot > 0) ? fn.substring(0, dot) : fn;
+                                }
                             }
                         }
                     }
                 }
-            }
-            if (latestSaveName != null && !latestSaveName.isEmpty()) {
-                settings.put("load_last_save", latestSaveName);
+                if (latestSaveName != null && !latestSaveName.isEmpty()) {
+                    settings.put("load_last_save", latestSaveName);
+                }
+
             }
 
             for (java.util.Map.Entry<String, String> entry : settings.entrySet()) {

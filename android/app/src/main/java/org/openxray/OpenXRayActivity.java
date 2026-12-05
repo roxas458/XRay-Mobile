@@ -430,6 +430,11 @@ public class OpenXRayActivity extends SDLActivity {
                 }
             } catch (Exception ignored) {}
             AppLog.i("FileSystem", "Game mode for res overlay: " + gameMode);
+            if ("cop".equals(gameMode)) {
+                GameDataLayout.Report report = GameDataLayout.inspectCop(dir);
+                AppLog.i("FileSystem", report.summary());
+                GameDataLayout.ensureCopStorage(dir);
+            }
 
             // res/ is split per game: res/soc/* for Shadow of Chernobyl,
             // res/cop/* for Call of Pripyat, res/cs/* for Clear Sky.
@@ -464,6 +469,12 @@ public class OpenXRayActivity extends SDLActivity {
             AppLog.i("FileSystem", "Asset check finished.");
             verifyOverlayScripts(dir, gameMode, resBase);
             RuntimePreflight.requireReadableFile(targetFsgame);
+            if ("cop".equals(gameMode)) {
+                byte[] installed = readFile(targetFsgame);
+                if (installed == null) throw new java.io.IOException("Cannot read CoP filesystem config");
+                GameDataLayout.validateCopFilesystem(new String(installed, java.nio.charset.StandardCharsets.UTF_8));
+                AppLog.i("FileSystem", "CoP filesystem aliases verified; save directory ready");
+            }
         } catch (Exception e) {
             throw new java.io.IOException("Could not prepare game data: " + e.getMessage(), e);
         }
@@ -493,8 +504,8 @@ public class OpenXRayActivity extends SDLActivity {
                 }
                 File backup = new File(targetFsgame.getParentFile(), "fsgame.ltx.user.bak");
                 if (!backup.exists()) {
-                    try (java.io.OutputStream out = new java.io.FileOutputStream(backup)) {
-                        out.write(current);
+                    try (java.io.InputStream in = new java.io.ByteArrayInputStream(current)) {
+                        copyAtomically(in, backup);
                     }
                     AppLog.i("FileSystem", "Previous fsgame.ltx (" + (current == null ? 0 : current.length)
                             + " bytes) backed up as fsgame.ltx.user.bak");
@@ -689,8 +700,8 @@ public class OpenXRayActivity extends SDLActivity {
             // SoC: gamedata/config, Clear Sky / Call of Pripyat: gamedata/configs.
             String configName = "soc".equals(gameMode) ? "config" : "configs";
             File configDir = new File(new File(gameDir, "gamedata"), configName);
-            if (!configDir.exists()) {
-                configDir.mkdirs();
+            if (!configDir.isDirectory() && !configDir.mkdirs()) {
+                throw new java.io.IOException("Cannot create config directory " + configDir);
             }
             File cfg = new File(configDir, "openxray.ltx");
             java.util.List<String> lines = new java.util.ArrayList<>();
@@ -725,10 +736,10 @@ public class OpenXRayActivity extends SDLActivity {
             } else if (!modeSet && compatHeaderIndex >= 0) {
                 lines.add(compatHeaderIndex + 1, "game_mode = " + gameMode);
             }
-            try (java.io.BufferedWriter writer = new java.io.BufferedWriter(new java.io.FileWriter(cfg))) {
-                for (String l : lines) {
-                    writer.write(l);
-                    writer.newLine();
+            byte[] updated = (String.join("\n", lines) + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            if (!Arrays.equals(updated, readFile(cfg))) {
+                try (java.io.InputStream in = new java.io.ByteArrayInputStream(updated)) {
+                    copyAtomically(in, cfg);
                 }
             }
             AppLog.i("FileSystem", "Patched openxray.ltx game_mode=" + gameMode);

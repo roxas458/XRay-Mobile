@@ -269,27 +269,7 @@ public class AppLog {
      * localization/*.db, patches/*.db, mp/*.db), so both layouts are scanned.
      */
     public static File[] collectDatabaseArchives(File dir) {
-        List<File> out = new ArrayList<>();
-        if (dir == null || !dir.isDirectory()) {
-            return new File[0];
-        }
-        collectDbFiles(dir, out);
-        String[] subdirs = {"levels", "resources", "localization", "patches", "mp"};
-        for (String sub : subdirs) {
-            collectDbFiles(new File(dir, sub), out);
-        }
-        return out.toArray(new File[0]);
-    }
-
-    private static void collectDbFiles(File dir, List<File> out) {
-        if (dir == null || !dir.isDirectory()) {
-            return;
-        }
-        File[] files = dir.listFiles((d, name) ->
-                name.toLowerCase(Locale.US).matches(".*\\.db\\d*$"));
-        if (files != null) {
-            out.addAll(Arrays.asList(files));
-        }
+        return GameDataLayout.collectArchives(dir);
     }
 
     /**
