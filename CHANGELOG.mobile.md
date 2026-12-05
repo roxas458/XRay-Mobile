@@ -1,5 +1,14 @@
 # XRay-Mobile changelog
 
+## 0.4.0 — Touch Controls
+
+- Clear virtual input on focus loss, pause, destruction, cancellation and layout changes.
+- Gate touch input on SDL startup; retain per-pointer roles and correct shared mouse-button transitions.
+- Configurable joystick radius and dead zone with hysteresis; normalize camera movement to display height and retain subpixel deltas.
+- Per-game layout profiles using the previous shared layout as a migration fallback; editor follows selected game.
+- Validate coordinates and keep controls on screen; editor tracks one drag pointer.
+- Add 17 host-side math tests. Physical gamepad and gyroscope behavior are not newly implemented or validated.
+
 ## 0.3.0 — Rendering Engine
 
 ### Android build hotfix

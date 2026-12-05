@@ -38,6 +38,7 @@ public class TouchLayoutConfig {
         public float joyRelX;
         public float joyRelY;
         public float joyRelRadius;
+        public float joyDeadzone = 0.25f;
         public final Map<String, ButtonPos> buttons = new HashMap<>();
 
         public LayoutData copy() {
@@ -45,6 +46,7 @@ public class TouchLayoutConfig {
             cp.joyRelX = this.joyRelX;
             cp.joyRelY = this.joyRelY;
             cp.joyRelRadius = this.joyRelRadius;
+            cp.joyDeadzone = this.joyDeadzone;
             for (Map.Entry<String, ButtonPos> entry : this.buttons.entrySet()) {
                 cp.buttons.put(entry.getKey(), entry.getValue().copy());
             }
@@ -113,9 +115,14 @@ public class TouchLayoutConfig {
     }
 
     public static LayoutData loadLayout(Context context) {
+        return loadLayout(context, "soc");
+    }
+
+    public static LayoutData loadLayout(Context context, String mode) {
         LayoutData ld = getDefaultLayout();
         SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        String jsonStr = prefs.getString(KEY_LAYOUT_JSON, null);
+        String jsonStr = prefs.getString(KEY_LAYOUT_JSON + "_" + TouchMath.mode(mode),
+                prefs.getString(KEY_LAYOUT_JSON, null));
 
         if (jsonStr == null || jsonStr.trim().isEmpty()) {
             return ld;
@@ -123,10 +130,10 @@ public class TouchLayoutConfig {
 
         try {
             JSONObject root = new JSONObject(jsonStr);
-            if (root.has("joy_x") && root.has("joy_y")) {
-                ld.joyRelX = (float) root.getDouble("joy_x");
-                ld.joyRelY = (float) root.getDouble("joy_y");
-            }
+            ld.joyRelX = TouchMath.clamp((float) root.optDouble("joy_x", ld.joyRelX), 0f, 1f, ld.joyRelX);
+            ld.joyRelY = TouchMath.clamp((float) root.optDouble("joy_y", ld.joyRelY), 0f, 1f, ld.joyRelY);
+            ld.joyRelRadius = TouchMath.clamp((float) root.optDouble("joy_radius", ld.joyRelRadius), 0.08f, 0.24f, ld.joyRelRadius);
+            ld.joyDeadzone = TouchMath.clamp((float) root.optDouble("joy_deadzone", ld.joyDeadzone), 0.1f, 0.4f, ld.joyDeadzone);
             if (root.has("buttons")) {
                 JSONObject btns = root.getJSONObject("buttons");
                 for (String id : ld.buttons.keySet()) {
@@ -134,8 +141,8 @@ public class TouchLayoutConfig {
                         JSONObject bObj = btns.getJSONObject(id);
                         ButtonPos bp = ld.buttons.get(id);
                         if (bp != null) {
-                            bp.relX = (float) bObj.getDouble("x");
-                            bp.relY = (float) bObj.getDouble("y");
+                            bp.relX = TouchMath.clamp((float) bObj.optDouble("x", bp.relX), 0f, 1f, bp.relX);
+                            bp.relY = TouchMath.clamp((float) bObj.optDouble("y", bp.relY), 0f, 1f, bp.relY);
                         }
                     }
                 }
@@ -148,10 +155,16 @@ public class TouchLayoutConfig {
     }
 
     public static void saveLayout(Context context, LayoutData layout) {
+        saveLayout(context, "soc", layout);
+    }
+
+    public static void saveLayout(Context context, String mode, LayoutData layout) {
         try {
             JSONObject root = new JSONObject();
             root.put("joy_x", (double) layout.joyRelX);
             root.put("joy_y", (double) layout.joyRelY);
+            root.put("joy_radius", (double) layout.joyRelRadius);
+            root.put("joy_deadzone", (double) layout.joyDeadzone);
 
             JSONObject btns = new JSONObject();
             for (Map.Entry<String, ButtonPos> entry : layout.buttons.entrySet()) {
@@ -163,7 +176,7 @@ public class TouchLayoutConfig {
             root.put("buttons", btns);
 
             SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-            prefs.edit().putString(KEY_LAYOUT_JSON, root.toString()).apply();
+            prefs.edit().putString(KEY_LAYOUT_JSON + "_" + TouchMath.mode(mode), root.toString()).apply();
             AppLog.i("TouchLayoutConfig", "Saved custom touch layout successfully");
         } catch (Exception e) {
             AppLog.e("TouchLayoutConfig", "Failed to save touch layout: " + e.getMessage(), e);

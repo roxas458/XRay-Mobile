@@ -15,6 +15,7 @@ public class ControlLayoutEditorActivity extends AppCompatActivity {
     private Button mBtnReset;
     private Button mBtnCancel;
     private Button mBtnSave;
+    private String mGameMode = "soc";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -30,7 +31,11 @@ public class ControlLayoutEditorActivity extends AppCompatActivity {
 
         hideSystemUI();
 
+        mGameMode = TouchMath.mode(getIntent().getStringExtra("extra_game_mode"));
+        setTitle("Controls — " + mGameMode.toUpperCase(java.util.Locale.US));
         mEditorView = findViewById(R.id.editor_canvas);
+        mEditorView.setGameMode(mGameMode);
+        findViewById(R.id.btn_editor_joystick).setOnClickListener(v -> showJoystickSettings());
         mBtnReset = findViewById(R.id.btn_editor_reset);
         mBtnCancel = findViewById(R.id.btn_editor_cancel);
         mBtnSave = findViewById(R.id.btn_editor_save);
@@ -50,10 +55,36 @@ public class ControlLayoutEditorActivity extends AppCompatActivity {
         mBtnCancel.setOnClickListener(v -> finish());
 
         mBtnSave.setOnClickListener(v -> {
-            TouchLayoutConfig.saveLayout(this, mEditorView.getLayoutData());
+            TouchLayoutConfig.saveLayout(this, mGameMode, mEditorView.getLayoutData());
             Toast.makeText(this, "Control button layout saved!", Toast.LENGTH_SHORT).show();
             finish();
         });
+    }
+
+    private void showJoystickSettings() {
+        TouchLayoutConfig.LayoutData current = mEditorView.getLayoutData();
+        android.widget.LinearLayout panel = new android.widget.LinearLayout(this);
+        panel.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = (int)(16 * getResources().getDisplayMetrics().density);
+        panel.setPadding(pad, pad, pad, pad);
+        android.widget.TextView sizeLabel = new android.widget.TextView(this);
+        sizeLabel.setText("Joystick size");
+        android.widget.SeekBar size = new android.widget.SeekBar(this);
+        size.setMax(16);
+        size.setProgress(Math.round(current.joyRelRadius * 100) - 8);
+        android.widget.TextView deadLabel = new android.widget.TextView(this);
+        deadLabel.setText("Dead zone (10–40%)");
+        android.widget.SeekBar dead = new android.widget.SeekBar(this);
+        dead.setMax(30);
+        dead.setProgress(Math.round(current.joyDeadzone * 100) - 10);
+        panel.addView(sizeLabel); panel.addView(size); panel.addView(deadLabel); panel.addView(dead);
+        new AlertDialog.Builder(this).setTitle("Joystick — " + mGameMode.toUpperCase(java.util.Locale.US))
+                .setView(panel).setNegativeButton("Cancel", null)
+                .setPositiveButton("Apply", (dialog, which) -> {
+                    current.joyRelRadius = (8 + size.getProgress()) / 100f;
+                    current.joyDeadzone = (10 + dead.getProgress()) / 100f;
+                    mEditorView.invalidate();
+                }).show();
     }
 
     @Override

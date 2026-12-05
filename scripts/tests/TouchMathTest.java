@@ -1,0 +1,34 @@
+package org.openxray;
+
+public final class TouchMathTest {
+    private static int cases;
+    private static void check(boolean ok) {
+        if (!ok) throw new AssertionError("Touch case " + (cases + 1));
+        cases++;
+    }
+    public static void main(String[] args) {
+        check("soc".equals(TouchMath.mode(null)));
+        check("soc".equals(TouchMath.mode("invalid")));
+        check("cs".equals(TouchMath.mode("cs")));
+        check("cop".equals(TouchMath.mode("cop")));
+        check(TouchMath.clamp(Float.NaN, 0, 1, .5f) == .5f);
+        check(TouchMath.clamp(2, 0, 1, .5f) == 1);
+        check(!TouchMath.direction(.20f, .25f, false));
+        check(TouchMath.direction(.20f, .25f, true));
+        check(TouchMath.direction(.30f, .25f, false));
+        check(!TouchMath.direction(-.30f, .25f, true));
+        check(!TouchMath.direction(.10f, .25f, true));
+        check(TouchMath.updateMask(1, 2, true) == 3);
+        check(TouchMath.updateMask(3, 1, false) == 2);
+        check(TouchMath.updateMask(1, 1, true) == 1);
+        TouchMath.MotionAccumulator motion = new TouchMath.MotionAccumulator();
+        motion.add(.5f, -.5f);
+        check(motion.takeX() == 0 && motion.takeY() == 0);
+        motion.add(.5f, -.5f);
+        check(motion.takeX() == 1 && motion.takeY() == -1);
+        motion.add(2f, 3f);
+        motion.reset();
+        check(motion.takeX() == 0 && motion.takeY() == 0);
+        System.out.println("Touch math: " + cases + " tests passed");
+    }
+}

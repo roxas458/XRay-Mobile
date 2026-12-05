@@ -210,7 +210,9 @@ public class OpenXRayActivity extends SDLActivity {
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
+        if (!hasFocus && mTouchOverlay != null) mTouchOverlay.setInputEnabled(false);
         super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && mTouchOverlay != null) mTouchOverlay.setInputEnabled(isNativeStartReady() && mSDLThread != null && !mBrokenLibraries);
         if (hasFocus) {
             hideSystemUI();
         }
@@ -220,6 +222,7 @@ public class OpenXRayActivity extends SDLActivity {
     protected void onResume() {
         AppLog.i("Activity", "OpenXRayActivity onResume");
         super.onResume();
+        if (mTouchOverlay != null) mTouchOverlay.setInputEnabled(hasWindowFocus() && isNativeStartReady() && mSDLThread != null && !mBrokenLibraries);
         hideSystemUI();
     }
 
@@ -253,6 +256,7 @@ public class OpenXRayActivity extends SDLActivity {
     @Override
     protected void onPause() {
         AppLog.i("Activity", "OpenXRayActivity onPause");
+        if (mTouchOverlay != null) mTouchOverlay.setInputEnabled(false);
         super.onPause();
     }
 
@@ -260,6 +264,7 @@ public class OpenXRayActivity extends SDLActivity {
     protected void onDestroy() {
         AppLog.i("Activity", "OpenXRayActivity onDestroy");
         mPreparationCancelled = true;
+        if (mTouchOverlay != null) mTouchOverlay.setInputEnabled(false);
         super.onDestroy();
         // A clean teardown: drop the crash marker so the next launcher start
         // does not offer to report a non-crash.
@@ -329,6 +334,18 @@ public class OpenXRayActivity extends SDLActivity {
         hideLoadingOverlay();
         AppLog.i("Activity", "Game data ready, starting engine.");
         SDLActivity.handleNativeState();
+        if (mTouchOverlay != null) {
+            mTouchOverlay.post(new Runnable() {
+                @Override public void run() {
+                    if (isFinishing() || isDestroyed() || mBrokenLibraries) return;
+                    if (mSDLThread == null) {
+                        mTouchOverlay.postDelayed(this, 100);
+                        return;
+                    }
+                    mTouchOverlay.setInputEnabled(hasWindowFocus());
+                }
+            });
+        }
     }
 
     private void showPreparationError(Exception error) {
@@ -737,6 +754,7 @@ public class OpenXRayActivity extends SDLActivity {
             AppLog.i("TouchControls", "Touch controls params: opacity=" + opacity + ", scale=" + scale + ", sens=" + sens);
             // Кнопка детектора артефактов — только CoP и Clear Sky.
             String mode = intent.getStringExtra("extra_game_mode");
+            mTouchOverlay.setGameMode(mode);
             boolean detector = "cop".equals(mode) || "cs".equals(mode);
             AppLog.i("TouchControls", "Detector button enabled: " + detector + " (mode=" + mode + ")");
             mTouchOverlay.setDetectorEnabled(detector);

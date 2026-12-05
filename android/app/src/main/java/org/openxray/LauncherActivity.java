@@ -296,6 +296,7 @@ public class LauncherActivity extends AppCompatActivity {
         if (mBtnEditTouchLayout != null) {
             mBtnEditTouchLayout.setOnClickListener(v -> {
                 Intent intent = new Intent(this, ControlLayoutEditorActivity.class);
+                intent.putExtra("extra_game_mode", selectedGameMode());
                 startActivity(intent);
             });
         }

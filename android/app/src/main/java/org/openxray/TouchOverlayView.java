@@ -142,6 +142,10 @@ public class TouchOverlayView extends View {
     private float mLastLookX = 0;
     private float mLastLookY = 0;
     private float mLookSensitivity = 1.6f;
+    private float mJoyDeadzone = 0.25f;
+    private String mGameMode = "soc";
+    private boolean mInputEnabled = false;
+    private final TouchMath.MotionAccumulator mLookMotion = new TouchMath.MotionAccumulator();
 
     // Mouse button bitmask currently active
     private int mCurrentMouseButtonState = 0;
@@ -154,6 +158,16 @@ public class TouchOverlayView extends View {
 
     // Artifact detector button (CoP/Clear Sky only — SoC has no detector slot).
     private boolean mDetectorEnabled = false;
+
+    public void setGameMode(String mode) {
+        mGameMode = TouchMath.mode(mode);
+        reloadLayout();
+    }
+
+    public void setInputEnabled(boolean enabled) {
+        if (!enabled) releaseAllInputs();
+        mInputEnabled = enabled;
+    }
 
     public void setDetectorEnabled(boolean enabled) {
         this.mDetectorEnabled = enabled;
@@ -309,7 +323,7 @@ public class TouchOverlayView extends View {
     }
 
     public void setLookSensitivity(float sens) {
-        this.mLookSensitivity = 1.6f * sens;
+        this.mLookSensitivity = 1.6f * TouchMath.clamp(sens, 0.1f, 8f, 1f);
     }
 
     public void setControlsScale(float scale) {
@@ -334,15 +348,22 @@ public class TouchOverlayView extends View {
     }
 
     private void initLayout(int w, int h) {
+        releaseAllInputs();
         mButtons.clear();
+        if (w <= 0 || h <= 0) return;
 
-        TouchLayoutConfig.LayoutData layout = TouchLayoutConfig.loadLayout(getContext());
+        TouchLayoutConfig.LayoutData layout = TouchLayoutConfig.loadLayout(getContext(), mGameMode);
 
         mJoyBaseX = layout.joyRelX * w;
         mJoyBaseY = layout.joyRelY * h;
         mJoyThumbX = mJoyBaseX;
         mJoyThumbY = mJoyBaseY;
-        mJoyRadius = h * layout.joyRelRadius * mButtonScale;
+        mJoyRadius = Math.min(Math.min(w, h) * 0.45f, h * layout.joyRelRadius * mButtonScale);
+        mJoyBaseX = TouchMath.clamp(mJoyBaseX, mJoyRadius, w - mJoyRadius, w * 0.16f);
+        mJoyBaseY = TouchMath.clamp(mJoyBaseY, mJoyRadius, h - mJoyRadius, h * 0.72f);
+        mJoyThumbX = mJoyBaseX;
+        mJoyThumbY = mJoyBaseY;
+        mJoyDeadzone = layout.joyDeadzone;
 
         // 1. Right Side Primary Action Buttons (LMB and RMB)
         addButtonFromConfig(layout, "lmb_main", "LMB", true);
@@ -400,7 +421,9 @@ public class TouchOverlayView extends View {
         if (pos == null) return;
         float x = pos.relX * getWidth();
         float y = pos.relY * getHeight();
-        float r = pos.relRadius * getHeight() * mButtonScale;
+        float r = Math.min(Math.min(getWidth(), getHeight()) * 0.45f, pos.relRadius * getHeight() * mButtonScale);
+        x = TouchMath.clamp(x, r, getWidth() - r, getWidth() * 0.5f);
+        y = TouchMath.clamp(y, r, getHeight() - r, getHeight() * 0.5f);
         mButtons.add(new TouchButton(id, label, isLeft, x, y, r));
     }
 
@@ -409,13 +432,17 @@ public class TouchOverlayView extends View {
         if (pos == null) return;
         float x = pos.relX * getWidth();
         float y = pos.relY * getHeight();
-        float r = pos.relRadius * getHeight() * mButtonScale;
+        float r = Math.min(Math.min(getWidth(), getHeight()) * 0.45f, pos.relRadius * getHeight() * mButtonScale);
+        x = TouchMath.clamp(x, r, getWidth() - r, getWidth() * 0.5f);
+        y = TouchMath.clamp(y, r, getHeight() - r, getHeight() * 0.5f);
         mButtons.add(new TouchButton(id, label, keyCode, x, y, r, type));
     }
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (!mInputEnabled || !mInitialized) return true;
         int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) releaseAllInputs();
         int actionIndex = event.getActionIndex();
 
         switch (action) {
@@ -459,6 +486,7 @@ public class TouchOverlayView extends View {
                     mLookPointerId = pointerId;
                     mLastLookX = x;
                     mLastLookY = y;
+                    mLookMotion.reset();
                     break;
                 }
                 break;
@@ -477,19 +505,21 @@ public class TouchOverlayView extends View {
 
                     // Update camera look / relative mouse motion
                     if (pId == mLookPointerId) {
-                        float dx = (x - mLastLookX) * mLookSensitivity;
-                        float dy = (y - mLastLookY) * mLookSensitivity;
+                        float scale = mLookSensitivity * 720f / Math.max(1, getHeight());
+                        mLookMotion.add((x - mLastLookX) * scale, (y - mLastLookY) * scale);
                         mLastLookX = x;
                         mLastLookY = y;
-                        if (Math.abs(dx) > 0.01f || Math.abs(dy) > 0.01f) {
-                            SDLActivity.onNativeMouse(0, MotionEvent.ACTION_MOVE, dx, dy, true);
+                        int dx = mLookMotion.takeX();
+                        int dy = mLookMotion.takeY();
+                        if (dx != 0 || dy != 0) {
+                            SDLActivity.onNativeMouse(mCurrentMouseButtonState, MotionEvent.ACTION_MOVE, dx, dy, true);
                         }
                     }
 
                     // Update button dragging (with margin slop so holding while moving doesn't accidentally cancel)
                     for (TouchButton btn : mButtons) {
                         if (btn.pointerId == pId) {
-                            if (!btn.containsWithMargin(x, y, 28.0f)) {
+                            if (!btn.containsWithMargin(x, y, 28.0f * getResources().getDisplayMetrics().density)) {
                                 btn.isPressed = false;
                                 btn.pointerId = -1;
                                 sendButtonEvent(btn, false);
@@ -518,6 +548,7 @@ public class TouchOverlayView extends View {
                 // Release Look
                 if (pointerId == mLookPointerId) {
                     mLookPointerId = -1;
+                    mLookMotion.reset();
                 }
 
                 // Release Buttons
@@ -533,27 +564,35 @@ public class TouchOverlayView extends View {
             }
 
             case MotionEvent.ACTION_CANCEL: {
-                if (mJoyPointerId != -1) {
-                    mJoyPointerId = -1;
-                    mJoyActive = false;
-                    mJoyThumbX = mJoyBaseX;
-                    mJoyThumbY = mJoyBaseY;
-                    resetJoystickKeys();
-                }
-                mLookPointerId = -1;
-                for (TouchButton btn : mButtons) {
-                    if (btn.isPressed) {
-                        btn.isPressed = false;
-                        btn.pointerId = -1;
-                        sendButtonEvent(btn, false);
-                    }
-                }
-                invalidate();
+                releaseAllInputs();
                 break;
             }
         }
 
         return true;
+    }
+
+    public void releaseAllInputs() {
+        mJoyPointerId = -1;
+        mLookPointerId = -1;
+        mJoyActive = false;
+        mJoyThumbX = mJoyBaseX;
+        mJoyThumbY = mJoyBaseY;
+        mLookMotion.reset();
+        resetJoystickKeys();
+        for (TouchButton button : mButtons) {
+            boolean held = button.isPressed;
+            button.isPressed = false;
+            button.pointerId = -1;
+            if (held) sendButtonEvent(button, false);
+        }
+        invalidate();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        setInputEnabled(false);
+        super.onDetachedFromWindow();
     }
 
     private void updateJoystick(float x, float y) {
@@ -570,11 +609,11 @@ public class TouchOverlayView extends View {
         mJoyThumbY = mJoyBaseY + dy;
 
         // Deadzone threshold
-        float deadzone = mJoyRadius * 0.25f;
-        boolean w = dy < -deadzone;
-        boolean s = dy > deadzone;
-        boolean a = dx < -deadzone;
-        boolean d = dx > deadzone;
+        float radius = Math.max(1f, mJoyRadius);
+        boolean w = TouchMath.direction(-dy / radius, mJoyDeadzone, mKeyW);
+        boolean s = TouchMath.direction(dy / radius, mJoyDeadzone, mKeyS);
+        boolean a = TouchMath.direction(-dx / radius, mJoyDeadzone, mKeyA);
+        boolean d = TouchMath.direction(dx / radius, mJoyDeadzone, mKeyD);
 
         updateKey(KeyEvent.KEYCODE_W, w, mKeyW); mKeyW = w;
         updateKey(KeyEvent.KEYCODE_S, s, mKeyS); mKeyS = s;
@@ -600,35 +639,19 @@ public class TouchOverlayView extends View {
     }
 
     private void sendButtonEvent(TouchButton btn, boolean pressed) {
-        if (btn.isMouseLeft) {
-            boolean anyLeftPressed = false;
+        if (btn.isMouseLeft || btn.isMouseRight) {
+            int mask = btn.isMouseLeft ? MotionEvent.BUTTON_PRIMARY : MotionEvent.BUTTON_SECONDARY;
+            boolean held = false;
             for (TouchButton b : mButtons) {
-                if (b.isMouseLeft && b.isPressed) {
-                    anyLeftPressed = true;
+                if (b.isPressed && (btn.isMouseLeft ? b.isMouseLeft : b.isMouseRight)) {
+                    held = true;
                     break;
                 }
             }
-            if (anyLeftPressed) {
-                mCurrentMouseButtonState |= MotionEvent.BUTTON_PRIMARY;
-                SDLActivity.onNativeMouse(mCurrentMouseButtonState, MotionEvent.ACTION_DOWN, 0, 0, true);
-            } else {
-                mCurrentMouseButtonState &= ~MotionEvent.BUTTON_PRIMARY;
-                SDLActivity.onNativeMouse(mCurrentMouseButtonState, MotionEvent.ACTION_UP, 0, 0, true);
-            }
-        } else if (btn.isMouseRight) {
-            boolean anyRightPressed = false;
-            for (TouchButton b : mButtons) {
-                if (b.isMouseRight && b.isPressed) {
-                    anyRightPressed = true;
-                    break;
-                }
-            }
-            if (anyRightPressed) {
-                mCurrentMouseButtonState |= MotionEvent.BUTTON_SECONDARY;
-                SDLActivity.onNativeMouse(mCurrentMouseButtonState, MotionEvent.ACTION_DOWN, 0, 0, true);
-            } else {
-                mCurrentMouseButtonState &= ~MotionEvent.BUTTON_SECONDARY;
-                SDLActivity.onNativeMouse(mCurrentMouseButtonState, MotionEvent.ACTION_UP, 0, 0, true);
+            int next = TouchMath.updateMask(mCurrentMouseButtonState, mask, held);
+            if (next != mCurrentMouseButtonState) {
+                mCurrentMouseButtonState = next;
+                SDLActivity.onNativeMouse(next, held ? MotionEvent.ACTION_DOWN : MotionEvent.ACTION_UP, 0, 0, true);
             }
         } else {
             if (pressed) {

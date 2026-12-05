@@ -1,4 +1,4 @@
-# XRay-Mobile — 0.3.0 Rendering Engine
+# XRay-Mobile — 0.4.0 Touch Controls
 
 Unofficial Android development fork of [Eternal-Entropia/openxray-android](https://github.com/Eternal-Entropia/openxray-android), based on OpenXRay. The Android port is credited to Eternal Entropia and lesad710; see the original README below and both license files.
 

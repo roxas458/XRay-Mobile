@@ -45,6 +45,16 @@
         </LinearLayout>
 
         <Button
+            android:id="@+id/btn_editor_joystick"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/btn_secondary"
+            android:text="JOYSTICK"
+            android:textColor="@color/text_main"
+            android:textSize="11sp" />
+
+        <Button
             android:id="@+id/btn_editor_reset"
             android:layout_width="wrap_content"
             android:layout_height="36dp"

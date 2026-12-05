@@ -32,6 +32,8 @@ public class ControlLayoutEditorView extends View {
 
     private String mDraggedId = null;
     private boolean mDraggingJoy = false;
+    private int mDragPointer = -1;
+    private String mGameMode = "soc";
     private float mTouchOffsetX = 0;
     private float mTouchOffsetY = 0;
 
@@ -92,6 +94,11 @@ public class ControlLayoutEditorView extends View {
         mLayout = TouchLayoutConfig.loadLayout(context);
     }
 
+    public void setGameMode(String mode) {
+        mGameMode = TouchMath.mode(mode);
+        setLayoutData(TouchLayoutConfig.loadLayout(getContext(), mGameMode));
+    }
+
     public void setLayoutData(TouchLayoutConfig.LayoutData layout) {
         this.mLayout = layout.copy();
         invalidate();
@@ -111,8 +118,14 @@ public class ControlLayoutEditorView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        float x = event.getX();
-        float y = event.getY();
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) mDragPointer = event.getPointerId(0);
+        if (action == MotionEvent.ACTION_POINTER_DOWN) return true;
+        if (action == MotionEvent.ACTION_POINTER_UP && event.getPointerId(event.getActionIndex()) != mDragPointer) return true;
+        int index = event.findPointerIndex(mDragPointer);
+        if (index < 0 && action == MotionEvent.ACTION_MOVE) return true;
+        float x = event.getX(Math.max(0, index));
+        float y = event.getY(Math.max(0, index));
         int w = getWidth();
         int h = getHeight();
         if (w <= 0 || h <= 0) return true;
@@ -125,6 +138,7 @@ public class ControlLayoutEditorView extends View {
 
                 // 1. Check if hit buttons (reverse order so top-drawn buttons get priority)
                 for (Map.Entry<String, TouchLayoutConfig.ButtonPos> entry : mLayout.buttons.entrySet()) {
+                    if ("soc".equals(mGameMode) && "detector".equals(entry.getKey())) continue;
                     TouchLayoutConfig.ButtonPos bp = entry.getValue();
                     float bx = bp.relX * w;
                     float by = bp.relY * h;
@@ -195,7 +209,9 @@ public class ControlLayoutEditorView extends View {
             }
 
             case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_POINTER_UP:
             case MotionEvent.ACTION_CANCEL: {
+                mDragPointer = -1;
                 mDraggedId = null;
                 mDraggingJoy = false;
                 invalidate();
@@ -296,6 +312,7 @@ public class ControlLayoutEditorView extends View {
         // 3. Draw All Buttons
         for (Map.Entry<String, TouchLayoutConfig.ButtonPos> entry : mLayout.buttons.entrySet()) {
             String id = entry.getKey();
+            if ("soc".equals(mGameMode) && "detector".equals(id)) continue;
             TouchLayoutConfig.ButtonPos bp = entry.getValue();
 
             float bx = bp.relX * w;
