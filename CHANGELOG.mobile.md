@@ -1,5 +1,13 @@
 # XRay-Mobile changelog
 
+## 0.13.0 — Stability Update
+
+- Replace readiness polling with SDL native-state notifications and explicit preparation completion.
+- Gate touch input on preparation, Activity resume/focus, native resume, and absence of destruction/failure.
+- Guard SDL transitions against absent surfaces and finishing/destroyed Activity.
+- Detect case-folded mod directory collisions and reject oversized physical paths; check cancellation during index preparation.
+- Add 14 regression checks (226 expected total). Device lifecycle and full trilogy gameplay still require validation.
+
 ## 0.12.0 — Mod Support
 
 - Select one optional loose-resource mod per game, under mods/name/gamedata.

@@ -64,6 +64,7 @@ final class ModLayout {
         Collections.sort(files);
         int overlaps = 0;
         for (String path : files) {
+            check.run();
             if (new File(base, path.toLowerCase(Locale.ROOT)).exists() || new File(base, path).exists()) overlaps++;
         }
         return new Selection(root, files, overlaps);
@@ -80,6 +81,9 @@ final class ModLayout {
             if (!child.getCanonicalFile().equals(child.getAbsoluteFile())) throw new IOException("Mod links are not supported: " + child);
             String relative = prefix + child.getName();
             if (!validRelative(relative, mode)) throw new IOException("Unsupported or protected mod path: " + relative);
+            // Register directories as well: case-folded file/directory collisions
+            // cannot be represented in the native virtual filesystem.
+            if (!normalized.add(relative.toLowerCase(Locale.ROOT))) throw new IOException("Case-insensitive mod path conflict: " + relative);
             if (child.isDirectory()) {
                 scanDir(child, relative + "/", base, mode, files, normalized, depth + 1, check);
             } else if (child.isFile() && child.canRead()) {
@@ -87,7 +91,8 @@ final class ModLayout {
                 if (child.length() > Integer.MAX_VALUE) throw new IOException("Mod file too large: " + relative);
                 if (new File(base, relative).getAbsolutePath().getBytes(StandardCharsets.UTF_8).length >= 256)
                     throw new IOException("Mod virtual path exceeds engine limit: " + relative);
-                if (!normalized.add(relative.toLowerCase(Locale.ROOT))) throw new IOException("Case-insensitive mod path conflict: " + relative);
+                if (child.getAbsolutePath().getBytes(StandardCharsets.UTF_8).length >= 256)
+                    throw new IOException("Mod physical path exceeds engine limit: " + relative);
                 files.add(relative);
             } else throw new IOException("Unsupported mod entry: " + child);
         }

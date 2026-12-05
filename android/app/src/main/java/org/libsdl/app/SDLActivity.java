@@ -686,8 +686,12 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         return true;
     }
 
+    /** Notification after SDL has completed an actual native-state transition. */
+    protected void onNativeStateChanged(boolean resumed) {}
+
     /* Transition to next state */
     public static void handleNativeState() {
+        if (mSingleton == null || mSingleton.isFinishing() || mSingleton.isDestroyed() || mBrokenLibraries) return;
 
         if (mNextNativeState == mCurrentNativeState) {
             // Already in same state, discard.
@@ -710,12 +714,13 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
                 mSurface.handlePause();
             }
             mCurrentNativeState = mNextNativeState;
+            mSingleton.onNativeStateChanged(false);
             return;
         }
 
         // Try a transition to resumed state
         if (mNextNativeState == NativeState.RESUMED) {
-            if (mSurface.mIsSurfaceReady && mHasFocus && mIsResumedCalled) {
+            if (mSurface != null && mSurface.mIsSurfaceReady && mHasFocus && mIsResumedCalled) {
                 if (mSDLThread == null) {
                     // This is the entry point to the C app.
                     // Start up the C app thread and enable sensor input for the first time
@@ -726,7 +731,7 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
                     // shortly instead of blocking — long synchronous prep would trip
                     // watchdog / ANR detectors on some OEM builds (e.g. MIUI).
                     if (mSingleton != null && !mSingleton.isNativeStartReady()) {
-                        mSingleton.commandHandler.postDelayed(SDLActivity::handleNativeState, 50L);
+                        // The subclass calls handleNativeState when preparation completes.
                         return;
                     }
 
@@ -741,6 +746,7 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
                 mSurface.handleResume();
 
                 mCurrentNativeState = mNextNativeState;
+                mSingleton.onNativeStateChanged(true);
             }
         }
     }

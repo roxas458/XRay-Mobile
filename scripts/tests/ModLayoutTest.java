@@ -49,6 +49,11 @@ public final class ModLayoutTest {
             Files.write(mod.resolve("A.dds"), new byte[]{5});
             rejects(() -> ModLayout.scan(root.toFile(), "soc", "demo", () -> {}));
             Files.delete(mod.resolve("A.dds"));
+            Files.createDirectory(mod.resolve("Folder"));
+            Files.createDirectory(mod.resolve("folder"));
+            rejects(() -> ModLayout.scan(root.toFile(), "soc", "demo", () -> {}));
+            Files.delete(mod.resolve("Folder"));
+            Files.delete(mod.resolve("folder"));
             rejects(() -> ModLayout.scan(root.toFile(), "soc", "demo", () -> {throw new IOException("cancelled");}));
             Files.createDirectories(root.resolve("mods/empty/gamedata"));
             rejects(() -> ModLayout.scan(root.toFile(), "soc", "empty", () -> {}));

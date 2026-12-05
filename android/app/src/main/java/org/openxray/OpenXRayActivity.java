@@ -38,6 +38,7 @@ public class OpenXRayActivity extends SDLActivity {
 
     private final Object mInitLock = new Object();
     private boolean mGameDataReady = false;
+    private final LifecyclePolicy mLifecycle = new LifecyclePolicy();
     private boolean mInitStarted = false;
     private volatile boolean mPreparationCancelled = false;
     private static final Object GAME_DATA_IO_LOCK = new Object();
@@ -223,22 +224,35 @@ public class OpenXRayActivity extends SDLActivity {
                 + " (actual GPU renderer is reported by the native GL context)");
     }
 
+    private void refreshTouchState() {
+        if (mTouchOverlay != null) {
+            mTouchOverlay.setInputEnabled(mLifecycle.canInput() && mSDLThread != null
+                    && !mBrokenLibraries && !isFinishing() && !isDestroyed());
+        }
+    }
+
+    @Override protected void onNativeStateChanged(boolean resumed) {
+        mLifecycle.nativeResumed = resumed;
+        refreshTouchState();
+    }
+
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
-        if (!hasFocus && mTouchOverlay != null) mTouchOverlay.setInputEnabled(false);
+        mLifecycle.focused = hasFocus;
+        if (!hasFocus) refreshTouchState();
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus && mTouchOverlay != null) mTouchOverlay.setInputEnabled(isNativeStartReady() && mSDLThread != null && !mBrokenLibraries);
-        if (hasFocus) {
-            hideSystemUI();
-        }
+        refreshTouchState();
+        if (hasFocus) hideSystemUI();
     }
 
     @Override
     protected void onResume() {
         AppLog.i("Activity", "OpenXRayActivity onResume");
+        mLifecycle.resumed = true;
+        mLifecycle.focused = hasWindowFocus();
         super.onResume();
         startPerformanceSampling();
-        if (mTouchOverlay != null) mTouchOverlay.setInputEnabled(hasWindowFocus() && isNativeStartReady() && mSDLThread != null && !mBrokenLibraries);
+        refreshTouchState();
         hideSystemUI();
     }
 
@@ -272,8 +286,9 @@ public class OpenXRayActivity extends SDLActivity {
     @Override
     protected void onPause() {
         AppLog.i("Activity", "OpenXRayActivity onPause");
+        mLifecycle.resumed = false;
         stopPerformanceSampling();
-        if (mTouchOverlay != null) mTouchOverlay.setInputEnabled(false);
+        refreshTouchState();
         super.onPause();
     }
 
@@ -281,8 +296,9 @@ public class OpenXRayActivity extends SDLActivity {
     protected void onDestroy() {
         AppLog.i("Activity", "OpenXRayActivity onDestroy");
         mPreparationCancelled = true;
+        mLifecycle.destroyed = true;
         stopPerformanceSampling();
-        if (mTouchOverlay != null) mTouchOverlay.setInputEnabled(false);
+        refreshTouchState();
         super.onDestroy();
         // A clean teardown: drop the crash marker so the next launcher start
         // does not offer to report a non-crash.
@@ -349,7 +365,7 @@ public class OpenXRayActivity extends SDLActivity {
     @Override
     protected boolean isNativeStartReady() {
         synchronized (mInitLock) {
-            return mGameDataReady;
+            return mGameDataReady && !mPreparationCancelled;
         }
     }
 
@@ -392,25 +408,17 @@ public class OpenXRayActivity extends SDLActivity {
         synchronized (mInitLock) {
             mGameDataReady = true;
         }
+        mLifecycle.prepared = true;
         hideLoadingOverlay();
-        AppLog.i("Activity", "Game data ready, starting engine.");
+        AppLog.i("Activity", "Game data ready; SDL will start when surface and focus are ready.");
         SDLActivity.handleNativeState();
-        if (mTouchOverlay != null) {
-            mTouchOverlay.post(new Runnable() {
-                @Override public void run() {
-                    if (isFinishing() || isDestroyed() || mBrokenLibraries) return;
-                    if (mSDLThread == null) {
-                        mTouchOverlay.postDelayed(this, 100);
-                        return;
-                    }
-                    mTouchOverlay.setInputEnabled(hasWindowFocus());
-                }
-            });
-        }
+        refreshTouchState();
     }
 
     private void showPreparationError(Exception error) {
         if (isFinishing() || isDestroyed() || mPreparationCancelled) return;
+        mLifecycle.failed = true;
+        refreshTouchState();
         hideLoadingOverlay();
         new android.app.AlertDialog.Builder(this)
                 .setTitle("Game data preparation failed")
@@ -569,6 +577,7 @@ public class OpenXRayActivity extends SDLActivity {
         File index = new File(getCacheDir(), "mobile-mod-" + mode + ".index");
         byte[] manifest = (String.join("\n", selection.paths) + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
         try (java.io.InputStream in = new java.io.ByteArrayInputStream(manifest)) { copyAtomically(in, index); }
+        checkPreparationActive();
         android.system.Os.setenv("XRAY_MOBILE_MOD_ROOT", selection.root.getAbsolutePath(), true);
         android.system.Os.setenv("XRAY_MOBILE_MOD_INDEX", index.getAbsolutePath(), true);
         AppLog.i("Mods", "Selected " + name + ": " + selection.paths.size() + " files; " + selection.looseConflicts + " overlaps with base loose files. No files copied to gamedata.");

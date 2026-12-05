@@ -1,0 +1,7 @@
+# Stability Update 0.13.0
+
+Base 0.12.0: successful Android APK and 212 host checks. SDL's preparation retry and separate touch polling are replaced by explicit callbacks: the game Activity signals completion, SDL announces actual native resumed/paused state, and input is gated on Activity foreground/focus, preparation and native state. No change to SDL native pause/resume semantics or native thread join behavior. This is not a guarantee of immunity from native deadlocks or Android process kills.
+
+Mod validation rejects case-insensitive directory/file conflicts, overly long physical paths and canceled preparation during overlap counting; the engine's inherited virtual path limits are preserved. No new resource format or game logic changes. Regression suites remain in Android CI.
+
+Release acceptance checklist: test installation on physical ARM64 device; Android 7/10/14+ where available; startup with missing/valid data for each mode; background/foreground, focus loss, rotation or surface recreation, cancellation during preparation, repeated launches; touch menu and game mode, memory/thermal diagnostics; clean game and mod, save/load, level transitions and original quest progression; verify crash report contents and logs. 13 new lifecycle checks plus 1 mod collision check, 226 expected total. Build success alone is not release acceptance; no physical tests were performed. Android-only CI remains.
