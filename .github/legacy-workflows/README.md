@@ -1,0 +1,3 @@
+# Inactive upstream workflows
+
+These upstream desktop build, formatting, mirroring and PR labeling workflows are archived outside `.github/workflows` so GitHub Actions will not execute them from this development branch. They remain available for reference and restoration. Only the Android ARM64 APK workflow is active here. Future development branches should inherit this commit. One repository-wide Android concurrency group cancels superseded runs of this workflow. Older branches (including upstream baseline main) are unchanged; avoid pushing there if only Android CI is desired. Repository-wide disabling of old workflow IDs can also be done in the Actions UI.

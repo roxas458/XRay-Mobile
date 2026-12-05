@@ -1,4 +1,4 @@
-name: Android Rendering Engine
+name: Android ARM64 APK
 
 on:
   push:
@@ -17,6 +17,7 @@ on:
       - 'scripts/*mobile_apk.py'
       - 'scripts/test_mobile_runtime.sh'
       - 'scripts/test_mobile_rendering.sh'
+      - '.github/legacy-workflows/**'
       - 'scripts/tests/**'
       - '.github/workflows/android-foundation.yml'
   workflow_dispatch:
@@ -25,7 +26,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-foundation-${{ github.ref }}
+  group: xray-mobile-android-arm64
   cancel-in-progress: true
 
 jobs:
