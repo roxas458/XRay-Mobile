@@ -2,6 +2,10 @@
 
 ## 0.3.0 — Rendering Engine
 
+### Android build hotfix
+
+- Select GameSpy's existing non-threaded implementation on Android to avoid unavailable pthread_cancel. Legacy GameSpy network behavior is not validated; synchronous DNS may block. Desktop builds are unchanged.
+
 - Shared renderer selection policy; require both packaged ANGLE libraries and Vulkan feature for ANGLE/Vulkan.
 - Native GLES fallback on missing prerequisites or preload failure (not a guarantee of context recovery).
 - Launcher GPU capability summary and native GL context diagnostics; actual GLES version and texture/MRT limits.

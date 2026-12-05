@@ -13,6 +13,13 @@ add_subdirectory(ode)
 add_compile_options(${XRAY_DISABLE_WARNINGS})
 
 add_subdirectory(GameSpy)
+if (ANDROID)
+    # Bionic has no pthread_cancel. GameSpy has a built-in non-threaded
+    # configuration (including synchronous DNS). Use its own implementation
+    # rather than fake cancellation, which could leave workers using freed data.
+    # PUBLIC keeps GameSpy's headers consistent in consuming targets.
+    target_compile_definitions(GameSpy-oxr PUBLIC GSI_NO_THREADS)
+endif()
 add_subdirectory(imgui-proj)
 
 if (NOT TARGET xrLuabind)
