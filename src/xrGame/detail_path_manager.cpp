@@ -53,7 +53,8 @@ bool CDetailPathManager::valid() const
     bool b = true;
     b = b && !m_path.empty();
     if (m_state_patrol_path)
-        b = b && (fis_zero(m_path[m_last_patrol_point].position.distance_to_xz_sqr(m_corrected_dest_position)));
+        b = b && m_last_patrol_point < m_path.size() &&
+            fis_zero(m_path[m_last_patrol_point].position.distance_to_xz_sqr(m_corrected_dest_position));
     else
         b = b && fis_zero(m_path.back().position.distance_to_xz_sqr(m_corrected_dest_position));
     //		b					= b && fis_zero(m_path.back().position.distance_to_xz_sqr(m_dest_position));
@@ -167,7 +168,7 @@ void CDetailPathManager::build_path(const xr_vector<u32>& level_path, u32 interm
 #endif
         }
 
-        if (valid())
+        if (!failed() && valid())
         {
             m_actuality = true;
             m_current_travel_point = 0;
