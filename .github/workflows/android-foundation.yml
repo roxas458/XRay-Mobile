@@ -71,6 +71,8 @@ jobs:
         run: python3 scripts/test_mobile_rendering_startup.py
       - name: Test world startup source policy
         run: python3 scripts/test_mobile_world_startup.py
+      - name: Test Zone launcher resource structure
+        run: python3 scripts/test_zone_launcher.py
       - name: Install Android toolchain
         run: |
           set -euo pipefail
