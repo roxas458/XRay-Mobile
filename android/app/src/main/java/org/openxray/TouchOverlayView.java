@@ -148,6 +148,7 @@ public class TouchOverlayView extends View {
     private float mLookSensitivity = 1.6f;
     private float mJoyDeadzone = 0.18f;
     private float mJoyHomeX, mJoyHomeY, mJoyOpacity = 1f;
+    private float mJoyTouchOffsetX, mJoyTouchOffsetY;
     private boolean mFloatingJoystick, mInvertLookY, mHaptics = true;
     private String mGameMode = "soc";
     private boolean mInputEnabled = false;
@@ -558,9 +559,12 @@ public class TouchOverlayView extends View {
                 boolean onMovementSide = mJoyHomeX < mSafeArea.x(.5f) ? x < mSafeArea.x(.40f) : x > mSafeArea.x(.60f);
                 boolean floatingHit = mFloatingJoystick && onMovementSide && y > mSafeArea.y(.40f);
                 if (!mMenuMode && (joyDist <= mJoyRadius * 1.25f || floatingHit) && mJoyPointerId == -1) {
+                    mJoyTouchOffsetX = 0; mJoyTouchOffsetY = 0;
                     if (mFloatingJoystick) {
                         mJoyBaseX = mSafeArea.fitX(x, mJoyRadius);
                         mJoyBaseY = mSafeArea.fitY(y, mJoyRadius);
+                        mJoyTouchOffsetX = x - mJoyBaseX;
+                        mJoyTouchOffsetY = y - mJoyBaseY;
                     }
                     mJoyPointerId = pointerId;
                     mJoyActive = true;
@@ -679,6 +683,7 @@ public class TouchOverlayView extends View {
 
     public void releaseAllInputs() {
         mJoyPointerId = -1;
+        mJoyTouchOffsetX = 0; mJoyTouchOffsetY = 0;
         mLookPointerId = -1;
         mModePointerId = -1;
         mMenuGesture.reset();
@@ -704,8 +709,8 @@ public class TouchOverlayView extends View {
     }
 
     private void updateJoystick(float x, float y) {
-        float dx = x - mJoyBaseX;
-        float dy = y - mJoyBaseY;
+        float dx = x - mJoyBaseX - mJoyTouchOffsetX;
+        float dy = y - mJoyBaseY - mJoyTouchOffsetY;
         float dist = (float) Math.hypot(dx, dy);
 
         if (dist > mJoyRadius) {
