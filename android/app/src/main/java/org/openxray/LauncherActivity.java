@@ -414,7 +414,7 @@ public class LauncherActivity extends AppCompatActivity {
             mCheckFastDxt.setChecked(mPrefs.getBoolean("fastdxt", true));
         }
 
-        mSpinnerPerformance.setSelection(PerformancePolicy.profileIndex(mPrefs.getString("performance_profile", "game")));
+        mSpinnerPerformance.setSelection(PerformancePolicy.profileIndex(mPrefs.getString("performance_profile", "smooth")));
         mCheckPerformanceLog.setChecked(mPrefs.getBoolean("performance_log", false));
         loadModForMode(selectedGameMode());
         String savedPreset = mPrefs.getString("graphics_preset", "none");
@@ -1431,7 +1431,7 @@ public class LauncherActivity extends AppCompatActivity {
             int w720 = Math.round(720 * aspect);
             int w540 = Math.round(540 * aspect);
             mResolutionList.add(new ResolutionItem("1080p Screen (" + w1080 + "x1080)", w1080, 1080));
-            mResolutionList.add(new ResolutionItem("720p Screen (" + w720 + "x720)", w720, 720));
+            mResolutionList.add(new ResolutionItem("720p Screen (" + w720 + "x720, recommended for stable FPS)", w720, 720));
             mResolutionList.add(new ResolutionItem("540p Screen (" + w540 + "x540)", w540, 540));
         }
 
