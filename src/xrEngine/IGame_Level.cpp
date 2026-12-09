@@ -104,6 +104,9 @@ bool IGame_Level::Load(u32 dwNum)
 {
     ZoneScoped;
 
+    CTimer world_timer;
+    world_timer.Start();
+    Msg("* World startup: level id=%u", dwNum);
     // Initialize level data
     g_pGamePersistent->Level_Set(dwNum);
     string_path temp;
@@ -114,12 +117,28 @@ bool IGame_Level::Load(u32 dwNum)
     // Open
     g_pGamePersistent->LoadTitle("st_opening_stream");
     IReader* LL_Stream = FS.r_open("$level$", "level");
+    if (!LL_Stream)
+    {
+        Msg("! World startup: missing level stream");
+        return false;
+    }
     IReader& fs = *LL_Stream;
 
     // Header
-    hdrLEVEL H;
-    fs.r_chunk_safe(fsL_HEADER, &H, sizeof(H));
-    R_ASSERT2(XRCL_PRODUCTION_VERSION == H.XRLC_version, "Incompatible level version.");
+    hdrLEVEL H{};
+    if (fs.find_chunk(fsL_HEADER) != sizeof(H))
+    {
+        Msg("! World startup: missing or invalid level header");
+        FS.r_close(LL_Stream);
+        return false;
+    }
+    fs.r(&H, sizeof(H));
+    if (XRCL_PRODUCTION_VERSION != H.XRLC_version)
+    {
+        Msg("! World startup: incompatible level version");
+        FS.r_close(LL_Stream);
+        return false;
+    }
 
     // CForms
     g_pGamePersistent->LoadTitle("st_loading_cform");
@@ -136,7 +155,9 @@ bool IGame_Level::Load(u32 dwNum)
     });
 
     // Render-level Load
+    Msg("* World startup: collision ready at %.3fs", world_timer.GetElapsed_sec());
     GEnv.Render->level_Load(LL_Stream);
+    Msg("* World startup: render geometry ready at %.3fs", world_timer.GetElapsed_sec());
     // tscreate.FrameEnd ();
     // Msg ("* S-CREATE: %f ms, %d times",tscreate.result,tscreate.count);
 
@@ -149,6 +170,7 @@ bool IGame_Level::Load(u32 dwNum)
     // Done
     FS.r_close(LL_Stream);
     bReady = true;
+    Msg("* World startup: objects ready at %.3fs", world_timer.GetElapsed_sec());
 
     if (!GEnv.isDedicatedServer)
     {
