@@ -86,9 +86,11 @@ void SBoneProtections::reload(const shared_str& bone_sect, IKinematics* kinemati
                 continue;
 
             s16 bone_id = kinematics->LL_BoneID(name);
-            // TODO: fix that warning
-            // warning: result of comparison of constant 65535 with expression of type 's16' (aka 'short') is always true
-            R_ASSERT2(BI_NONE != bone_id, name.c_str());
+            if (static_cast<u16>(bone_id) == BI_NONE)
+            {
+                Msg("! Unknown model bone in protection section: %s", name.c_str());
+                continue;
+            }
             m_bones_koeff.emplace(bone_id, BP);
         }
     }
@@ -126,9 +128,11 @@ void SBoneProtections::add(const shared_str& bone_sect, IKinematics* kinematics)
             if (!kinematics)
                 continue;
             s16 bone_id = kinematics->LL_BoneID(name);
-            // TODO: fix that warning
-            // warning: result of comparison of constant 65535 with expression of type 's16' (aka 'short') is always true
-            R_ASSERT2(BI_NONE != bone_id, name.c_str());
+            if (static_cast<u16>(bone_id) == BI_NONE)
+            {
+                Msg("! Unknown model bone in protection section: %s", name.c_str());
+                continue;
+            }
             BoneProtection& BP = m_bones_koeff[bone_id];
             BP.koeff += (float)atof(_GetItem(value.c_str(), 0, buffer));
             BP.armor += (float)atof(_GetItem(value.c_str(), 1, buffer));
