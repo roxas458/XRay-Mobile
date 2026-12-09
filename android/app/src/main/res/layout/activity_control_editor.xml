@@ -2,23 +2,23 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_dark">
+    android:background="#101612">
 
     <!-- Interactive Canvas View -->
     <org.openxray.ControlLayoutEditorView
         android:id="@+id/editor_canvas"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent" android:layout_above="@+id/editor_toolbar" />
 
     <!-- Top Action Bar Overlay -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_alignParentTop="true"
-        android:background="#DD121214"
+        android:id="@id/editor_toolbar" android:layout_alignParentBottom="true"
+        android:background="#EE20271F"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingHorizontal="16dp"
+        android:paddingHorizontal="6dp"
         android:paddingVertical="8dp">
 
         <LinearLayout
@@ -30,7 +30,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="CONTROLS LAYOUT EDITOR"
+                android:text="HUD WORKSHOP"
                 android:textColor="@color/amber_primary"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -39,17 +39,20 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Drag buttons or joystick to reposition. Tap Save when finished."
+                android:text="Drag controls • select and edit • save per game"
                 android:textColor="@color/text_muted"
                 android:textSize="11sp" />
         </LinearLayout>
 
+        <Button android:id="@+id/btn_editor_buttons" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginEnd="4dp" android:minWidth="0dp" android:paddingHorizontal="6dp" android:background="@drawable/zone_button" android:backgroundTint="@null" android:text="BUTTONS" android:textColor="#E0E2D6" android:textSize="11sp"/>
+        <Button android:id="@+id/btn_editor_presets" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginEnd="4dp" android:minWidth="0dp" android:paddingHorizontal="6dp" android:background="@drawable/zone_button" android:backgroundTint="@null" android:text="PRESETS" android:textColor="#E0E2D6" android:textSize="11sp"/>
         <Button
             android:id="@+id/btn_editor_joystick"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/btn_secondary"
+            android:minWidth="0dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/zone_button" android:backgroundTint="@null"
             android:text="JOYSTICK"
             android:textColor="@color/text_main"
             android:textSize="11sp" />
@@ -57,35 +60,38 @@
         <Button
             android:id="@+id/btn_editor_reset"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/btn_secondary"
-            android:text="RESET DEFAULTS"
+            android:minWidth="0dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/zone_button" android:backgroundTint="@null"
+            android:text="RESET"
             android:textColor="@color/text_main"
             android:textSize="11sp"
-            android:paddingHorizontal="12dp" />
+            android:paddingHorizontal="5dp" />
 
         <Button
             android:id="@+id/btn_editor_cancel"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/btn_secondary"
+            android:minWidth="0dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/zone_button" android:backgroundTint="@null"
             android:text="CANCEL"
             android:textColor="@color/text_muted"
             android:textSize="11sp"
-            android:paddingHorizontal="12dp" />
+            android:paddingHorizontal="5dp" />
 
         <Button
             android:id="@+id/btn_editor_save"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:background="@drawable/btn_launch"
-            android:text="✓ SAVE &amp; APPLY"
+            android:minWidth="0dp"
+            android:layout_height="48dp"
+            android:background="@drawable/zone_primary" android:backgroundTint="@null"
+            android:text="SAVE"
             android:textColor="#000000"
             android:textSize="12sp"
             android:textStyle="bold"
-            android:paddingHorizontal="16dp" />
+            android:paddingHorizontal="6dp" />
     </LinearLayout>
 
 </RelativeLayout>
