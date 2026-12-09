@@ -1035,7 +1035,7 @@ void CUIActorMenu::ResetMode()
 
 void CUIActorMenu::UpdateActorMP()
 {
-    if (!&Level() || !Level().game || !Game().local_player || !m_pActorInvOwner || IsGameTypeSingle())
+    if (!g_pGameLevel || !Level().game || !Game().local_player || !m_pActorInvOwner || IsGameTypeSingle())
     {
         GetModeSpecificActorInfo()->ClearInfo();
         m_ActorMoney->SetText("");
