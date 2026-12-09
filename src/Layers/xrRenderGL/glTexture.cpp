@@ -135,6 +135,8 @@ void fix_texture_name(pstr fn)
 
 int get_texture_load_lod(LPCSTR fn)
 {
+    if (!pSettings || !pSettings->section_exist("reduce_lod_texture_list"))
+        return psTextureLOD < 2 ? 0 : (psTextureLOD < 4 ? 1 : 2);
     CInifile::Sect& sect = pSettings->r_section("reduce_lod_texture_list");
 
     for (const auto& item : sect.Data)
@@ -231,6 +233,12 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
     #endif
         Msg("* Loaded: %s[%zu]b", fn, img_size);
 #endif // DEBUG
+    if (img_size < 16)
+    {
+        FS.r_close(S);
+        Msg("! OpenGL: truncated texture [%s]", fn);
+        return 0;
+    }
     gli::texture texture = gli::load((char*)S->pointer(), img_size);
     FS.r_close(S);
     if (texture.empty())
@@ -239,7 +247,6 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
         return 0;
     }
 
-    u32 mip_cnt = u32(-1); // XXX: write to it when reading with GLI!
 
 #if defined(XR_PLATFORM_ANDROID) || defined(XRAY_USE_GLES)
     static bool s_has_s3tc = false;
@@ -254,7 +261,7 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
             for (GLint i = 0; i < num_extensions; ++i)
             {
                 const char* ext = (const char*)glGetStringi(GL_EXTENSIONS, i);
-                if (ext && (strstr(ext, "texture_compression_s3tc") || strstr(ext, "texture_compression_dxt")))
+                if (ext && (!strcmp(ext, "GL_EXT_texture_compression_s3tc") || !strcmp(ext, "GL_NV_texture_compression_s3tc")))
                 {
                     s_has_s3tc = true;
                     break;
@@ -329,7 +336,16 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
     gli::gl::format const format = GL.translate(texture.format(), texture.swizzles());
     GLenum target = GL.translate(texture.target());
 
+    // Do not enter unsupported upload paths with partially initialized objects.
+    if (texture.empty() || (texture.target() != gli::TARGET_2D && texture.target() != gli::TARGET_CUBE && texture.target() != gli::TARGET_3D))
+    {
+        Msg("! OpenGL: unsupported texture target or decode failure [%s]", fn);
+        return 0;
+    }
+    for (unsigned i = 0; i < 16 && glGetError() != GL_NO_ERROR; ++i) {}
     glGenTextures(1, &pTexture);
+    if (!pTexture)
+        return 0;
     glBindTexture(target, pTexture);
 
     glTexParameteri(target, GL_TEXTURE_BASE_LEVEL, 0);
@@ -367,7 +383,7 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
         if (err != GL_NO_ERROR)
         {
             use_storage = false;
-            while (glGetError() != GL_NO_ERROR); // clear errors
+            for (unsigned i = 0; i < 16 && glGetError() != GL_NO_ERROR; ++i) {}
         }
         break;
     case gli::TARGET_3D:
@@ -378,7 +394,7 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
         if (err != GL_NO_ERROR)
         {
             use_storage = false;
-            while (glGetError() != GL_NO_ERROR); // clear errors
+            for (unsigned i = 0; i < 16 && glGetError() != GL_NO_ERROR; ++i) {}
         }
         break;
     default:
@@ -386,6 +402,7 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
         break;
     }
 
+    bool upload_failed = false;
     for (size_t layer = 0; layer < texture.layers(); ++layer)
     {
         for (size_t face = 0; face < texture.faces(); ++face)
@@ -422,6 +439,7 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
                         if (err != GL_NO_ERROR)
                         {
                             Msg("! OpenGL: 0x%x: Invalid 2D compressed texture: '%s'", err, fn);
+                            upload_failed = true;
                         }
                     }
                     else
@@ -444,6 +462,7 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
                         if (err != GL_NO_ERROR)
                         {
                             Msg("! OpenGL: 0x%x: Invalid 2D texture: '%s'", err, fn);
+                            upload_failed = true;
                         }
 
                     }
@@ -472,6 +491,7 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
                         if (err != GL_NO_ERROR)
                         {
                             Msg("! OpenGL: 0x%x: Invalid compressed 3D texture: '%s'", err, fn);
+                            upload_failed = true;
                         }
                     }
                     else
@@ -494,6 +514,7 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
                         if (err != GL_NO_ERROR)
                         {
                             Msg("! OpenGL: 0x%x: Invalid 3D texture: '%s'", err, fn);
+                            upload_failed = true;
                         }
                     }
                     break;
@@ -506,10 +527,14 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
         }
     }
 
-    xr_strlwr(fn);
+    if (upload_failed)
+    {
+        glDeleteTextures(1, &pTexture);
+        return 0;
+    }
     ret_desc = target;
-    int img_loaded_lod = is_target_cube(texture.target()) ? 0 : get_texture_load_lod(fn);
-    ret_msize = calc_texture_size(img_loaded_lod, mip_cnt, img_size);
+    // Account for the actual uploaded mip chain, including CPU-decompressed data.
+    ret_msize = static_cast<u32>(std::min<size_t>(texture.size(), 0x0FFFFFFFu));
     return pTexture;
 }
 } // namespace xray::render::RENDER_NAMESPACE
