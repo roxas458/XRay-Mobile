@@ -1,0 +1,18 @@
+name: Android ARM64 APK
+
+# GitHub discovers manually dispatched workflows on the default branch.
+# The actual APK build lives on the selected development branch.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  select-development-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Select a development branch instead of main
+        run: |
+          echo "::error::Choose development/1.0.1-rc2-lua-registration in the Run workflow branch selector. Main contains no Android build."
+          exit 1
