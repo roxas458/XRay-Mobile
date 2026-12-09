@@ -97,24 +97,42 @@ CSavedGameWrapper::CSavedGameWrapper(LPCSTR saved_game_name)
     IReader reader(source_data.get(), source_count);
 
     {
+        if (reader.find_chunk(GAME_TIME_CHUNK_DATA) < sizeof(u64) + 2 * sizeof(float))
+        {
+            Msg("! Invalid save time chunk [%s]", file_name);
+            return;
+        }
         CALifeTimeManager time_manager(alife_section);
         time_manager.load(reader);
         m_game_time = time_manager.game_time();
     }
 
     {
-        R_ASSERT2(reader.find_chunk(OBJECT_CHUNK_DATA), "Can't find chunk OBJECT_CHUNK_DATA!");
-        [[maybe_unused]] u32 count = reader.r_u32();
-        VERIFY(count > 0);
+        if (reader.find_chunk(OBJECT_CHUNK_DATA) < sizeof(u32) + sizeof(u16))
+        {
+            Msg("! Missing or truncated save object chunk [%s]", file_name);
+            return;
+        }
+        const u32 count = reader.r_u32();
+        if (!count) return;
         CSE_ALifeDynamicObject* object = CALifeObjectRegistry::get_object(reader);
-        VERIFY(object->ID == 0);
+        if (!object) return;
         CSE_ALifeCreatureActor* actor = smart_cast<CSE_ALifeCreatureActor*>(object);
-        VERIFY(actor);
+        if (object->ID != 0 || !actor)
+        {
+            F_entity_Destroy(object);
+            return;
+        }
 
         m_actor_health = actor->get_health();
 
         IReader* chunk = reader.open_chunk(SPAWN_CHUNK_DATA);
-        R_ASSERT2(chunk, "Spawn version mismatch - REBUILD SPAWN!");
+        if (!chunk)
+        {
+            F_entity_Destroy(object);
+            Msg("! Missing save spawn chunk [%s]", file_name);
+            return;
+        }
 
         string_path spawn_file_name;
         {
@@ -179,6 +197,13 @@ CSavedGameWrapper::CSavedGameWrapper(LPCSTR saved_game_name)
 
         {
             CGameGraph graph(*chunk);
+            if (object->m_tGraphID >= graph.header().vertex_count())
+            {
+                chunk->close();
+                if (b_destroy_spawn) FS.r_close(spawn);
+                F_entity_Destroy(object);
+                return;
+            }
             m_level_id = graph.vertex(object->m_tGraphID)->level_id();
             if (graph.header().level_exist(m_level_id))
                 m_level_name = graph.header().level(m_level_id).name();
