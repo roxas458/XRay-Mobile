@@ -83,6 +83,8 @@ public:
     void register_script_class(LPCSTR client_class, LPCSTR server_class, LPCSTR clsid, LPCSTR script_clsid);
     void register_script_class(LPCSTR unknown_class, LPCSTR clsid, LPCSTR script_clsid);
     void register_script_classes();
+    // Run only after configured Lua registrators, before exporting clsid.
+    void ensure_soc_main_menu();
 
 #ifndef MASTER_GOLD
 public:
