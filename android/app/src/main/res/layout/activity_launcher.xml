@@ -10,11 +10,11 @@
 <Button android:id="@+id/tab_game" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:background="@drawable/zone_button" android:backgroundTint="@null" android:textColor="@color/zone_text_button" android:text="CAMPAIGN" android:textSize="12sp" android:fontFamily="sans-serif-condensed" android:letterSpacing="0.07" android:padding="3dp" android:minWidth="0dp"/><Button android:id="@+id/tab_settings" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:background="@drawable/zone_button" android:backgroundTint="@null" android:textColor="@color/zone_text_button" android:text="ENGINE" android:textSize="12sp" android:fontFamily="sans-serif-condensed" android:letterSpacing="0.07" android:padding="3dp" android:minWidth="0dp"/><Button android:id="@+id/tab_controls" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:background="@drawable/zone_button" android:backgroundTint="@null" android:textColor="@color/zone_text_button" android:text="CONTROLS" android:textSize="12sp" android:fontFamily="sans-serif-condensed" android:letterSpacing="0.07" android:padding="3dp" android:minWidth="0dp"/><Button android:id="@+id/tab_data" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:background="@drawable/zone_button" android:backgroundTint="@null" android:textColor="@color/zone_text_button" android:text="DATA / MODS" android:textSize="12sp" android:fontFamily="sans-serif-condensed" android:letterSpacing="0.07" android:padding="3dp" android:minWidth="0dp"/>
 </LinearLayout>
 <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-<ScrollView android:id="@+id/page_game" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:visibility="visible" android:clipToPadding="false" android:padding="12dp"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="124dp" android:layout_marginBottom="10dp" android:orientation="vertical" android:gravity="center_vertical" android:padding="16dp" android:background="@drawable/zone_hero">
+<ScrollView android:id="@+id/page_game" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:visibility="visible" android:clipToPadding="false" android:padding="12dp"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false"><LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp" android:layout_marginEnd="8dp" android:background="@drawable/zone_panel"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="96dp" android:layout_marginBottom="10dp" android:orientation="vertical" android:gravity="center_vertical" android:padding="12dp" android:background="@drawable/zone_hero">
 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ZONE / FIELD TERMINAL" android:textSize="11sp" android:textColor="#D8C88C" android:fontFamily="monospace" android:letterSpacing="0.15"/>
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ENTER THE ZONE" android:textSize="30sp" android:textColor="#F0EAD3" android:fontFamily="sans-serif-condensed" android:textStyle="bold" android:letterSpacing="0.06"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ENTER THE ZONE" android:textSize="25sp" android:textColor="#F0EAD3" android:fontFamily="sans-serif-condensed" android:textStyle="bold" android:letterSpacing="0.06"/>
 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Select your expedition. Prepare your equipment." android:textSize="13sp" android:textColor="#C5CCB8" />
-</LinearLayout><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false"><LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp" android:layout_marginEnd="8dp" android:background="@drawable/zone_panel"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="CAMPAIGN / SELECT GAME" android:textSize="13sp" android:textColor="#D8C88C" android:textStyle="bold" android:layout_marginBottom="8dp"/><RadioGroup
+</LinearLayout><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="CAMPAIGN / SELECT GAME" android:textSize="13sp" android:textColor="#D8C88C" android:textStyle="bold" android:layout_marginBottom="8dp"/><RadioGroup
                         android:id="@+id/radiogroup_gamemode"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -62,14 +62,36 @@
                             android:text="03  /  CALL OF PRIPYAT"
                             android:textColor="#E0E2D6"
                             android:textSize="13sp" />
-                    </RadioGroup><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/campaign_data_status" android:text="Original game files required." android:textSize="12sp" android:textColor="#A7AE9B" /></LinearLayout><LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical"><LinearLayout
+                    </RadioGroup><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/campaign_data_status" android:minHeight="48dp" android:gravity="center_vertical" android:background="@drawable/zone_input" android:paddingHorizontal="8dp" android:text="Original game files required." android:textSize="12sp" android:textColor="#A7AE9B" /></LinearLayout><LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical"><LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="@drawable/zone_panel"
                     android:orientation="vertical"
                     android:padding="14dp">
 
-                    <TextView
+                    <Button
+                        android:id="@+id/btn_start_new_game"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:backgroundTint="@null" android:background="@drawable/zone_primary"
+                        android:text="START NEW GAME"
+                        android:textColor="#182016"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:letterSpacing="0.05"
+                        android:layout_marginBottom="8dp" />
+
+                    <Button
+                        android:id="@+id/btn_start_game"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:backgroundTint="@null" android:background="@drawable/zone_button"
+                        android:text="OPEN GAME MENU" android:layout_marginBottom="12dp"
+                        android:textColor="@color/zone_text_button"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:letterSpacing="0.05" />
+<TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="DIFFICULTY / ENTRY PROTOCOL"
@@ -119,28 +141,7 @@
                             android:textSize="13sp" />
                     </RadioGroup>
 
-                    <Button
-                        android:id="@+id/btn_start_new_game"
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:backgroundTint="@null" android:background="@drawable/zone_primary"
-                        android:text="START NEW GAME"
-                        android:textColor="#182016"
-                        android:textSize="15sp"
-                        android:textStyle="bold"
-                        android:letterSpacing="0.05"
-                        android:layout_marginBottom="8dp" />
-
-                    <Button
-                        android:id="@+id/btn_start_game"
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:backgroundTint="@null" android:background="@drawable/zone_button"
-                        android:text="OPEN GAME MENU"
-                        android:textColor="@color/zone_text_button"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        android:letterSpacing="0.05" />
+                    
 
                     <TextView
                         android:layout_width="wrap_content"
