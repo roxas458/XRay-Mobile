@@ -1,5 +1,13 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.5.2 — Customizable Touch Controls
+
+- New balanced, full and mirrored left-handed HUD presets; optional actions can be restored or hidden individually.
+- Per-control normalized position, radius and opacity persisted per game; both gameplay and menu HUDs editable. Existing position-only layouts migrate without losing coordinates.
+- Fixed or floating movement joystick, joystick radius/opacity/deadzone, vertical camera inversion, optional vibration. Mode switch remains visible as a fallback.
+- Zone-style editor with direct drag, selection, precise sliders and preset reset. Existing SDL action bindings and global sensitivity/scale settings retained.
+- Manual-only build; device usability and native input validation pending.
+
 ## 1.0.1-rc.5.1 — Zone Launcher Redesign
 
 - Four persistent navigation tabs for campaign, engine, controls and data/mods; retain all existing control IDs and game launch paths.
