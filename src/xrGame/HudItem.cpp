@@ -1,5 +1,8 @@
 #include "StdAfx.h"
 #include "HudItem.h"
+#if defined(XR_PLATFORM_ANDROID)
+#include "xrCore/mobile_log_throttle.h"
+#endif
 #include "physic_item.h"
 #include "Actor.h"
 #include "ActorEffector.h"
@@ -400,7 +403,13 @@ bool CHudItem::isHUDAnimationExist(pcstr anim_name, bool silent) const
         return false; // No hud section, no warning
 #ifdef DEBUG
     if (!silent)
-        Msg("~ [WARNING] ------ Animation [%s] does not exist in [%s]", anim_name, HudSection().c_str());
+    {
+#if defined(XR_PLATFORM_ANDROID)
+        static thread_local MobileLogThrottle throttle;
+        if (throttle.allow(HudSection().c_str(), anim_name, Device.dwTimeGlobal))
+#endif
+            Msg("~ [WARNING] ------ Animation [%s] does not exist in [%s]", anim_name, HudSection().c_str());
+    }
 #endif
     return false;
 }
