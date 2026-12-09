@@ -1,5 +1,12 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.5.1 — Zone Launcher Redesign
+
+- Four persistent navigation tabs for campaign, engine, controls and data/mods; retain all existing control IDs and game launch paths.
+- Original vector Zone landscape, olive metal panels, amber accents, larger touch targets and state-aware buttons. No retail artwork or audio bundled.
+- Show game-data readiness on campaign page and link to storage/mod settings. Native game menu still handles saves; no separate save browser yet.
+- Retain RC3–RC5 changes; Android APK builds remain manual only. Visual/device validation pending.
+
 ## 1.0.1-rc.5 — Gameplay Startup & World Loading Stability
 
 - Validate level stream and header before loading collision and render geometry; log phase timings and object readiness.
