@@ -140,7 +140,7 @@ public class ControlLayoutEditorView extends View {
         int h = getHeight();
         if (w <= 0 || h <= 0) return true;
 
-        switch (event.getActionMasked()) {
+        switch (action) {
             case MotionEvent.ACTION_DOWN: {
                 mDraggedId = null;
                 mDraggingJoy = false;
@@ -155,8 +155,7 @@ public class ControlLayoutEditorView extends View {
                     float bx = Math.max(br, Math.min(w - br, bp.relX * w));
                     float by = Math.max(br, Math.min(h - br, bp.relY * h));
 
-                    float dist = (float) Math.hypot(x - bx, y - by);
-                    if (dist <= br * 1.25f) {
+                    if (Math.abs(x - bx) <= br && Math.abs(y - by) <= br) {
                         mDraggedId = entry.getKey();
                         mTouchOffsetX = x - bx;
                         mTouchOffsetY = y - by;
@@ -315,9 +314,9 @@ public class ControlLayoutEditorView extends View {
 
         // 2. Draw Movement Joystick
         if (!mMenuPreview) {
-        float jx = mLayout.joyRelX * w;
-        float jy = mLayout.joyRelY * h;
         float jr = mLayout.joyRelRadius * h;
+        float jx = Math.max(jr, Math.min(w - jr, mLayout.joyRelX * w));
+        float jy = Math.max(jr, Math.min(h - jr, mLayout.joyRelY * h));
         canvas.drawCircle(jx, jy, jr, mDraggingJoy ? mHighlightStrokePaint : mJoyBasePaint);
         canvas.drawCircle(jx, jy, jr * 0.45f, mJoyThumbPaint);
 
