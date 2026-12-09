@@ -5,7 +5,7 @@ import android.content.SharedPreferences;
 
 import org.json.JSONObject;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class TouchLayoutConfig {
@@ -19,6 +19,9 @@ public class TouchLayoutConfig {
         public float relY; // 0.0 to 1.0 (relative to screen height)
         public float relRadius; // relative to screen height
         public float customRadius = 0; // if > 0, overrides default radius
+        public float opacity = 1f;
+        public boolean enabled = true;
+        public float radius() { return customRadius > 0 ? customRadius : relRadius; }
 
         public ButtonPos(String id, float relX, float relY, float relRadius) {
             this.id = id;
@@ -30,6 +33,8 @@ public class TouchLayoutConfig {
         public ButtonPos copy() {
             ButtonPos cp = new ButtonPos(id, relX, relY, relRadius);
             cp.customRadius = this.customRadius;
+            cp.opacity = opacity;
+            cp.enabled = enabled;
             return cp;
         }
     }
@@ -38,8 +43,12 @@ public class TouchLayoutConfig {
         public float joyRelX;
         public float joyRelY;
         public float joyRelRadius;
-        public float joyDeadzone = 0.25f;
-        public final Map<String, ButtonPos> buttons = new HashMap<>();
+        public float joyDeadzone = 0.18f;
+        public float joyOpacity = 1f;
+        public boolean floatingJoystick = false;
+        public boolean invertLookY = false;
+        public boolean haptics = true;
+        public final Map<String, ButtonPos> buttons = new LinkedHashMap<>();
 
         public LayoutData copy() {
             LayoutData cp = new LayoutData();
@@ -47,6 +56,10 @@ public class TouchLayoutConfig {
             cp.joyRelY = this.joyRelY;
             cp.joyRelRadius = this.joyRelRadius;
             cp.joyDeadzone = this.joyDeadzone;
+            cp.joyOpacity = joyOpacity;
+            cp.floatingJoystick = floatingJoystick;
+            cp.invertLookY = invertLookY;
+            cp.haptics = haptics;
             for (Map.Entry<String, ButtonPos> entry : this.buttons.entrySet()) {
                 cp.buttons.put(entry.getKey(), entry.getValue().copy());
             }
@@ -61,44 +74,44 @@ public class TouchLayoutConfig {
         LayoutData ld = new LayoutData();
 
         // 1. Movement Joystick
-        ld.joyRelX = 0.16f;
-        ld.joyRelY = 0.72f;
-        ld.joyRelRadius = 0.16f;
+        ld.joyRelX = 0.14f;
+        ld.joyRelY = 0.78f;
+        ld.joyRelRadius = 0.145f;
 
-        float baseRadius = 0.082f;
-        float smallRadius = 0.058f;
+        float baseRadius = 0.073f;
+        float smallRadius = 0.050f;
 
         // 2. Primary Fire & Aim
-        ld.buttons.put("lmb_main", new ButtonPos("lmb_main", 0.90f, 0.85f, baseRadius * 1.35f));
-        ld.buttons.put("rmb_main", new ButtonPos("rmb_main", 0.78f, 0.85f, baseRadius * 1.15f));
-        ld.buttons.put("lmb_left", new ButtonPos("lmb_left", 0.16f, 0.44f, smallRadius * 1.30f));
+        ld.buttons.put("lmb_main", new ButtonPos("lmb_main", 0.91f, 0.73f, baseRadius * 1.35f));
+        ld.buttons.put("rmb_main", new ButtonPos("rmb_main", 0.81f, 0.73f, baseRadius * 1.15f));
+        ld.buttons.put("lmb_left", new ButtonPos("lmb_left", 0.09f, 0.43f, smallRadius * 1.30f));
 
         // 3. Q and E (Camera Turn / Lean)
-        ld.buttons.put("q", new ButtonPos("q", 0.07f, 0.44f, smallRadius * 1.15f));
-        ld.buttons.put("e", new ButtonPos("e", 0.25f, 0.44f, smallRadius * 1.15f));
+        ld.buttons.put("q", new ButtonPos("q", 0.06f, 0.27f, smallRadius * 1.15f));
+        ld.buttons.put("e", new ButtonPos("e", 0.16f, 0.27f, smallRadius * 1.15f));
 
         // 4. Action buttons (Right side)
-        ld.buttons.put("r", new ButtonPos("r", 0.91f, 0.63f, baseRadius * 0.90f));
-        ld.buttons.put("f", new ButtonPos("f", 0.81f, 0.68f, baseRadius * 0.90f));
+        ld.buttons.put("r", new ButtonPos("r", 0.93f, 0.48f, baseRadius * 0.90f));
+        ld.buttons.put("f", new ButtonPos("f", 0.82f, 0.48f, baseRadius * 0.90f));
         // Переключение типа патронов (wpn_next, клавиша Y) и подствола (wpn_func, клавиша V)
-        ld.buttons.put("ammo", new ButtonPos("ammo", 0.72f, 0.68f, smallRadius * 1.10f));
-        ld.buttons.put("gl", new ButtonPos("gl", 0.64f, 0.68f, smallRadius * 1.10f));
-        ld.buttons.put("jump", new ButtonPos("jump", 0.92f, 0.44f, baseRadius * 0.95f));
-        ld.buttons.put("crouch", new ButtonPos("crouch", 0.82f, 0.50f, baseRadius * 0.95f));
-        ld.buttons.put("shift", new ButtonPos("shift", 0.72f, 0.50f, baseRadius * 0.95f));
-        ld.buttons.put("sprint", new ButtonPos("sprint", 0.32f, 0.82f, smallRadius * 1.15f));
+        ld.buttons.put("ammo", new ButtonPos("ammo", 0.68f, 0.74f, smallRadius * 1.10f));
+        ld.buttons.put("gl", new ButtonPos("gl", 0.6f, 0.74f, smallRadius * 1.10f));
+        ld.buttons.put("jump", new ButtonPos("jump", 0.94f, 0.91f, baseRadius * 0.95f));
+        ld.buttons.put("crouch", new ButtonPos("crouch", 0.83f, 0.91f, baseRadius * 0.95f));
+        ld.buttons.put("shift", new ButtonPos("shift", 0.72f, 0.91f, baseRadius * 0.95f));
+        ld.buttons.put("sprint", new ButtonPos("sprint", 0.27f, 0.79f, smallRadius * 1.15f));
 
         // 5. Quick Medical Items (Medkit & Bandage)
-        ld.buttons.put("medkit", new ButtonPos("medkit", 0.29f, 0.67f, smallRadius * 1.10f));
-        ld.buttons.put("bandage", new ButtonPos("bandage", 0.37f, 0.67f, smallRadius * 1.10f));
+        ld.buttons.put("medkit", new ButtonPos("medkit", 0.28f, 0.56f, smallRadius * 1.10f));
+        ld.buttons.put("bandage", new ButtonPos("bandage", 0.37f, 0.56f, smallRadius * 1.10f));
 
         // 6. Weapon Selection 1-6 (Bottom Center)
-        ld.buttons.put("wpn_1", new ButtonPos("wpn_1", 0.28f, 0.92f, smallRadius * 0.92f));
-        ld.buttons.put("wpn_2", new ButtonPos("wpn_2", 0.36f, 0.92f, smallRadius * 0.92f));
-        ld.buttons.put("wpn_3", new ButtonPos("wpn_3", 0.44f, 0.92f, smallRadius * 0.92f));
-        ld.buttons.put("wpn_4", new ButtonPos("wpn_4", 0.52f, 0.92f, smallRadius * 0.92f));
-        ld.buttons.put("wpn_5", new ButtonPos("wpn_5", 0.60f, 0.92f, smallRadius * 0.92f));
-        ld.buttons.put("wpn_6", new ButtonPos("wpn_6", 0.68f, 0.92f, smallRadius * 0.92f));
+        ld.buttons.put("wpn_1", new ButtonPos("wpn_1", 0.32f, 0.94f, smallRadius * 0.92f));
+        ld.buttons.put("wpn_2", new ButtonPos("wpn_2", 0.39f, 0.94f, smallRadius * 0.92f));
+        ld.buttons.put("wpn_3", new ButtonPos("wpn_3", 0.46f, 0.94f, smallRadius * 0.92f));
+        ld.buttons.put("wpn_4", new ButtonPos("wpn_4", 0.53f, 0.94f, smallRadius * 0.92f));
+        ld.buttons.put("wpn_5", new ButtonPos("wpn_5", 0.6f, 0.94f, smallRadius * 0.92f));
+        ld.buttons.put("wpn_6", new ButtonPos("wpn_6", 0.67f, 0.94f, smallRadius * 0.92f));
 
         // 7. Top Bar System / UI Buttons
         float topY = smallRadius * 1.6f;
@@ -111,6 +124,20 @@ public class TouchLayoutConfig {
         ld.buttons.put("qsave", new ButtonPos("qsave", 0.85f, topY, smallRadius));
         ld.buttons.put("qload", new ButtonPos("qload", 0.95f, topY, smallRadius));
 
+        // Keep advanced actions available in the editor without crowding the default HUD.
+        for (String id : new String[]{"lmb_left", "q", "e", "ammo", "gl", "shift", "qsave", "qload"})
+            ld.buttons.get(id).enabled = false;
+        return ld;
+    }
+
+    public static LayoutData preset(String name) {
+        LayoutData ld = getDefaultLayout();
+        if ("full".equals(name)) {
+            for (ButtonPos bp : ld.buttons.values()) bp.enabled = true;
+        } else if ("left".equals(name)) {
+            ld.joyRelX = 1f - ld.joyRelX;
+            for (ButtonPos bp : ld.buttons.values()) bp.relX = 1f - bp.relX;
+        }
         return ld;
     }
 
@@ -134,6 +161,10 @@ public class TouchLayoutConfig {
             ld.joyRelY = TouchMath.clamp((float) root.optDouble("joy_y", ld.joyRelY), 0f, 1f, ld.joyRelY);
             ld.joyRelRadius = TouchMath.clamp((float) root.optDouble("joy_radius", ld.joyRelRadius), 0.08f, 0.24f, ld.joyRelRadius);
             ld.joyDeadzone = TouchMath.clamp((float) root.optDouble("joy_deadzone", ld.joyDeadzone), 0.1f, 0.4f, ld.joyDeadzone);
+            ld.joyOpacity = TouchMath.clamp((float) root.optDouble("joy_opacity", 1), .2f, 1f, 1f);
+            ld.floatingJoystick = root.optBoolean("floating_joystick", false);
+            ld.invertLookY = root.optBoolean("invert_look_y", false);
+            ld.haptics = root.optBoolean("haptics", true);
             if (root.has("buttons")) {
                 JSONObject btns = root.getJSONObject("buttons");
                 for (String id : ld.buttons.keySet()) {
@@ -143,6 +174,9 @@ public class TouchLayoutConfig {
                         if (bp != null) {
                             bp.relX = TouchMath.clamp((float) bObj.optDouble("x", bp.relX), 0f, 1f, bp.relX);
                             bp.relY = TouchMath.clamp((float) bObj.optDouble("y", bp.relY), 0f, 1f, bp.relY);
+                            bp.customRadius = TouchMath.clamp((float) bObj.optDouble("radius", bp.radius()), .035f, .18f, bp.radius());
+                            bp.opacity = TouchMath.clamp((float) bObj.optDouble("opacity", 1), .2f, 1f, 1f);
+                            bp.enabled = bObj.optBoolean("enabled", true);
                         }
                     }
                 }
@@ -165,12 +199,19 @@ public class TouchLayoutConfig {
             root.put("joy_y", (double) layout.joyRelY);
             root.put("joy_radius", (double) layout.joyRelRadius);
             root.put("joy_deadzone", (double) layout.joyDeadzone);
+            root.put("joy_opacity", (double) layout.joyOpacity);
+            root.put("floating_joystick", layout.floatingJoystick);
+            root.put("invert_look_y", layout.invertLookY);
+            root.put("haptics", layout.haptics);
 
             JSONObject btns = new JSONObject();
             for (Map.Entry<String, ButtonPos> entry : layout.buttons.entrySet()) {
                 JSONObject bObj = new JSONObject();
                 bObj.put("x", (double) entry.getValue().relX);
                 bObj.put("y", (double) entry.getValue().relY);
+                bObj.put("radius", (double) entry.getValue().radius());
+                bObj.put("opacity", (double) entry.getValue().opacity);
+                bObj.put("enabled", entry.getValue().enabled);
                 btns.put(entry.getKey(), bObj);
             }
             root.put("buttons", btns);
