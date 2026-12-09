@@ -586,6 +586,8 @@ public class TouchOverlayView extends View {
             }
 
             case MotionEvent.ACTION_MOVE: {
+                boolean redrawHud = false;
+                final float dragMargin = 28.0f * getResources().getDisplayMetrics().density;
                 for (int i = 0; i < event.getPointerCount(); i++) {
                     int pId = event.getPointerId(i);
                     float x = event.getX(i);
@@ -593,7 +595,9 @@ public class TouchOverlayView extends View {
 
                     // Update joystick
                     if (pId == mJoyPointerId) {
+                        float oldX = mJoyThumbX, oldY = mJoyThumbY;
                         updateJoystick(x, y);
+                        redrawHud |= oldX != mJoyThumbX || oldY != mJoyThumbY;
                     }
 
                     // Update camera look / relative mouse motion
@@ -614,15 +618,17 @@ public class TouchOverlayView extends View {
                     // Update button dragging (with margin slop so holding while moving doesn't accidentally cancel)
                     for (TouchButton btn : mButtons) {
                         if (btn.pointerId == pId) {
-                            if (!btn.containsWithMargin(x, y, 28.0f * getResources().getDisplayMetrics().density)) {
+                            if (!btn.containsWithMargin(x, y, dragMargin)) {
                                 btn.isPressed = false;
                                 btn.pointerId = -1;
                                 sendButtonEvent(btn, false);
+                                redrawHud = true;
                             }
                         }
                     }
                 }
-                invalidate();
+                // Camera-only input does not change the HUD; avoid needless GPU composition.
+                if (redrawHud) postInvalidateOnAnimation();
                 break;
             }
 
