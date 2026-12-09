@@ -483,13 +483,12 @@ public class TouchOverlayView extends View {
     }
 
     private void initMenuButtons(float dp) {
-        float radius = Math.min(28 * dp, Math.min(mSafeArea.width() / 12f, mSafeArea.height() * 0.09f));
-        float y = mSafeArea.bottom - radius - Math.min(6 * dp, radius * 0.2f);
-        mButtons.add(new TouchButton("menu_back", "BACK", KeyEvent.KEYCODE_ESCAPE, mSafeArea.x(0.10f), y, radius, TYPE_DEFAULT));
-        mButtons.add(new TouchButton("menu_inv", "INV", KeyEvent.KEYCODE_I, mSafeArea.x(0.30f), y, radius, TYPE_DEFAULT));
-        mButtons.add(new TouchButton("menu_pda", "PDA", KeyEvent.KEYCODE_P, mSafeArea.x(0.50f), y, radius, TYPE_DEFAULT));
-        mButtons.add(new TouchButton("menu_alt", "ALT", false, mSafeArea.x(0.70f), y, radius));
-        mButtons.add(new TouchButton("menu_select", "SELECT", true, mSafeArea.x(0.90f), y, radius));
+        TouchLayoutConfig.LayoutData layout = TouchLayoutConfig.loadLayout(getContext(), mGameMode);
+        addButtonFromConfig(layout, "menu_back", "BACK", KeyEvent.KEYCODE_ESCAPE, TYPE_DEFAULT);
+        addButtonFromConfig(layout, "menu_inv", "INV", KeyEvent.KEYCODE_I, TYPE_DEFAULT);
+        addButtonFromConfig(layout, "menu_pda", "PDA", KeyEvent.KEYCODE_P, TYPE_DEFAULT);
+        addButtonFromConfig(layout, "menu_alt", "ALT", false);
+        addButtonFromConfig(layout, "menu_select", "SELECT", true);
     }
 
     private void addButtonFromConfig(TouchLayoutConfig.LayoutData layout, String id, String label, boolean isLeft) {
