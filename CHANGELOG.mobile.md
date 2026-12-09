@@ -1,5 +1,14 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.5.3 — Stability Audit
+
+- Reject truncated textures and unsupported upload targets; avoid returning GPU handles after failed uploads and account for uploaded mip-chain memory.
+- Require full S3TC extension rather than assuming any DXT extension supports all formats.
+- Validate save-directory length and writer validity; guard filesystem stat failures and missing save-preview chunks, actor or graph entries.
+- Propagate early level-load failure to client startup instead of asserting on the result; report missing level configuration.
+- Prevent initial movement on floating joystick edge touches; align editor hitboxes and skip malformed per-button JSON entries.
+- Update source regression checks. Android compilation, JNI execution and device testing remain pending; no claim of complete engine bug coverage.
+
 ## 1.0.1-rc.5.2 — Customizable Touch Controls
 
 - New balanced, full and mirrored left-handed HUD presets; optional actions can be restored or hidden individually.
