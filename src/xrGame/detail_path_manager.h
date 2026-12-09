@@ -123,6 +123,10 @@ private:
     bool m_state_patrol_path;
     u32 m_last_patrol_point;
     u32 m_time_path_built;
+#if defined(XR_PLATFORM_ANDROID)
+    u32 m_last_failure_log = 0;
+    bool m_failure_logged = false;
+#endif
     float m_extrapolate_length;
 
 private:
