@@ -1,7 +1,9 @@
-# XRay-Mobile 1.0.1 RC5 — Gameplay Startup & World Loading Stability
+# XRay-Mobile 1.0.1 RC5.1 — Zone Launcher Redesign
 
 Unofficial native Android development fork of Eternal-Entropia/openxray-android, based on OpenXRay; credit to the upstream developers. Not affiliated with GSC Game World.
 
 RC2 device logs report duplicate MAIN_MNU during script-engine restart when starting a new SoC game. RC3 defers the compatibility fallback until after configured Lua registrators and before exporting class IDs. Duplicate-class assertions remain enabled. The fix is not yet validated on a device. RC4 retains this fix and reduces repeated texture lookups, archive-reader lifetime and per-texture logging. It also clears deleted GL handles and guards malformed texture sequences. Texture quality settings are unchanged. Compare deferred-upload timing and first-frame logs on the same device; no measured speedup yet. Android APK builds are manual-only on the development branch. APK publication occurs only after successful CI. ARM64, Android 7+, GLES 3+. Debug-signed test release; signature may differ from earlier CI builds. Back up saves before installing; do not uninstall without verified backups. Original game archives not included. Other RC1 features remain experimental; no claim of stable campaign support.
 
 RC5 validates level stream and header, adds world-loading phase timings, avoids caching failed A-Life config reads, guards missing save writers and preserves last-save metadata on checked failures. Android prefetch reuses pooled geometry. Save recovery after interrupted writes is not implemented. No native build or physical-device validation has been performed for RC3–RC5.
+
+RC5.1 introduces the four-page Zone-style Android launcher with original vector artwork and retains the existing game data, launch, control, mod and diagnostics functions. No device visual test or build has been performed. The game menu handles saved-game selection.
