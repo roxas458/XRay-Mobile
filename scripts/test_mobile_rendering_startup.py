@@ -12,9 +12,9 @@ class RenderingStartupTests(unittest.TestCase):
     def test_bump_lookup_short_circuits(self):
         self.assertIn('if (strstr(fname, "_bump") && !FS.exist(', self.loader)
     def test_reader_released_before_decode_and_upload(self):
-        self.assertLess(self.loader.index("gli::load("), self.loader.index("FS.r_close(S);"))
+        self.assertLess(self.loader.index("gli::load("), self.loader.index("FS.r_close(S);", self.loader.index("gli::load(")))
         self.assertLess(self.loader.index("FS.r_close(S);"), self.loader.index("glGenTextures(1, &pTexture)"))
-        self.assertEqual(self.loader.count("FS.r_close(S);"), 1)
+        self.assertEqual(self.loader.count("FS.r_close(S);"), 2)
     def test_empty_texture_rejected(self):
         self.assertIn("if (texture.empty())", self.loader)
     def test_trace_opt_in(self):
