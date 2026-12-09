@@ -121,8 +121,8 @@ jobs:
           retention-days: 30
 
   publish-prerelease:
-    # No publishing from pull requests, forks, or unrelated development branches.
-    if: github.repository == 'roxas458/XRay-Mobile' && github.ref == 'refs/heads/development/1.0.1-rc2-lua-registration' && github.event_name == 'workflow_dispatch'
+    # RC5.3 is a tester build; publish only after explicit release approval.
+    if: ${{ false }}
     needs: arm64-debug
     runs-on: ubuntu-24.04
     timeout-minutes: 15
