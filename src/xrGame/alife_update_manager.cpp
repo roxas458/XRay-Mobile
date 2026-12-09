@@ -254,12 +254,16 @@ void CALifeUpdateManager::load(LPCSTR game_name, bool no_assert, bool new_only)
     u32 memory_usage = Memory.mem_usage();
 #endif
 
-    xr_strcpy(g_last_saved_game, game_name);
+    CTimer startup_timer;
+    startup_timer.Start();
+    R_ASSERT2(game_name && game_name[0], "Missing A-Life startup game name");
+    Msg("* A-Life startup: game='%s', new_only=%d", game_name, int(new_only));
 
     if (new_only || !CALifeStorageManager::load(game_name))
     {
         R_ASSERT3(new_only || (no_assert && xr_strlen(game_name)), "Cannot find the specified saved game ", game_name);
         new_game(game_name);
+        xr_strcpy(g_last_saved_game, game_name);
     }
 
     if (g_pGameLevel)
@@ -269,7 +273,11 @@ void CALifeUpdateManager::load(LPCSTR game_name, bool no_assert, bool new_only)
     Msg("* Loading alife simulator is successfully completed (%7.3f Mb)",
         float(Memory.mem_usage() - memory_usage) / 1048576.0);
 #endif
-    g_pGamePersistent->LoadTitle("st_server_connecting", true, g_pGameLevel->name());
+    Msg("* A-Life startup complete in %.3fs", startup_timer.GetElapsed_sec());
+    if (g_pGameLevel)
+        g_pGamePersistent->LoadTitle("st_server_connecting", true, g_pGameLevel->name());
+    else
+        Msg("! A-Life startup completed without an attached game level");
 }
 
 void CALifeUpdateManager::reload(LPCSTR section)
