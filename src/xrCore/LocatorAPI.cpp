@@ -1828,11 +1828,19 @@ void CLocatorAPI::w_close(IWriter*& S)
         {
 #if defined(XR_PLATFORM_WINDOWS)
             struct _stat st;
-            _stat(fname, &st);
+            if (_stat(fname, &st) != 0)
+            {
+                Msg("! Cannot stat closed file [%s]", fname);
+                return;
+            }
             Register(fname, VFS_STANDARD_FILE, 0, 0, st.st_size, st.st_size, (u32)st.st_mtime);
 #elif defined(XR_PLATFORM_POSIX)
             struct stat st;
-            ::stat(fname, &st);
+            if (::stat(fname, &st) != 0)
+            {
+                Msg("! Cannot stat closed file [%s]", fname);
+                return;
+            }
             Register(fname, VFS_STANDARD_FILE, 0, 0, st.st_size, st.st_size, (u32)st.st_mtime);
 #else
 #   error Select or add implementation for your platform
