@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC4 — Installation and testing
+# XRay-Mobile 1.0.1 RC5 — Installation and testing
 
 ## Requirements
 - Android 7.0+ (API 24+), ARM64 Android OS, OpenGL ES 3.0+.
@@ -30,4 +30,6 @@ For each title, record device, Android version, GPU, resolution, FPS cap and exa
 - Observe memory/thermal logs and any crashes.
 - Test one trusted compatible mod separately, then disable it.
 
-Report failures with reproducible steps and logs after removing personal information. A successful CI build is not proof of a playable campaign. RC1 reached native script export on a physical device but aborted before the menu. RC2 reached the menu but failed during new-game startup with a duplicate MAIN_MNU. RC4 requires a fresh device retest, including repeated new games and save reloads. Compare the Android texture upload timings and first-frame time with RC2 using the same game data and graphics settings.
+Report failures with reproducible steps and logs after removing personal information. A successful CI build is not proof of a playable campaign. RC1 reached native script export on a physical device but aborted before the menu. RC2 reached the menu but failed during new-game startup with a duplicate MAIN_MNU. RC5 requires a fresh device retest, including repeated new games and save reloads. Compare the Android texture upload timings and first-frame time with RC2 using the same game data and graphics settings.
+
+RC5: test a new game, save and reload, return to menu, then start a second new game. Back up saves first. Report world startup, A-Life startup and Android model prefetch timing lines plus any fatal errors. Do not test corrupt saves using your only copy.
