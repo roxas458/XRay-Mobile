@@ -94,10 +94,10 @@ jobs:
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$apk" > apk-signature.txt
           "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$apk" > apk-badging.txt
           grep -F "package: name='org.openxray'" apk-badging.txt
-          grep -F "versionName='1.0.1-rc.4'" apk-badging.txt
-          grep -F "versionCode='18'" apk-badging.txt
+          grep -F "versionName='1.0.1-rc.5'" apk-badging.txt
+          grep -F "versionCode='19'" apk-badging.txt
           mkdir -p mobile-artifact
-          cp "$apk" mobile-artifact/XRay-Mobile-1.0.1-rc.4-arm64-debug.apk
+          cp "$apk" mobile-artifact/XRay-Mobile-1.0.1-rc.5-arm64-debug.apk
           mv apk-badging.txt apk-signature.txt mobile-artifact/
           cp LICENSE mobile-artifact/LICENSE.txt
           cp doc/xray-mobile-release-install.md mobile-artifact/INSTALL.md
@@ -107,7 +107,7 @@ jobs:
           sha256sum *.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: XRay-Mobile-1.0.1-rc.4-arm64-debug
+          name: XRay-Mobile-1.0.1-rc.5-arm64-debug
           path: mobile-artifact/
           if-no-files-found: error
           retention-days: 30
@@ -123,7 +123,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: XRay-Mobile-1.0.1-rc.4-arm64-debug
+          name: XRay-Mobile-1.0.1-rc.5-arm64-debug
           path: mobile-artifact
       - name: Publish verified release candidate
         env:
@@ -134,14 +134,14 @@ jobs:
           cd mobile-artifact
           test "$(cat commit.txt)" = "$GITHUB_SHA"
           sha256sum --check SHA256SUMS
-          tag=v1.0.1-rc.4
+          tag=v1.0.1-rc.5
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release already exists; refusing to overwrite its files." >&2
             exit 1
           fi
           gh release create "$tag" --target "$GITHUB_SHA" --draft --prerelease \
-            --title "XRay-Mobile 1.0.1 RC4 - Rendering & Resource Loading Optimization" \
+            --title "XRay-Mobile 1.0.1 RC5 - Gameplay Startup & World Loading Stability" \
             --notes-file RELEASE-NOTES.md \
-            XRay-Mobile-1.0.1-rc.4-arm64-debug.apk SHA256SUMS commit.txt \
+            XRay-Mobile-1.0.1-rc.5-arm64-debug.apk SHA256SUMS commit.txt \
             apk-badging.txt apk-signature.txt INSTALL.md LICENSE.txt RELEASE-NOTES.md
           gh release edit "$tag" --draft=false --prerelease
