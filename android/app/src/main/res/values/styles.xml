@@ -6,4 +6,10 @@
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:keepScreenOn">true</item>
     </style>
+    <style name="Theme.OpenXRay.ZoneLauncher" parent="Theme.OpenXRay.Fullscreen">
+        <item name="colorAccent">#C9B875</item>
+        <item name="colorControlNormal">#A7AE9B</item>
+        <item name="colorControlActivated">#D8C88C</item>
+        <item name="android:windowBackground">#101612</item>
+    </style>
 </resources>
