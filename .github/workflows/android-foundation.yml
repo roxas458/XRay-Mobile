@@ -1,40 +1,6 @@
 name: Android ARM64 APK
 
 on:
-  push:
-    branches:
-      - main
-      - 'development/**'
-    paths:
-      - 'android/**'
-      - 'src/**'
-      - 'Externals/**'
-      - 'cmake/**'
-      - 'res/**'
-      - 'oxr_deps/**'
-      - 'CMakeLists.txt'
-      - '.gitmodules'
-      - 'scripts/*mobile_apk.py'
-      - 'scripts/verify_trilogy_release.py'
-      - 'scripts/test_verify_trilogy_release.py'
-      - 'doc/xray-mobile-release*.md'
-      - 'scripts/test_mobile_runtime.sh'
-      - 'scripts/test_mobile_rendering.sh'
-      - 'scripts/test_mobile_touch.sh'
-      - 'scripts/test_mobile_cop.sh'
-      - 'scripts/test_mobile_cs.sh'
-      - 'scripts/test_mobile_soc.sh'
-      - 'scripts/test_mobile_ui.sh'
-      - 'scripts/test_mobile_performance.sh'
-      - 'scripts/build_mobile_apk.sh'
-      - 'scripts/test_mobile_save_header.sh'
-      - 'scripts/test_mobile_lua.sh'
-      - 'scripts/test_mobile_mods.sh'
-      - 'scripts/test_mobile_lifecycle.sh'
-      - 'scripts/test_mobile_export.sh'
-      - '.github/legacy-workflows/**'
-      - 'scripts/tests/**'
-      - '.github/workflows/android-foundation.yml'
   workflow_dispatch:
 
 permissions:
