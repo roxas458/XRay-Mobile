@@ -285,7 +285,6 @@ bool ChimeraAttackState<Object>::select_target_for_jump(enum_action const action
             return true;
         }
 
-        ++index;
     }
 
     return select_target_for_attack_jump();
