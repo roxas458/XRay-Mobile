@@ -39,11 +39,12 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Drag controls • select and edit • save per game"
+                android:text="Drag • edit • save"
                 android:textColor="@color/text_muted"
                 android:textSize="11sp" />
         </LinearLayout>
 
+        <Button android:id="@+id/btn_editor_preview" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginEnd="4dp" android:minWidth="0dp" android:paddingHorizontal="6dp" android:background="@drawable/zone_button" android:backgroundTint="@null" android:text="GAME HUD" android:textColor="#E0E2D6" android:textSize="11sp"/>
         <Button android:id="@+id/btn_editor_buttons" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginEnd="4dp" android:minWidth="0dp" android:paddingHorizontal="6dp" android:background="@drawable/zone_button" android:backgroundTint="@null" android:text="BUTTONS" android:textColor="#E0E2D6" android:textSize="11sp"/>
         <Button android:id="@+id/btn_editor_presets" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginEnd="4dp" android:minWidth="0dp" android:paddingHorizontal="6dp" android:background="@drawable/zone_button" android:backgroundTint="@null" android:text="PRESETS" android:textColor="#E0E2D6" android:textSize="11sp"/>
         <Button
