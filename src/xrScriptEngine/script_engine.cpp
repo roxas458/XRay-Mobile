@@ -892,7 +892,11 @@ void CScriptEngine::init(export_func exporter, bool loadGlobalNamespace)
     luaopen_xrluafix(lua());
 
     if (exporter)
+    {
+        Msg("* Lua native registration starting");
         exporter(lua());
+        Msg("* Lua native registration completed");
+    }
     if (std::strstr(Core.Params, "-dump_bindings") && !bindingsDumped)
     {
         bindingsDumped = true;

@@ -1,8 +1,8 @@
-# XRay-Mobile — 1.0.0 RC1 Trilogy Release Candidate
+# XRay-Mobile — 1.0.1 RC2 Black Screen & Lua Registration
 
 Unofficial Android development fork of [Eternal-Entropia/openxray-android](https://github.com/Eternal-Entropia/openxray-android), based on OpenXRay. The Android port is credited to Eternal Entropia and lesad710; see the original README below and both license files.
 
-**Release candidate (not a stable release):** 0.13.0 passed 226 automated checks and produced an inspected Android ARM64 APK. 1.0.0 RC1 requires a fresh build and device validation. The [Releases page](https://github.com/roxas458/XRay-Mobile/releases) will contain the candidate only after successful CI publication. Read the [installation and testing guide](doc/xray-mobile-release-install.md) and [release notes](doc/xray-mobile-release-notes.md).
+**Release candidate (not a stable release):** 0.13.0 passed 226 automated checks and produced an inspected Android ARM64 APK. 1.0.1 RC2 targets a native Lua class-registration abort observed on a physical Android device; a fresh build and device retest are required. The [Releases page](https://github.com/roxas458/XRay-Mobile/releases) will contain the candidate only after successful CI publication. Read the [installation and testing guide](doc/xray-mobile-release-install.md) and [release notes](doc/xray-mobile-release-notes.md).
 
 The mobile application version is independent of the upstream engine version. Original PC game files must come from a lawful copy and are not supplied as part of this project.
 

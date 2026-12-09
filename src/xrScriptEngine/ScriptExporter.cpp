@@ -1,6 +1,7 @@
 #include "pch.hpp"
 
 #include "ScriptExporter.hpp"
+#include "mobile_export_policy.h"
 
 #include "xrCommon/xr_unordered_map.h"
 
@@ -10,8 +11,8 @@ static size_t nodes_count = 0;
 
 node* node::first_node = nullptr;
 
-node::node(export_func export_func, dependencies_getter deps_getter)
-    : m_next_node(first_node), m_export_func(export_func), m_deps_getter(deps_getter)
+node::node(export_func export_func, dependencies_getter deps_getter, const char* source, int line)
+    : m_next_node(first_node), m_export_func(export_func), m_deps_getter(deps_getter), m_source(source), m_line(line)
 {
     first_node = this;
     ++nodes_count;
@@ -66,7 +67,9 @@ void node::sort()
         sorted.push_back(const_cast<node*>(n));
     };
 
-    for (auto& [n, _] : map)
+    // Iterate the original linked list, not the hash table: DFS may discover
+    // additional dependency nodes and rehash the table.
+    for (auto* n = first_node; n; n = n->m_next_node)
         depth_first_search(n);
 
     node* prev = nullptr;
@@ -95,7 +98,39 @@ void node::export_all(lua_State* luaState)
         sorted = true;
     }
 
+    // Inline static registration nodes can be instantiated in more than one
+    // shared object. A single C++ registrar must execute once per Lua VM.
+    // The registry belongs to the VM, not the lifetime of a native pointer.
+    static char completed_key;
+    lua_pushlightuserdata(luaState, &completed_key);
+    lua_rawget(luaState, LUA_REGISTRYINDEX);
+    const bool completed = lua_toboolean(luaState, -1) != 0;
+    lua_pop(luaState, 1);
+    if (completed)
+    {
+        Msg("* Script exporter: this Lua VM was already exported");
+        return;
+    }
+
+    MobileExportPolicy::Once<export_func> once;
+    size_t index = 0;
     for (auto node = first_node; node; node = node->m_next_node)
+    {
+        if (!once.accept(node->m_export_func))
+        {
+            Msg("! Duplicate script registrar skipped: %s:%d", node->m_source, node->m_line);
+            continue;
+        }
+#if defined(XR_PLATFORM_ANDROID)
+        Msg("* Lua export %zu: %s:%d", ++index, node->m_source, node->m_line);
+#else
+        ++index;
+#endif
         node->m_export_func(luaState);
+    }
+    lua_pushlightuserdata(luaState, &completed_key);
+    lua_pushboolean(luaState, 1);
+    lua_rawset(luaState, LUA_REGISTRYINDEX);
+    Msg("* Script exporter completed: %zu distinct registrars", index);
 }
 } // namespace xray::script_export

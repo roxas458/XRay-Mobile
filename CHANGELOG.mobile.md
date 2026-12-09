@@ -1,5 +1,11 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.2 — Black Screen & Lua Registration
+
+- Fix unsafe exporter traversal when dependency discovery rehashes the node map; deduplicate identical registrar callbacks and avoid exporting a completed Lua VM twice.
+- Log each registrar origin and native registration completion on Android; report both Lua names and the C++ type if luabind detects a conflict. Keep the upstream duplicate-class assertion intact.
+- Add 9 host checks (242 expected total). The precise conflicting class was absent from RC1 logs; the black-screen fix is not yet verified on a device.
+
 ## 1.0.0-rc.1 — Trilogy Release Candidate
 
 - Freeze the feature set from 0.13.0; retain the shared trilogy launcher.

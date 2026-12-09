@@ -20,7 +20,7 @@ class XRSCRIPTENGINE_API node
     node& operator=(node&&) = delete;
 
 public:
-    node(export_func export_func, dependencies_getter deps_getter);
+    node(export_func export_func, dependencies_getter deps_getter, const char* source = "unknown", int line = 0);
     ~node();
 
     static void export_all(lua_State* luaState);
@@ -33,6 +33,8 @@ private:
     node* m_next_node{};
     export_func m_export_func{};
     dependencies_getter m_deps_getter{};
+    const char* m_source{};
+    int m_line{};
 };
 
 namespace detail
@@ -64,5 +66,6 @@ auto get_dependencies()
     inline static const xray::script_export::node m_script_export_node \
     {                                                                  \
         &script_register,                                              \
-        xray::script_export::detail::get_dependencies<__VA_ARGS__>     \
+        xray::script_export::detail::get_dependencies<__VA_ARGS__>,    \
+        __FILE__, __LINE__                                             \
     }
