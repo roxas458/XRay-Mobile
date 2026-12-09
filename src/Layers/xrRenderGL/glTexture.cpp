@@ -5,6 +5,11 @@
 #include "stdafx.h"
 
 #include <gli/gli.hpp>
+#include <vector>
+#if defined(XR_PLATFORM_ANDROID)
+#include "xrCore/mobile_log_throttle.h"
+#include <SDL_timer.h>
+#endif
 
 #define BCDEC_IMPLEMENTATION
 #include "bcdec.h"
@@ -215,7 +220,11 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
 
             if (!exist)
             {
-                Msg("! Can't find texture '%s'", fname);
+#if defined(XR_PLATFORM_ANDROID)
+                static thread_local MobileLogThrottle missing_texture_log;
+                if (missing_texture_log.allow("texture", fname, SDL_GetTicks()))
+#endif
+                    Msg("! Can't find texture '%s'", fname);
                 if (!FS.exist(fn, "$game_textures$", "ed\\ed_not_existing_texture", ".dds"))
                     return 0;
             }
@@ -250,6 +259,7 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
 
 #if defined(XR_PLATFORM_ANDROID) || defined(XRAY_USE_GLES)
     static bool s_has_s3tc = false;
+    static std::vector<GLint> s_native_compressed_formats;
     static bool s_s3tc_checked = false;
     if (!s_s3tc_checked)
     {
@@ -277,13 +287,29 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
                              (strstr(extensions, "GL_NV_texture_compression_s3tc") != nullptr);
             }
         }
-        Msg("* OpenGL: S3TC/DXT texture compression supported: %s", s_has_s3tc ? "yes" : "no");
+        GLint count = 0;
+        glGetIntegerv(GL_NUM_COMPRESSED_TEXTURE_FORMATS, &count);
+        if (count > 0 && count <= 4096)
+        {
+            s_native_compressed_formats.resize(static_cast<size_t>(count));
+            glGetIntegerv(GL_COMPRESSED_TEXTURE_FORMATS, s_native_compressed_formats.data());
+        }
+        Msg("* OpenGL: S3TC/DXT texture compression supported: %s; advertised compressed formats: %zu",
+            s_has_s3tc ? "yes" : "no", s_native_compressed_formats.size());
     }
 
     // TEMP DIAG: "-forcecpudxt" forces the software decode path to tell HW
     // upload issues apart from data issues (remove after diagnosis).
     static const bool s_force_cpu = (strstr(Core.Params, "-forcecpudxt") != nullptr);
-    if ((s_force_cpu || !s_has_s3tc) && gli::is_compressed(texture.format()) && gli::has_decoder(texture.format()))
+    // Do not decode native ETC2/EAC or supported individual DXT formats merely
+    // because the driver does not advertise the full S3TC extension.
+    const gli::gl capability_translator(gli::gl::PROFILE_ES30);
+    const auto internal_format = static_cast<GLint>(capability_translator.translate(texture.format(), texture.swizzles()).Internal);
+    const bool native_etc2 = internal_format >= 0x9270 && internal_format <= 0x9279; // GLES 3 core EAC/ETC2
+    const bool native_dxt = s_has_s3tc && internal_format >= 0x83F0 && internal_format <= 0x83F3;
+    const bool native_compressed = native_etc2 || native_dxt ||
+        std::find(s_native_compressed_formats.begin(), s_native_compressed_formats.end(), internal_format) != s_native_compressed_formats.end();
+    if ((s_force_cpu || !native_compressed) && gli::is_compressed(texture.format()) && gli::has_decoder(texture.format()))
     {
 #ifdef DEBUG
         #if defined(XR_PLATFORM_ANDROID)
