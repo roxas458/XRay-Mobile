@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC5.1 — Zone Launcher Redesign
+# XRay-Mobile 1.0.1 RC5.2 — Customizable Touch Controls
 
 Unofficial native Android development fork of Eternal-Entropia/openxray-android, based on OpenXRay; credit to the upstream developers. Not affiliated with GSC Game World.
 
@@ -7,3 +7,5 @@ RC2 device logs report duplicate MAIN_MNU during script-engine restart when star
 RC5 validates level stream and header, adds world-loading phase timings, avoids caching failed A-Life config reads, guards missing save writers and preserves last-save metadata on checked failures. Android prefetch reuses pooled geometry. Save recovery after interrupted writes is not implemented. No native build or physical-device validation has been performed for RC3–RC5.
 
 RC5.1 introduces the four-page Zone-style Android launcher with original vector artwork and retains the existing game data, launch, control, mod and diagnostics functions. No device visual test or build has been performed. The game menu handles saved-game selection.
+
+RC5.2: configurable per-game game/menu HUD, hidden-button recovery, balanced/full/left-handed presets, floating joystick, camera inversion and haptics. Existing engine action bindings remain unchanged. No device input test yet.
