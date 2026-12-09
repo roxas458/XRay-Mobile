@@ -1234,11 +1234,7 @@ public:
     virtual void GetStatus(TStatus& S)
     {
         S[0] = 0;
-        if (IsGameTypeSingle())
-            return;
-        if (!(&Level()))
-            return;
-        if (!(&Game()))
+        if (!g_pGameLevel || !Level().game || IsGameTypeSingle())
             return;
         game_PlayerState* tmp_player = Game().local_player;
         if (!tmp_player)
@@ -1249,11 +1245,7 @@ public:
     virtual void Save(IWriter* F) {}
     virtual void Execute(LPCSTR args)
     {
-        if (IsGameTypeSingle())
-            return;
-        if (!(&Level()))
-            return;
-        if (!(&Game()))
+        if (!g_pGameLevel || !Level().game || IsGameTypeSingle())
             return;
 
         game_PlayerState* tmp_player = Game().local_player;
