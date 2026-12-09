@@ -1,5 +1,12 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.5.4 — Engine Warning Cleanup & Runtime Stability
+
+- Address 17 targeted engine source files after reviewing the RC5.3 compiler diagnostics: graph value initialization, sound statistics, UI and console pointer guards, server sorting, empty network backend, render-target dimensions, model-bone and community sentinels, AI level sentinel, iteration and Lua stack diagnostics.
+- Clean up misleading indentation and align script token destructor declaration with definition. Preserve diagnostics rather than suppress warnings.
+- Add 17 targeted source regression tests to the manual workflow. Keep builds manual and publication disabled.
+- RC5.3 compiled successfully; RC5.4 has not yet been compiled or run on Android. External ODE diagnostics and other compiler warnings remain open.
+
 ## 1.0.1-rc.5.3 — Stability Audit
 
 - Reject truncated textures and unsupported upload targets; avoid returning GPU handles after failed uploads and account for uploaded mip-chain memory.
