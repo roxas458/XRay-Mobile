@@ -39,6 +39,10 @@ void CDetailPathManager::reinit()
     m_use_dest_orientation = false;
     m_state_patrol_path = false;
     m_time_path_built = 0;
+#if defined(XR_PLATFORM_ANDROID)
+    m_failure_logged = false;
+    m_last_failure_log = 0;
+#endif
     m_extrapolate_length = 8.f;
     m_distance_to_target = flt_max;
     m_distance_to_target_actual = false;
@@ -90,6 +94,23 @@ bool CDetailPathManager::try_get_direction(Fvector& direction) const
 
 void CDetailPathManager::build_path(const xr_vector<u32>& level_path, u32 intermediate_index)
 {
+    if (level_path.empty() || intermediate_index >= level_path.size() || !ai().get_level_graph())
+    {
+        m_failed = true;
+        m_actuality = false;
+        m_path.clear();
+        m_distance_to_target_actual = false;
+        return;
+    }
+    if (!ai().level_graph().valid_vertex_id(level_path.front()) ||
+        !ai().level_graph().valid_vertex_id(level_path.back()))
+    {
+        m_failed = true;
+        m_actuality = false;
+        m_path.clear();
+        m_distance_to_target_actual = false;
+        return;
+    }
     if (valid(m_start_position) && valid(m_dest_position))
     {
         switch (m_path_type)
@@ -113,6 +134,15 @@ void CDetailPathManager::build_path(const xr_vector<u32>& level_path, u32 interm
         }
         if (failed())
         {
+#if defined(XR_PLATFORM_ANDROID)
+            // Preserve failure/retry behavior; only throttle repeated diagnostics.
+            const u32 now = Device.dwTimeGlobal;
+            const bool log_failure = !m_failure_logged || now - m_last_failure_log >= 5000;
+            if (log_failure)
+            {
+                m_failure_logged = true;
+                m_last_failure_log = now;
+#endif
 #ifndef MASTER_GOLD
             Msg("! DetailPathManager has failed : from [%f,%f,%f] to [%f,%f,%f]",
                 VPUSH(ai().level_graph().vertex_position(level_path.front())),
@@ -131,6 +161,9 @@ void CDetailPathManager::build_path(const xr_vector<u32>& level_path, u32 interm
 
 //			for (;;)
 //				build_smooth_path(level_path,intermediate_index);
+#endif
+#if defined(XR_PLATFORM_ANDROID)
+            }
 #endif
         }
 
