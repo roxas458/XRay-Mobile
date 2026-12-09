@@ -7,6 +7,13 @@ add_compile_definitions(
 
 add_compile_options(${XRAY_ENABLE_WARNINGS})
 
+# Keep the diagnostic APK and DEBUG assertions, but optimize our engine
+# modules on Android. Do not change the flags of bundled third-party libraries.
+option(XRAY_ANDROID_OPTIMIZED_DEBUG "Optimize Android engine debug builds" ON)
+if (ANDROID AND XRAY_ANDROID_OPTIMIZED_DEBUG)
+    add_compile_options($<$<CONFIG:Debug>:-O2>)
+endif()
+
 add_subdirectory(utils)
 add_subdirectory(Layers)
 add_subdirectory(xr_3da)
