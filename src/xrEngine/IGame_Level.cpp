@@ -111,7 +111,10 @@ bool IGame_Level::Load(u32 dwNum)
     g_pGamePersistent->Level_Set(dwNum);
     string_path temp;
     if (!FS.exist(temp, "$level$", "level.ltx"))
-        xrDebug::Fatal(DEBUG_INFO, "Can't find level configuration file '%s'.", temp);
+    {
+        Msg("! World startup: missing level configuration [%s]", temp);
+        return false;
+    }
     pLevel = xr_new<CInifile>(temp);
 
     // Open
