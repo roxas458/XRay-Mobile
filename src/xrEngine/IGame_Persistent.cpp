@@ -559,7 +559,7 @@ void IGame_Persistent::LoadDraw() const
     //if (GEnv.isDedicatedServer)
     //    Console->OnRender();
     //else
-        load_draw_internal();
+    load_draw_internal();
 
     Device.RenderEnd();
 }
