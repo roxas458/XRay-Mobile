@@ -2,16 +2,6 @@ name: Android ARM64 APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - development/1.0.1-rc2-lua-registration
-    paths:
-      - '.github/workflows/android-foundation.yml'
-  push:
-    branches:
-      - development/1.0.1-rc2-lua-registration
-    paths:
-      - '.github/manual-build/rc5.3-request.txt'
 
 permissions:
   contents: read
