@@ -143,7 +143,10 @@ void CAI_Space::SetupScriptEngine()
 
     GEnv.ScriptEngine->init(xray::script_export::node::export_all, true);
     RegisterScriptClasses();
-    object_factory().register_script();
+    auto& factory = const_cast<CObjectFactory&>(object_factory());
+    // The SoC fallback must not preempt the configured Lua class registrator.
+    factory.ensure_soc_main_menu();
+    factory.register_script();
     LoadCommonScripts();
 
 #ifndef MASTER_GOLD
