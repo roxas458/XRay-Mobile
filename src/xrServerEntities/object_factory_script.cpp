@@ -58,12 +58,20 @@ void CObjectFactory::register_script_classes()
     if (!GEnv.isDedicatedServer)
         ai();
 
-    if (strstr(Core.Params, "-soc") || strstr(Core.Params, "-shoc"))
+}
+
+void CObjectFactory::ensure_soc_main_menu()
+{
+    if (!GEnv.isDedicatedServer && (strstr(Core.Params, "-soc") || strstr(Core.Params, "-shoc")))
     {
         if (!item(TEXT2CLSID("MAIN_MNU"), true))
         {
-            Msg("* CObjectFactory: auto-registering SoC MAIN_MNU...");
+            Msg("* CObjectFactory: registering missing SoC MAIN_MNU after configured registrators...");
             register_script_class("ui_main_menu.main_menu", "MAIN_MNU", "main_menu");
+        }
+        else
+        {
+            Msg("* CObjectFactory: SoC MAIN_MNU already registered by configured scripts");
         }
     }
 }
