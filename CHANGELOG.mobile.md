@@ -1,5 +1,13 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.5 — Gameplay Startup & World Loading Stability
+
+- Validate level stream and header before loading collision and render geometry; log phase timings and object readiness.
+- Guard missing A-Life command line, level and config readers; delay last-save bookkeeping until successful loading or new-game creation.
+- Guard save compression and writer failures, preserve previous save name on those errors. No save-format change or transactional save recovery.
+- Android model prefetch skips already pooled visuals and logs aggregate timings; optional missing prefetch configuration is handled.
+- Retain RC3/RC4 and manual-only Android build. Native compilation and on-device verification pending.
+
 ## 1.0.1-rc.4 — Rendering & Resource Loading Optimization
 
 - Avoid redundant DDS lookup for non-bump textures; retain KTX/DDS lookup priority and bump fallback.
