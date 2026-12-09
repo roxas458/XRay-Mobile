@@ -83,7 +83,12 @@ CScriptThread::CScriptThread(CScriptEngine* scriptEngine, LPCSTR caNamespaceName
             lua_sethook(lua(), CDbgLuaHelper::hookLua, LUA_MASKLINE | LUA_MASKCALL | LUA_MASKRET, 0);
         else
 #endif
-            lua_sethook(lua(), CScriptEngine::lua_hook_call, LUA_MASKLINE | LUA_MASKCALL | LUA_MASKRET, 0);
+        {
+#if defined(XR_PLATFORM_ANDROID)
+            if (lua_gethook(engineLua) == CScriptEngine::lua_hook_call)
+#endif
+                lua_sethook(lua(), CScriptEngine::lua_hook_call, LUA_MASKLINE | LUA_MASKCALL | LUA_MASKRET, 0);
+        }
 #endif
         source = !do_string ? std::string(caNamespaceName) + ".main()" : std::string(main_function) + "()";
         if (!scriptEngine->load_buffer(lua(), source.data(), source.size(), "@_thread_main"))
