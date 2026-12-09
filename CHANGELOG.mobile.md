@@ -1,5 +1,17 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.5.5 — Frame Pacing & Runtime Compatibility
+
+- RC5.3 tester logs on Moto G200 5G confirm SoC reaches gameplay, creates a save and loads the first level; startup model/texture prefetch was about 50 seconds. Real frame work varied substantially.
+- Optimize Android engine modules at -O2 in diagnostic builds while retaining DEBUG checks; third-party targets keep existing flags.
+- Use high-resolution fractional frame periods and five-second aggregate timing for game update, render and worker wait. Detailed phase logging is opt-in via -frametrace; keep the stall watchdog.
+- Limit repeated missing HUD animation and missing texture diagnostics without changing asset lookups; throttle path failures, validate path endpoints and guard invalid patrol indices.
+- Respect individual driver-reported compressed formats and core GLES ETC2/EAC instead of software-decoding supported formats based solely on full S3TC support.
+- Fix invalid Lua diagnostic expressions and make continuous debug hooks opt-in (-luatrace) or enabled for an active hook profiler. Real Lua errors remain reported.
+- Coalesce touch HUD redraws on display frames and avoid HUD redraw during camera-only gestures. Default new performance preferences to Smooth 60 FPS; preserve saved choices.
+- Known remaining asset issues: missing legacy animations, sounds, UI textures and overlapping map rectangles. No replacement asset mappings are guessed. No claim that all FPS drops or pathfinding failures are resolved.
+- Native build and real Android retest pending. Manual APK build and publication policy unchanged.
+
 ## 1.0.1-rc.5.4 — Engine Warning Cleanup & Runtime Stability
 
 - Address 17 targeted engine source files after reviewing the RC5.3 compiler diagnostics: graph value initialization, sound statistics, UI and console pointer guards, server sorting, empty network backend, render-target dimensions, model-bone and community sentinels, AI level sentinel, iteration and Lua stack diagnostics.
