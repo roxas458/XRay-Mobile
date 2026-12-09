@@ -1,173 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/bg_dark"
-    android:fillViewport="true"
-    android:focusable="true"
-    android:focusableInTouchMode="true">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
-
-        <!-- Header -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:paddingBottom="12dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/app_name"
-                android:textColor="@color/amber_primary"
-                android:textSize="22sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.1" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:text="@string/mobile_version"
-                android:textColor="@color/text_muted"
-                android:textSize="14sp" />
-        </LinearLayout>
-
-        <!-- Two Columns Container -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:orientation="horizontal">
-
-            <!-- Left Column -->
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginEnd="8dp"
-                android:orientation="vertical">
-
-                <!-- Card 1: Game Directory -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/card_bg"
-                    android:orientation="vertical"
-                    android:padding="14dp"
-                    android:layout_marginBottom="12dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="GAME ASSETS PATH"
-                        android:textColor="@color/amber_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        android:layout_marginBottom="8dp" />
-
-                    <EditText
-                        android:id="@+id/edit_game_path"
-                        android:layout_width="match_parent"
-                        android:layout_height="40dp"
-                        android:background="@drawable/edittext_bg"
-                        android:hint="/sdcard/OpenXRay"
-                        android:textColor="@color/text_main"
-                        android:textColorHint="@color/text_muted"
-                        android:textSize="13sp"
-                        android:paddingHorizontal="10dp"
-                        android:singleLine="true"
-                        android:layout_marginBottom="8dp" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-
-                        <Button
-                            android:id="@+id/btn_browse_path"
-                            android:layout_width="0dp"
-                            android:layout_height="38dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/btn_secondary"
-                            android:text="BROWSE"
-                            android:textColor="@color/text_main"
-                            android:textSize="11sp"
-                            android:paddingHorizontal="8dp" />
-
-                        <Button
-                            android:id="@+id/btn_check_path"
-                            android:layout_width="0dp"
-                            android:layout_height="38dp"
-                            android:layout_weight="1"
-                            android:layout_marginStart="8dp"
-                            android:background="@drawable/btn_secondary"
-                            android:text="CHECK"
-                            android:textColor="@color/text_main"
-                            android:textSize="11sp"
-                            android:paddingHorizontal="8dp" />
-
-                        <Button
-                            android:id="@+id/btn_view_logs"
-                            android:layout_width="0dp"
-                            android:layout_height="38dp"
-                            android:layout_weight="1"
-                            android:layout_marginStart="8dp"
-                            android:background="@drawable/btn_secondary"
-                            android:text="LOGS"
-                            android:textColor="@color/amber_primary"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            android:paddingHorizontal="8dp" />
-
-                        <Button
-                            android:id="@+id/btn_report_bug"
-                            android:layout_width="0dp"
-                            android:layout_height="38dp"
-                            android:layout_weight="1"
-                            android:layout_marginStart="8dp"
-                            android:background="@drawable/btn_secondary"
-                            android:text="REPORT"
-                            android:textColor="@color/text_main"
-                            android:textSize="11sp"
-                            android:paddingHorizontal="8dp" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/text_path_status"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Checking for fsgame.ltx..."
-                        android:textColor="@color/text_muted"
-                        android:textSize="12sp" />
-                </LinearLayout>
-
-                <!-- Card 2: Game Options & Arguments -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/card_bg"
-                    android:orientation="vertical"
-                    android:padding="14dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="GAME MODE &amp; OPTIONS"
-                        android:textColor="@color/amber_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        android:layout_marginBottom="8dp" />
-
-                    <RadioGroup
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="#101612" android:focusable="true" android:focusableInTouchMode="true">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="14dp" android:paddingTop="8dp" android:paddingBottom="6dp">
+<LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="XRAY // MOBILE" android:textSize="23sp" android:textColor="#E5D9A6" android:fontFamily="sans-serif-condensed" android:textStyle="bold" android:letterSpacing="0.12"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="TRILOGY ACCESS TERMINAL" android:textSize="10sp" android:textColor="#A7AE9B" android:fontFamily="monospace" android:letterSpacing="0.08"/>
+</LinearLayout><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/mobile_version" android:textColor="#C5C9AE" android:textSize="12sp" android:fontFamily="monospace"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingHorizontal="12dp">
+<Button android:id="@+id/tab_game" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:background="@drawable/zone_button" android:backgroundTint="@null" android:textColor="@color/zone_text_button" android:text="CAMPAIGN" android:textSize="12sp" android:fontFamily="sans-serif-condensed" android:letterSpacing="0.07" android:padding="3dp" android:minWidth="0dp"/><Button android:id="@+id/tab_settings" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:background="@drawable/zone_button" android:backgroundTint="@null" android:textColor="@color/zone_text_button" android:text="ENGINE" android:textSize="12sp" android:fontFamily="sans-serif-condensed" android:letterSpacing="0.07" android:padding="3dp" android:minWidth="0dp"/><Button android:id="@+id/tab_controls" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:background="@drawable/zone_button" android:backgroundTint="@null" android:textColor="@color/zone_text_button" android:text="CONTROLS" android:textSize="12sp" android:fontFamily="sans-serif-condensed" android:letterSpacing="0.07" android:padding="3dp" android:minWidth="0dp"/><Button android:id="@+id/tab_data" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:background="@drawable/zone_button" android:backgroundTint="@null" android:textColor="@color/zone_text_button" android:text="DATA / MODS" android:textSize="12sp" android:fontFamily="sans-serif-condensed" android:letterSpacing="0.07" android:padding="3dp" android:minWidth="0dp"/>
+</LinearLayout>
+<FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+<ScrollView android:id="@+id/page_game" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:visibility="visible" android:clipToPadding="false" android:padding="12dp"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="124dp" android:layout_marginBottom="10dp" android:orientation="vertical" android:gravity="center_vertical" android:padding="16dp" android:background="@drawable/zone_hero">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ZONE / FIELD TERMINAL" android:textSize="11sp" android:textColor="#D8C88C" android:fontFamily="monospace" android:letterSpacing="0.15"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ENTER THE ZONE" android:textSize="30sp" android:textColor="#F0EAD3" android:fontFamily="sans-serif-condensed" android:textStyle="bold" android:letterSpacing="0.06"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Select your expedition. Prepare your equipment." android:textSize="13sp" android:textColor="#C5CCB8" />
+</LinearLayout><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false"><LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp" android:layout_marginEnd="8dp" android:background="@drawable/zone_panel"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="CAMPAIGN / SELECT GAME" android:textSize="13sp" android:textColor="#D8C88C" android:textStyle="bold" android:layout_marginBottom="8dp"/><RadioGroup
                         android:id="@+id/radiogroup_gamemode"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -176,36 +23,156 @@
 
                         <RadioButton
                             android:id="@+id/radio_soc"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Shadow of Chernobyl (-soc)"
-                            android:textColor="@color/text_main"
-                            android:textSize="12sp"
+                            android:minHeight="54dp"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp"
+                            android:background="@drawable/zone_radio"
+                            android:buttonTint="#D8C88C"
+                            android:text="01  /  SHADOW OF CHERNOBYL"
+                            android:textColor="#E0E2D6"
+                            android:textSize="13sp"
                             android:checked="true"
-                            android:layout_marginBottom="2dp" />
+                            android:layout_marginBottom="6dp" />
 
                         <RadioButton
                             android:id="@+id/radio_cs"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Clear Sky (-cs)"
-                            android:textColor="@color/text_main"
-                            android:textSize="12sp"
-                            android:layout_marginBottom="2dp" />
+                            android:minHeight="54dp"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp"
+                            android:background="@drawable/zone_radio"
+                            android:buttonTint="#D8C88C"
+                            android:text="02  /  CLEAR SKY"
+                            android:textColor="#E0E2D6"
+                            android:textSize="13sp"
+                            android:layout_marginBottom="6dp" />
 
                         <RadioButton
                             android:id="@+id/radio_cop"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Call of Pripyat (-cop)"
-                            android:textColor="@color/text_main"
-                            android:textSize="12sp" />
+                            android:minHeight="54dp"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp"
+                            android:background="@drawable/zone_radio"
+                            android:buttonTint="#D8C88C"
+                            android:text="03  /  CALL OF PRIPYAT"
+                            android:textColor="#E0E2D6"
+                            android:textSize="13sp" />
+                    </RadioGroup><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Original game files required." android:textSize="12sp" android:textColor="#A7AE9B" /></LinearLayout><LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical"><LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/zone_panel"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="DIFFICULTY / ENTRY PROTOCOL"
+                        android:textColor="#D8C88C"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:layout_marginBottom="6dp" />
+
+                    <RadioGroup
+                        android:id="@+id/radiogroup_difficulty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_marginBottom="12dp">
+
+                        <RadioButton
+                            android:id="@+id/radio_diff_novice"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Novice"
+                            android:textColor="#E0E2D6"
+                            android:textSize="13sp"
+                            android:checked="true" />
+
+                        <RadioButton
+                            android:id="@+id/radio_diff_stalker"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Stalker"
+                            android:textColor="#E0E2D6"
+                            android:textSize="13sp" />
+
+                        <RadioButton
+                            android:id="@+id/radio_diff_veteran"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Veteran"
+                            android:textColor="#E0E2D6"
+                            android:textSize="13sp" />
+
+                        <RadioButton
+                            android:id="@+id/radio_diff_master"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Master"
+                            android:textColor="#E0E2D6"
+                            android:textSize="13sp" />
                     </RadioGroup>
+
+                    <Button
+                        android:id="@+id/btn_start_new_game"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:background="@drawable/zone_primary"
+                        android:text="START NEW GAME"
+                        android:textColor="#182016"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:letterSpacing="0.05"
+                        android:layout_marginBottom="8dp" />
+
+                    <Button
+                        android:id="@+id/btn_start_game"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:background="@drawable/zone_button"
+                        android:text="OPEN GAME MENU"
+                        android:textColor="@color/zone_text_button"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:letterSpacing="0.05" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="8dp"
+                        android:text="New game enters gameplay directly. The game menu handles existing saves."
+                        android:textColor="#A7AE9B"
+                        android:textSize="13sp" />
+                </LinearLayout></LinearLayout></LinearLayout></LinearLayout></ScrollView>
+<ScrollView android:id="@+id/page_settings" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:visibility="gone" android:clipToPadding="false" android:padding="12dp"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"><LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/zone_panel"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="02 / ENGINE CONFIGURATION"
+                        android:textColor="#D8C88C"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:layout_marginBottom="8dp" />
+
+                    
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
+                        android:orientation="vertical"
                         android:layout_marginBottom="4dp">
 
                         <CheckBox
@@ -213,8 +180,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Skip intro (-nointro)"
-                            android:textColor="@color/text_main"
-                            android:textSize="12sp"
+                            android:textColor="#E0E2D6"
+                            android:textSize="13sp"
                             android:checked="false"
                             android:layout_marginEnd="16dp" />
 
@@ -223,14 +190,14 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="No sound (-nosound)"
-                            android:textColor="@color/text_main"
-                            android:textSize="12sp" />
+                            android:textColor="#E0E2D6"
+                            android:textSize="13sp" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
+                        android:orientation="vertical"
                         android:layout_marginBottom="8dp">
 
                         <CheckBox
@@ -238,8 +205,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="No shadows (-nodlights)"
-                            android:textColor="@color/text_main"
-                            android:textSize="12sp"
+                            android:textColor="#E0E2D6"
+                            android:textSize="13sp"
                             android:checked="false"
                             android:layout_marginEnd="12dp" />
 
@@ -248,15 +215,15 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Global lighting (off = static)"
-                            android:textColor="@color/text_main"
-                            android:textSize="12sp"
+                            android:textColor="#E0E2D6"
+                            android:textSize="13sp"
                             android:checked="true" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
+                        android:orientation="vertical"
                         android:layout_marginBottom="8dp">
 
                         <CheckBox
@@ -264,8 +231,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="No sun (r2_sun off)"
-                            android:textColor="@color/text_main"
-                            android:textSize="12sp"
+                            android:textColor="#E0E2D6"
+                            android:textSize="13sp"
                             android:checked="false"
                             android:layout_marginEnd="12dp" />
 
@@ -274,8 +241,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Fast DXT decode (bcdec)"
-                            android:textColor="@color/text_main"
-                            android:textSize="12sp"
+                            android:textColor="#E0E2D6"
+                            android:textSize="13sp"
                             android:checked="true" />
                     </LinearLayout>
 
@@ -283,15 +250,15 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Screen resolution:"
-                        android:textColor="@color/text_muted"
-                        android:textSize="11sp"
+                        android:textColor="#A7AE9B"
+                        android:textSize="13sp"
                         android:layout_marginBottom="4dp" />
 
                     <Spinner
                         android:id="@+id/spinner_resolution"
                         android:layout_width="match_parent"
-                        android:layout_height="38dp"
-                        android:background="@drawable/edittext_bg"
+                        android:layout_height="48dp"
+                        android:background="@drawable/zone_input"
                         android:paddingHorizontal="8dp"
                         android:layout_marginBottom="10dp" />
 
@@ -299,15 +266,15 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Render backend:"
-                        android:textColor="@color/text_muted"
-                        android:textSize="11sp"
+                        android:textColor="#A7AE9B"
+                        android:textSize="13sp"
                         android:layout_marginBottom="4dp" />
 
                     <Spinner
                         android:id="@+id/spinner_render_backend"
                         android:layout_width="match_parent"
-                        android:layout_height="38dp"
-                        android:background="@drawable/edittext_bg"
+                        android:layout_height="48dp"
+                        android:background="@drawable/zone_input"
                         android:paddingHorizontal="8dp"
                         android:layout_marginBottom="6dp" />
 
@@ -315,8 +282,8 @@
                         android:id="@+id/text_render_backend_status"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/amber_primary"
-                        android:textSize="11sp"
+                        android:textColor="#D8C88C"
+                        android:textSize="13sp"
                         android:visibility="gone"
                         android:layout_marginBottom="8dp" />
 
@@ -324,15 +291,15 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Graphics preset:"
-                        android:textColor="@color/text_muted"
-                        android:textSize="11sp"
+                        android:textColor="#A7AE9B"
+                        android:textSize="13sp"
                         android:layout_marginBottom="4dp" />
 
                     <Spinner
                         android:id="@+id/spinner_graphics_preset"
                         android:layout_width="match_parent"
-                        android:layout_height="38dp"
-                        android:background="@drawable/edittext_bg"
+                        android:layout_height="48dp"
+                        android:background="@drawable/zone_input"
                         android:paddingHorizontal="8dp"
                         android:layout_marginBottom="10dp" />
 
@@ -340,93 +307,54 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Frame rate profile:"
-                        android:textColor="@color/text_muted"
-                        android:textSize="11sp"
+                        android:textColor="#A7AE9B"
+                        android:textSize="13sp"
                         android:layout_marginBottom="4dp" />
                     <Spinner
                         android:id="@+id/spinner_performance"
                         android:layout_width="match_parent"
-                        android:layout_height="42dp"
-                        android:background="@drawable/edittext_bg"
+                        android:layout_height="48dp"
+                        android:background="@drawable/zone_input"
                         android:paddingHorizontal="8dp" />
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Game / menu FPS limits. Keep current leaves saved limits unchanged."
-                        android:textColor="@color/text_muted"
-                        android:textSize="11sp" />
+                        android:textColor="#A7AE9B"
+                        android:textSize="13sp" />
                     <CheckBox
                         android:id="@+id/check_performance_log"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Log memory and thermal status (every 30 seconds)"
-                        android:textColor="@color/text_main"
-                        android:textSize="12sp"
-                        android:layout_marginBottom="10dp" />
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Optional mod folder (blank = off)"
-                        android:textColor="@color/text_muted"
-                        android:textSize="11sp"
-                        android:layout_marginBottom="4dp" />
-                    <EditText
-                        android:id="@+id/edit_mod_name"
-                        android:layout_width="match_parent"
-                        android:layout_height="42dp"
-                        android:background="@drawable/edittext_bg"
-                        android:inputType="textNoSuggestions"
-                        android:singleLine="true"
-                        android:maxLength="48"
-                        android:hint="example_mod"
-                        android:textColor="@color/text_main"
-                        android:textColorHint="@color/text_muted"
-                        android:textSize="12sp"
-                        android:paddingHorizontal="8dp" />
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Place one mod in the selected game's mods/name/gamedata folder. Restart to change mods."
-                        android:textColor="@color/text_muted"
-                        android:textSize="11sp"
+                        android:textColor="#E0E2D6"
+                        android:textSize="13sp"
                         android:layout_marginBottom="10dp" />
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Additional arguments:"
-                        android:textColor="@color/text_muted"
-                        android:textSize="11sp"
+                        android:textColor="#A7AE9B"
+                        android:textSize="13sp"
                         android:layout_marginBottom="4dp" />
 
                     <EditText
                         android:id="@+id/edit_custom_args"
                         android:layout_width="match_parent"
-                        android:layout_height="38dp"
-                        android:background="@drawable/edittext_bg"
+                        android:layout_height="48dp"
+                        android:background="@drawable/zone_input"
                         android:hint="e.g. -noprefetch -dbg"
                         android:text="-xclsx"
-                        android:textColor="@color/text_main"
-                        android:textColorHint="@color/text_muted"
-                        android:textSize="12sp"
+                        android:textColor="#E0E2D6"
+                        android:textColorHint="#A7AE9B"
+                        android:textSize="13sp"
                         android:paddingHorizontal="10dp"
                         android:singleLine="true" />
-                </LinearLayout>
-
-            </LinearLayout>
-
-            <!-- Right Column -->
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginStart="8dp"
-                android:orientation="vertical">
-
-                <!-- Card 3: Touch Controls Settings -->
-                <LinearLayout
+                </LinearLayout></LinearLayout></ScrollView>
+<ScrollView android:id="@+id/page_controls" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:visibility="gone" android:clipToPadding="false" android:padding="12dp"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"><LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/card_bg"
+                    android:background="@drawable/zone_panel"
                     android:orientation="vertical"
                     android:padding="14dp"
                     android:layout_marginBottom="12dp">
@@ -434,8 +362,8 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="TOUCH CONTROLS"
-                        android:textColor="@color/amber_primary"
+                        android:text="03 / FIELD CONTROLS"
+                        android:textColor="#D8C88C"
                         android:textSize="13sp"
                         android:textStyle="bold"
                         android:layout_marginBottom="10dp" />
@@ -446,8 +374,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Camera sensitivity: 1.0x"
-                        android:textColor="@color/text_main"
-                        android:textSize="12sp" />
+                        android:textColor="#E0E2D6"
+                        android:textSize="13sp" />
 
                     <SeekBar
                         android:id="@+id/seek_look_sens"
@@ -463,8 +391,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Button opacity: 60%"
-                        android:textColor="@color/text_main"
-                        android:textSize="12sp" />
+                        android:textColor="#E0E2D6"
+                        android:textSize="13sp" />
 
                     <SeekBar
                         android:id="@+id/seek_touch_opacity"
@@ -480,8 +408,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Button size: 100%"
-                        android:textColor="@color/text_main"
-                        android:textSize="12sp" />
+                        android:textColor="#E0E2D6"
+                        android:textSize="13sp" />
 
                     <SeekBar
                         android:id="@+id/seek_touch_scale"
@@ -495,125 +423,135 @@
                     <Button
                         android:id="@+id/btn_edit_touch_layout"
                         android:layout_width="match_parent"
-                        android:layout_height="40dp"
-                        android:background="@drawable/btn_secondary"
-                        android:text="✏ EDIT CONTROLS LAYOUT"
-                        android:textColor="@color/amber_primary"
-                        android:textSize="12sp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/zone_button"
+                        android:text="EDIT CONTROLS LAYOUT"
+                        android:textColor="#D8C88C"
+                        android:textSize="13sp"
                         android:textStyle="bold"
                         android:letterSpacing="0.05" />
-                </LinearLayout>
-
-                <!-- Card 4: Launch Action -->
-                <LinearLayout
+                </LinearLayout></LinearLayout></ScrollView>
+<ScrollView android:id="@+id/page_data" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:visibility="gone" android:clipToPadding="false" android:padding="12dp"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"><LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/card_bg"
+                    android:background="@drawable/zone_panel"
                     android:orientation="vertical"
-                    android:padding="14dp">
+                    android:padding="14dp"
+                    android:layout_marginBottom="12dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="NEW GAME DIFFICULTY"
-                        android:textColor="@color/amber_primary"
-                        android:textSize="12sp"
+                        android:text="01 / GAME DATA DIRECTORY"
+                        android:textColor="#D8C88C"
+                        android:textSize="13sp"
                         android:textStyle="bold"
-                        android:layout_marginBottom="6dp" />
+                        android:layout_marginBottom="8dp" />
 
-                    <RadioGroup
-                        android:id="@+id/radiogroup_difficulty"
+                    <EditText
+                        android:id="@+id/edit_game_path"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:background="@drawable/zone_input"
+                        android:hint="/sdcard/OpenXRay"
+                        android:textColor="#E0E2D6"
+                        android:textColorHint="#A7AE9B"
+                        android:textSize="13sp"
+                        android:paddingHorizontal="10dp"
+                        android:singleLine="true"
+                        android:layout_marginBottom="8dp" />
+
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
-                        android:layout_marginBottom="12dp">
+                        android:gravity="center_vertical">
 
-                        <RadioButton
-                            android:id="@+id/radio_diff_novice"
+                        <Button
+                            android:id="@+id/btn_browse_path"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="48dp"
                             android:layout_weight="1"
-                            android:text="Novice"
-                            android:textColor="@color/text_main"
-                            android:textSize="11sp"
-                            android:checked="true" />
+                            android:background="@drawable/zone_button"
+                            android:text="BROWSE"
+                            android:textColor="#E0E2D6"
+                            android:textSize="13sp"
+                            android:paddingHorizontal="8dp" />
 
-                        <RadioButton
-                            android:id="@+id/radio_diff_stalker"
+                        <Button
+                            android:id="@+id/btn_check_path"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="48dp"
                             android:layout_weight="1"
-                            android:text="Stalker"
-                            android:textColor="@color/text_main"
-                            android:textSize="11sp" />
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/zone_button"
+                            android:text="CHECK"
+                            android:textColor="#E0E2D6"
+                            android:textSize="13sp"
+                            android:paddingHorizontal="8dp" />
 
-                        <RadioButton
-                            android:id="@+id/radio_diff_veteran"
+                        <Button
+                            android:id="@+id/btn_view_logs"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="48dp"
                             android:layout_weight="1"
-                            android:text="Veteran"
-                            android:textColor="@color/text_main"
-                            android:textSize="11sp" />
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/zone_button"
+                            android:text="LOGS"
+                            android:textColor="#D8C88C"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:paddingHorizontal="8dp" />
 
-                        <RadioButton
-                            android:id="@+id/radio_diff_master"
+                        <Button
+                            android:id="@+id/btn_report_bug"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="48dp"
                             android:layout_weight="1"
-                            android:text="Master"
-                            android:textColor="@color/text_main"
-                            android:textSize="11sp" />
-                    </RadioGroup>
-
-                    <Button
-                        android:id="@+id/btn_start_new_game"
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:background="@drawable/btn_launch_new"
-                        android:text="★ START NEW GAME"
-                        android:textColor="#FFFFFF"
-                        android:textSize="15sp"
-                        android:textStyle="bold"
-                        android:letterSpacing="0.05"
-                        android:layout_marginBottom="8dp" />
-
-                    <Button
-                        android:id="@+id/btn_start_game"
-                        android:layout_width="match_parent"
-                        android:layout_height="44dp"
-                        android:background="@drawable/btn_launch"
-                        android:text="▶ MAIN MENU"
-                        android:textColor="#000000"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        android:letterSpacing="0.05" />
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/zone_button"
+                            android:text="REPORT"
+                            android:textColor="#E0E2D6"
+                            android:textSize="13sp"
+                            android:paddingHorizontal="8dp" />
+                    </LinearLayout>
 
                     <TextView
+                        android:id="@+id/text_path_status"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center_horizontal"
-                        android:layout_marginTop="8dp"
-                        android:text="«Start New Game» launches directly into gameplay without main menu"
-                        android:textColor="@color/text_muted"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-            </LinearLayout>
-
-        </LinearLayout>
-
-        <!-- Disclaimer Footer -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:layout_marginBottom="6dp"
-            android:gravity="center"
-            android:text="The author is not affiliated with GSC Game World in any way.&#10;Distributed under the MIT License."
-            android:textColor="@color/text_muted"
-            android:textSize="11sp" />
-
-    </LinearLayout>
-
-</ScrollView>
+                        android:layout_marginTop="6dp"
+                        android:text="Checking for fsgame.ltx..."
+                        android:textColor="#A7AE9B"
+                        android:textSize="13sp" />
+                </LinearLayout><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/zone_panel" android:orientation="vertical" android:padding="14dp"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="04 / MODIFICATION MODULE" android:textSize="13sp" android:textColor="#D8C88C" android:textStyle="bold" android:layout_marginBottom="8dp"/><TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Optional mod folder (blank = off)"
+                        android:textColor="#A7AE9B"
+                        android:textSize="13sp"
+                        android:layout_marginBottom="4dp" />
+                    <EditText
+                        android:id="@+id/edit_mod_name"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:background="@drawable/zone_input"
+                        android:inputType="textNoSuggestions"
+                        android:singleLine="true"
+                        android:maxLength="48"
+                        android:hint="example_mod"
+                        android:textColor="#E0E2D6"
+                        android:textColorHint="#A7AE9B"
+                        android:textSize="13sp"
+                        android:paddingHorizontal="8dp" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Place one mod in the selected game's mods/name/gamedata folder. Restart to change mods."
+                        android:textColor="#A7AE9B"
+                        android:textSize="13sp"
+                        android:layout_marginBottom="10dp" />
+                    </LinearLayout></LinearLayout></ScrollView>
+</FrameLayout>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:padding="5dp" android:text="UNOFFICIAL OPENXRAY FORK  •  NOT AFFILIATED WITH GSC GAME WORLD" android:textColor="#A7AE9B" android:textSize="10sp" android:fontFamily="monospace"/>
+</LinearLayout>
