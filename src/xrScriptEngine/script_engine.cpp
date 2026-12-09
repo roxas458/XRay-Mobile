@@ -962,7 +962,7 @@ void CScriptEngine::init(export_func exporter, bool loadGlobalNamespace)
         // CResourceManager::LS_Load() during CRenderDevice::Create(), before
         // Core.Params is populated, and dereferencing it segfaults inside
         // vsnprintf's strlen.
-        Msg("[globals] ---- lua global reachability ----");
+        Msg("[globals] ---- lua global reachability (before game scripts) ----");
         for (const char* name : globals)
         {
             lua_getglobal(lua(), name);
@@ -986,7 +986,9 @@ void CScriptEngine::init(export_func exporter, bool loadGlobalNamespace)
         };
         for (const char* expr : probes)
         {
-            if (luaL_loadstring(lua(), expr) != 0)
+            string256 probe_chunk;
+            xr_sprintf(probe_chunk, "return %s", expr);
+            if (luaL_loadstring(lua(), probe_chunk) != 0)
             {
                 Msg("[globals]   %-26s SYNTAX ERROR", expr);
                 lua_pop(lua(), 1);
