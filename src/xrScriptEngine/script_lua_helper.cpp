@@ -238,12 +238,13 @@ void CDbgLuaHelper::DrawStackTrace()
                 xr_strcat(szDesc, ar.name);
                 xr_strcat(szDesc, " ");
             }
-            char szTmp[6];
+            char szTmp[32];
             xr_strcat(szDesc, xr_itoa(ar.currentline, szTmp, 10));
             xr_strcat(szDesc, " ");
-            if (ar.short_src)
+            if (ar.short_src[0])
                 xr_strcat(szDesc, ar.short_src);
-            debugger()->AddStackTrace(szDesc, ar.source + 1, ar.currentline);
+            const char* source = ar.source ? ar.source : "";
+            debugger()->AddStackTrace(szDesc, source[0] == '@' ? source + 1 : source, ar.currentline);
         }
         nLevel++;
     }
