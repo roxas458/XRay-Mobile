@@ -36,6 +36,8 @@ public class ControlLayoutEditorActivity extends AppCompatActivity {
         mEditorView = findViewById(R.id.editor_canvas);
         mEditorView.setGameMode(mGameMode);
         findViewById(R.id.btn_editor_joystick).setOnClickListener(v -> showJoystickSettings());
+        findViewById(R.id.btn_editor_buttons).setOnClickListener(v -> showButtonSettings());
+        findViewById(R.id.btn_editor_presets).setOnClickListener(v -> showPresets());
         mBtnReset = findViewById(R.id.btn_editor_reset);
         mBtnCancel = findViewById(R.id.btn_editor_cancel);
         mBtnSave = findViewById(R.id.btn_editor_save);
@@ -61,28 +63,115 @@ public class ControlLayoutEditorActivity extends AppCompatActivity {
         });
     }
 
-    private void showJoystickSettings() {
-        TouchLayoutConfig.LayoutData current = mEditorView.getLayoutData();
+    private void showPresets() {
+        String[] labels = {"Balanced / two thumbs", "Full HUD / all buttons", "Left-handed / mirrored"};
+        String[] ids = {"balanced", "full", "left"};
+        new AlertDialog.Builder(this).setTitle("Replace current draft with preset")
+                .setItems(labels, (dialog, index) -> mEditorView.setLayoutData(TouchLayoutConfig.preset(ids[index])))
+                .setNegativeButton("Cancel", null).show();
+    }
+
+    private android.widget.LinearLayout settingsPanel() {
         android.widget.LinearLayout panel = new android.widget.LinearLayout(this);
         panel.setOrientation(android.widget.LinearLayout.VERTICAL);
         int pad = (int)(16 * getResources().getDisplayMetrics().density);
         panel.setPadding(pad, pad, pad, pad);
-        android.widget.TextView sizeLabel = new android.widget.TextView(this);
-        sizeLabel.setText("Joystick size");
-        android.widget.SeekBar size = new android.widget.SeekBar(this);
-        size.setMax(16);
-        size.setProgress(Math.round(current.joyRelRadius * 100) - 8);
-        android.widget.TextView deadLabel = new android.widget.TextView(this);
-        deadLabel.setText("Dead zone (10–40%)");
-        android.widget.SeekBar dead = new android.widget.SeekBar(this);
-        dead.setMax(30);
-        dead.setProgress(Math.round(current.joyDeadzone * 100) - 10);
-        panel.addView(sizeLabel); panel.addView(size); panel.addView(deadLabel); panel.addView(dead);
-        new AlertDialog.Builder(this).setTitle("Joystick — " + mGameMode.toUpperCase(java.util.Locale.US))
-                .setView(panel).setNegativeButton("Cancel", null)
+        return panel;
+    }
+
+    private android.widget.ScrollView scrollPanel(android.widget.LinearLayout panel) {
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(panel);
+        return scroll;
+    }
+
+    private android.widget.SeekBar slider(android.widget.LinearLayout panel, String label, int min, int max, int value) {
+        android.widget.TextView text = new android.widget.TextView(this);
+        android.widget.SeekBar bar = new android.widget.SeekBar(this);
+        bar.setMax(max - min);
+        bar.setProgress(Math.max(0, Math.min(max - min, value - min)));
+        text.setText(label + ": " + (bar.getProgress() + min) + "%");
+        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar b, int p, boolean user) { text.setText(label + ": " + (p + min) + "%"); }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar b) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar b) {}
+        });
+        panel.addView(text); panel.addView(bar);
+        return bar;
+    }
+
+    private android.widget.CheckBox toggle(android.widget.LinearLayout panel, String text, boolean checked) {
+        android.widget.CheckBox box = new android.widget.CheckBox(this);
+        box.setText(text); box.setChecked(checked); panel.addView(box); return box;
+    }
+
+    private void showButtonSettings() {
+        String selected = mEditorView.selectedId();
+        if (selected != null) {
+            editButton(selected);
+            return;
+        }
+        chooseButton();
+    }
+
+    private void chooseButton() {
+        java.util.ArrayList<String> ids = new java.util.ArrayList<>();
+        java.util.ArrayList<String> labels = new java.util.ArrayList<>();
+        for (TouchLayoutConfig.ButtonPos button : mEditorView.getLayoutData().buttons.values()) {
+            if ("soc".equals(mGameMode) && "detector".equals(button.id)) continue;
+            ids.add(button.id);
+            labels.add(mEditorView.labelFor(button.id) + (button.enabled ? "" : "  (hidden)"));
+        }
+        new AlertDialog.Builder(this).setTitle("Select HUD button")
+                .setItems(labels.toArray(new String[0]), (dialog, which) -> editButton(ids.get(which)))
+                .setNegativeButton("Cancel", null).show();
+    }
+
+    private void editButton(String id) {
+        TouchLayoutConfig.ButtonPos button = mEditorView.getLayoutData().buttons.get(id);
+        if (button == null) return;
+        mEditorView.select(id);
+        android.widget.LinearLayout panel = settingsPanel();
+        android.widget.CheckBox enabled = toggle(panel, "Visible and interactive", button.enabled);
+        android.widget.SeekBar size = slider(panel, "Radius relative to screen height", 4, 18, Math.round(button.radius() * 100));
+        android.widget.SeekBar alpha = slider(panel, "Opacity", 20, 100, Math.round(button.opacity * 100));
+        android.widget.SeekBar x = slider(panel, "Horizontal position", 0, 100, Math.round(button.relX * 100));
+        android.widget.SeekBar y = slider(panel, "Vertical position", 0, 100, Math.round(button.relY * 100));
+        new AlertDialog.Builder(this).setTitle(mEditorView.labelFor(id))
+                .setView(scrollPanel(panel)).setNegativeButton("Cancel", null)
+                .setNeutralButton("All buttons", (d, w) -> chooseButton())
+                .setPositiveButton("Apply", (d, w) -> {
+                    button.enabled = enabled.isChecked();
+                    button.customRadius = (size.getProgress() + 4) / 100f;
+                    button.opacity = (alpha.getProgress() + 20) / 100f;
+                    button.relX = x.getProgress() / 100f;
+                    button.relY = y.getProgress() / 100f;
+                    mEditorView.invalidate();
+                }).show();
+    }
+
+    private void showJoystickSettings() {
+        TouchLayoutConfig.LayoutData current = mEditorView.getLayoutData();
+        android.widget.LinearLayout panel = settingsPanel();
+        android.widget.SeekBar size = slider(panel, "Joystick radius", 8, 24, Math.round(current.joyRelRadius * 100));
+        android.widget.SeekBar dead = slider(panel, "Dead zone", 10, 40, Math.round(current.joyDeadzone * 100));
+        android.widget.SeekBar opacity = slider(panel, "Joystick opacity", 20, 100, Math.round(current.joyOpacity * 100));
+        android.widget.SeekBar x = slider(panel, "Horizontal position", 0, 100, Math.round(current.joyRelX * 100));
+        android.widget.SeekBar y = slider(panel, "Vertical position", 0, 100, Math.round(current.joyRelY * 100));
+        android.widget.CheckBox floating = toggle(panel, "Floating joystick", current.floatingJoystick);
+        android.widget.CheckBox invert = toggle(panel, "Invert vertical camera movement", current.invertLookY);
+        android.widget.CheckBox haptics = toggle(panel, "Button vibration", current.haptics);
+        new AlertDialog.Builder(this).setTitle("Movement and camera")
+                .setView(scrollPanel(panel)).setNegativeButton("Cancel", null)
                 .setPositiveButton("Apply", (dialog, which) -> {
                     current.joyRelRadius = (8 + size.getProgress()) / 100f;
                     current.joyDeadzone = (10 + dead.getProgress()) / 100f;
+                    current.joyOpacity = (20 + opacity.getProgress()) / 100f;
+                    current.joyRelX = x.getProgress() / 100f;
+                    current.joyRelY = y.getProgress() / 100f;
+                    current.floatingJoystick = floating.isChecked();
+                    current.invertLookY = invert.isChecked();
+                    current.haptics = haptics.isChecked();
                     mEditorView.invalidate();
                 }).show();
     }
