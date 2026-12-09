@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC5.4 — Installation and testing
+# XRay-Mobile 1.0.1 RC5.5 — Installation and testing
 
 ## Requirements
 - Android 7.0+ (API 24+), ARM64 Android OS, OpenGL ES 3.0+.
@@ -39,3 +39,5 @@ RC5.1 launcher: select the game in Campaign; set root directory and mod in Data 
 RC5.2 controls: open Controls / Edit Controls Layout, select Game HUD or Menu HUD, drag a control or use Buttons for size, opacity, visibility and coordinates. Presets replace the draft; Save applies per game. Test simultaneous movement/look/actions, switching menu mode, pause/resume and restoring hidden controls.
 
 RC5.4: verify sound debug overlay, inventory and server UI, loading an AI level, NPC navigation and Lua diagnostics; repeat RC5.3 gameplay, save/load, rendering and touch tests in each game. APK publication remains disabled pending explicit approval.
+
+RC5.5: test the same saved scene with native resolution and the aspect-matched 720p option (Smooth 60 profile). Export logs after 5–10 minutes per run and compare [perf] work_avg, max, >=40ms, update_max, render_max and wait_max. Use -frametrace or -luatrace only for targeted diagnostics; leave them disabled for performance comparisons. Record device and in-game settings. Repeat new game, save/load, suspend/resume and inventory/menu tests. Do not mix versions when comparing results.
