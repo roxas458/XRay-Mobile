@@ -424,13 +424,43 @@ void CModelPool::Prefetch()
     // prefetch visuals
     string256 section;
     strconcat(sizeof(section), section, "prefetch_visuals_", g_pGamePersistent->m_game_params.m_game_type);
+    #if defined(XR_PLATFORM_ANDROID)
+    CTimer prefetch_timer;
+    prefetch_timer.Start();
+    size_t processed = 0, reused = 0;
+    if (!pSettings->section_exist(section))
+    {
+        Msg("! Model prefetch: optional section [%s] not found", section);
+        Logging(TRUE);
+        return;
+    }
+    #endif
     const CInifile::Sect& sect = pSettings->r_section(section);
     for (auto I = sect.Data.cbegin(); I != sect.Data.cend(); ++I)
     {
         const CInifile::Item& item = *I;
+        #if defined(XR_PLATFORM_ANDROID)
+        string_path normalized;
+        if (item.first.size() < sizeof(normalized))
+        {
+            xr_strcpy(normalized, item.first.c_str());
+            xr_strlwr(normalized);
+            if (strext(normalized))
+                *strext(normalized) = 0;
+            if (Pool.find(normalized) != Pool.end())
+            {
+                ++reused;
+                continue;
+            }
+        }
+        ++processed;
+        #endif
         dxRender_Visual* V = Create(item.first.c_str());
         Delete(V, FALSE);
     }
+    #if defined(XR_PLATFORM_ANDROID)
+    Msg("* Android model prefetch: %zu processed, %zu reused in %.3fs", processed, reused, prefetch_timer.GetElapsed_sec());
+    #endif
     Logging(TRUE);
 }
 
