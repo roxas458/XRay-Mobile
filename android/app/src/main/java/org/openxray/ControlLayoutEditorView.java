@@ -39,6 +39,10 @@ public class ControlLayoutEditorView extends View {
 
     private final RectF mTempRect = new RectF();
     private String mSelectedButtonName = null;
+    private String mSelectedId;
+    public String selectedId() { return mSelectedId; }
+    public String labelFor(String id) { return getButtonLabel(id); }
+    public void select(String id) { mSelectedId = id; mSelectedButtonName = id == null ? null : getButtonLabel(id); invalidate(); }
 
     public ControlLayoutEditorView(Context context) {
         this(context, null);
@@ -101,6 +105,7 @@ public class ControlLayoutEditorView extends View {
 
     public void setLayoutData(TouchLayoutConfig.LayoutData layout) {
         this.mLayout = layout.copy();
+        select(null);
         invalidate();
     }
 
@@ -113,6 +118,7 @@ public class ControlLayoutEditorView extends View {
         this.mDraggedId = null;
         this.mDraggingJoy = false;
         this.mSelectedButtonName = null;
+        this.mSelectedId = null;
         invalidate();
     }
 
@@ -135,6 +141,7 @@ public class ControlLayoutEditorView extends View {
                 mDraggedId = null;
                 mDraggingJoy = false;
                 mSelectedButtonName = null;
+                mSelectedId = null;
 
                 // 1. Check if hit buttons (reverse order so top-drawn buttons get priority)
                 for (Map.Entry<String, TouchLayoutConfig.ButtonPos> entry : mLayout.buttons.entrySet()) {
@@ -142,13 +149,14 @@ public class ControlLayoutEditorView extends View {
                     TouchLayoutConfig.ButtonPos bp = entry.getValue();
                     float bx = bp.relX * w;
                     float by = bp.relY * h;
-                    float br = bp.relRadius * h;
+                    float br = bp.radius() * h;
 
                     float dist = (float) Math.hypot(x - bx, y - by);
                     if (dist <= br * 1.25f) {
                         mDraggedId = entry.getKey();
                         mTouchOffsetX = x - bx;
                         mTouchOffsetY = y - by;
+                        mSelectedId = mDraggedId;
                         mSelectedButtonName = getButtonLabel(mDraggedId);
                         try {
                             performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
@@ -167,6 +175,7 @@ public class ControlLayoutEditorView extends View {
                     mDraggingJoy = true;
                     mTouchOffsetX = x - jx;
                     mTouchOffsetY = y - jy;
+                    mSelectedId = null;
                     mSelectedButtonName = "JOYSTICK";
                     try {
                         performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
@@ -183,7 +192,7 @@ public class ControlLayoutEditorView extends View {
                     if (bp != null) {
                         float targetX = x - mTouchOffsetX;
                         float targetY = y - mTouchOffsetY;
-                        float br = bp.relRadius * h;
+                        float br = bp.radius() * h;
 
                         // Clamp inside screen bounds
                         targetX = Math.max(br, Math.min(w - br, targetX));
@@ -255,10 +264,10 @@ public class ControlLayoutEditorView extends View {
     }
 
     private String getButtonShortLabel(String id) {
-        if ("lmb_main".equals(id) || "lmb_left".equals(id)) return "LMB";
-        if ("rmb_main".equals(id)) return "RMB";
-        if ("r".equals(id)) return "R";
-        if ("f".equals(id)) return "F";
+        if ("lmb_main".equals(id) || "lmb_left".equals(id)) return "FIRE";
+        if ("rmb_main".equals(id)) return "AIM";
+        if ("r".equals(id)) return "RELOAD";
+        if ("f".equals(id)) return "USE";
         if ("ammo".equals(id)) return "AMMO";
         if ("gl".equals(id)) return "GL";
         if ("jump".equals(id)) return "JUMP";
@@ -317,10 +326,10 @@ public class ControlLayoutEditorView extends View {
 
             float bx = bp.relX * w;
             float by = bp.relY * h;
-            float br = bp.relRadius * h;
+            float br = bp.radius() * h;
             mTempRect.set(bx - br, by - br, bx + br, by + br);
 
-            boolean isSelected = id.equals(mDraggedId);
+            boolean isSelected = id.equals(mSelectedId);
             float cornerRadius = br * 0.56f;
 
             // Set specific colors for button categories
@@ -350,6 +359,9 @@ public class ControlLayoutEditorView extends View {
                 mButtonStrokePaint.setColor(Color.argb(200, 200, 200, 200));
             }
 
+            float opacity = bp.enabled ? bp.opacity : .18f;
+            mButtonPaint.setAlpha(Math.round(mButtonPaint.getAlpha() * opacity));
+            mButtonStrokePaint.setAlpha(Math.round(mButtonStrokePaint.getAlpha() * opacity));
             canvas.drawRoundRect(mTempRect, cornerRadius, cornerRadius, mButtonPaint);
             canvas.drawRoundRect(mTempRect, cornerRadius, cornerRadius, isSelected ? mHighlightStrokePaint : mButtonStrokePaint);
 
@@ -357,17 +369,19 @@ public class ControlLayoutEditorView extends View {
             float fontSize = br * (shortLabel.length() > 4 ? 0.45f : (shortLabel.length() > 2 ? 0.60f : 0.80f));
             mTextPaint.setTextSize(fontSize);
             float textY = by - ((mTextPaint.descent() + mTextPaint.ascent()) / 2);
+            mTextPaint.setAlpha(bp.enabled ? Math.round(255 * bp.opacity) : 90);
             canvas.drawText(shortLabel, bx, textY, mTextPaint);
+            mTextPaint.setAlpha(255);
         }
 
         // 4. Draw Selected Badge Info at top center
         if (mSelectedButtonName != null) {
-            String info = "Moving: " + mSelectedButtonName;
+            String info = "Selected: " + mSelectedButtonName;
             float textWidth = mInfoTextPaint.measureText(info);
             float badgeW = textWidth + 40;
             float badgeH = 46;
             float badgeX = (w - badgeW) / 2.0f;
-            float badgeY = 16;
+            float badgeY = Math.max(0, h * .44f - badgeH / 2f);
             RectF badgeRect = new RectF(badgeX, badgeY, badgeX + badgeW, badgeY + badgeH);
             canvas.drawRoundRect(badgeRect, 14, 14, mInfoBadgePaint);
             canvas.drawRoundRect(badgeRect, 14, 14, mHighlightStrokePaint);
