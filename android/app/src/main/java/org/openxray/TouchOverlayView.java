@@ -42,6 +42,7 @@ public class TouchOverlayView extends View {
         public float cy;
         public float radius;
         public boolean isPressed;
+        public float opacity = 1f;
         public int pointerId = -1;
 
         public TouchButton(String id, String label, int keyCode, float x, float y, float radius, int buttonType) {
@@ -145,7 +146,9 @@ public class TouchOverlayView extends View {
     private float mLastLookX = 0;
     private float mLastLookY = 0;
     private float mLookSensitivity = 1.6f;
-    private float mJoyDeadzone = 0.25f;
+    private float mJoyDeadzone = 0.18f;
+    private float mJoyHomeX, mJoyHomeY, mJoyOpacity = 1f;
+    private boolean mFloatingJoystick, mInvertLookY, mHaptics = true;
     private String mGameMode = "soc";
     private boolean mInputEnabled = false;
     private final TouchMath.MotionAccumulator mLookMotion = new TouchMath.MotionAccumulator();
@@ -320,8 +323,8 @@ public class TouchOverlayView extends View {
         mThumbDotPaint.setColor(Color.argb((int) (a * 0.90f), 255, 255, 255));
 
         // Default buttons
-        mButtonPaint.setColor(Color.argb((int) (a * 0.50f), 30, 30, 30));
-        mButtonStrokePaint.setColor(Color.argb((int) (a * 0.65f), 200, 200, 200));
+        mButtonPaint.setColor(Color.argb((int) (a * 0.65f), 27, 35, 29));
+        mButtonStrokePaint.setColor(Color.argb((int) (a * 0.85f), 202, 195, 151));
         mButtonPressedPaint.setColor(Color.argb((int) (a * 0.85f), 220, 130, 25));
 
         // LMB (Fire / Primary Action - Amber Orange)
@@ -422,17 +425,22 @@ public class TouchOverlayView extends View {
         mJoyThumbX = mJoyBaseX;
         mJoyThumbY = mJoyBaseY;
         mJoyDeadzone = layout.joyDeadzone;
+        mJoyHomeX = mJoyBaseX; mJoyHomeY = mJoyBaseY;
+        mJoyOpacity = layout.joyOpacity;
+        mFloatingJoystick = layout.floatingJoystick;
+        mInvertLookY = layout.invertLookY;
+        mHaptics = layout.haptics;
 
         // 1. Right Side Primary Action Buttons (LMB and RMB)
-        addButtonFromConfig(layout, "lmb_main", "LMB", true);
-        addButtonFromConfig(layout, "rmb_main", "RMB", false);
+        addButtonFromConfig(layout, "lmb_main", "FIRE", true);
+        addButtonFromConfig(layout, "rmb_main", "AIM", false);
 
         // 2. Additional Left-Hand LMB (Above movement joystick for dual-thumb / claw firing & clicking)
         addButtonFromConfig(layout, "lmb_left", "LMB", true);
 
         // 3. Gameplay Buttons (Right Side)
-        addButtonFromConfig(layout, "r", "R", KeyEvent.KEYCODE_R, TYPE_DEFAULT);
-        addButtonFromConfig(layout, "f", "F", KeyEvent.KEYCODE_F, TYPE_DEFAULT);
+        addButtonFromConfig(layout, "r", "RELOAD", KeyEvent.KEYCODE_R, TYPE_DEFAULT);
+        addButtonFromConfig(layout, "f", "USE", KeyEvent.KEYCODE_F, TYPE_DEFAULT);
         // Смена типа патронов (wpn_next) и переключение подствола (wpn_func).
         // В ванильном SoC это клавиши Y и V; движок также прописывает их как
         // fallback-б bindings, так что кнопки работают даже если в user.ltx нет биндов.
@@ -440,7 +448,7 @@ public class TouchOverlayView extends View {
         addButtonFromConfig(layout, "gl", "GL", KeyEvent.KEYCODE_V, TYPE_WEAPON);
         addButtonFromConfig(layout, "jump", "JUMP", KeyEvent.KEYCODE_SPACE, TYPE_DEFAULT);
         addButtonFromConfig(layout, "crouch", "CROUCH", KeyEvent.KEYCODE_CTRL_LEFT, TYPE_DEFAULT);
-        addButtonFromConfig(layout, "shift", "SHIFT", KeyEvent.KEYCODE_SHIFT_LEFT, TYPE_DEFAULT);
+        addButtonFromConfig(layout, "shift", "WALK", KeyEvent.KEYCODE_SHIFT_LEFT, TYPE_DEFAULT);
         addButtonFromConfig(layout, "sprint", "SPRINT", KeyEvent.KEYCODE_X, TYPE_DEFAULT);
 
         // 4. Q and E (Camera Turn / Lean)
@@ -460,7 +468,7 @@ public class TouchOverlayView extends View {
         addButtonFromConfig(layout, "wpn_6", "6", KeyEvent.KEYCODE_6, TYPE_WEAPON);
 
         // 7. Top Bar System / UI Buttons
-        addButtonFromConfig(layout, "esc", "ESC", KeyEvent.KEYCODE_ESCAPE, TYPE_DEFAULT);
+        addButtonFromConfig(layout, "esc", "PAUSE", KeyEvent.KEYCODE_ESCAPE, TYPE_DEFAULT);
         addButtonFromConfig(layout, "inv", "INV", KeyEvent.KEYCODE_I, TYPE_DEFAULT);
         addButtonFromConfig(layout, "pda", "PDA", KeyEvent.KEYCODE_P, TYPE_DEFAULT);
         addButtonFromConfig(layout, "torch", "TORCH", KeyEvent.KEYCODE_L, TYPE_DEFAULT);
@@ -486,20 +494,24 @@ public class TouchOverlayView extends View {
 
     private void addButtonFromConfig(TouchLayoutConfig.LayoutData layout, String id, String label, boolean isLeft) {
         TouchLayoutConfig.ButtonPos pos = layout.buttons.get(id);
-        if (pos == null) return;
-        float r = mSafeArea.radius(pos.relRadius * mSafeArea.height() * mButtonScale);
+        if (pos == null || !pos.enabled) return;
+        float r = mSafeArea.radius(pos.radius() * mSafeArea.height() * mButtonScale);
         float x = mSafeArea.fitX(mSafeArea.x(pos.relX), r);
         float y = mSafeArea.fitY(mSafeArea.y(pos.relY), r);
-        mButtons.add(new TouchButton(id, label, isLeft, x, y, r));
+        TouchButton button = new TouchButton(id, label, isLeft, x, y, r);
+        button.opacity = pos.opacity;
+        mButtons.add(button);
     }
 
     private void addButtonFromConfig(TouchLayoutConfig.LayoutData layout, String id, String label, int keyCode, int type) {
         TouchLayoutConfig.ButtonPos pos = layout.buttons.get(id);
         if (pos == null) return;
-        float r = mSafeArea.radius(pos.relRadius * mSafeArea.height() * mButtonScale);
+        float r = mSafeArea.radius(pos.radius() * mSafeArea.height() * mButtonScale);
         float x = mSafeArea.fitX(mSafeArea.x(pos.relX), r);
         float y = mSafeArea.fitY(mSafeArea.y(pos.relY), r);
-        mButtons.add(new TouchButton(id, label, keyCode, x, y, r, type));
+        TouchButton button = new TouchButton(id, label, keyCode, x, y, r, type);
+        button.opacity = pos.opacity;
+        mButtons.add(button);
     }
 
     @Override
@@ -524,12 +536,13 @@ public class TouchOverlayView extends View {
                 }
                 // 1. Check Buttons first
                 boolean hitButton = false;
-                for (TouchButton btn : mButtons) {
+                for (int i = mButtons.size() - 1; i >= 0; --i) {
+                    TouchButton btn = mButtons.get(i);
                     if (btn.contains(x, y) && btn.pointerId == -1) {
                         btn.isPressed = true;
                         btn.pointerId = pointerId;
                         try {
-                            performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                            if (mHaptics) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
                         } catch (Exception ignored) {}
                         sendButtonEvent(btn, true);
                         hitButton = true;
@@ -543,7 +556,13 @@ public class TouchOverlayView extends View {
 
                 // 2. Check Joystick area (Near joystick base)
                 float joyDist = (float) Math.hypot(x - mJoyBaseX, y - mJoyBaseY);
-                if (!mMenuMode && (joyDist <= mJoyRadius * 1.6f || (x < mSafeArea.x(0.35f) && y > mSafeArea.y(0.45f))) && mJoyPointerId == -1) {
+                boolean onMovementSide = mJoyHomeX < mSafeArea.x(.5f) ? x < mSafeArea.x(.40f) : x > mSafeArea.x(.60f);
+                boolean floatingHit = mFloatingJoystick && onMovementSide && y > mSafeArea.y(.40f);
+                if (!mMenuMode && (joyDist <= mJoyRadius * 1.25f || floatingHit) && mJoyPointerId == -1) {
+                    if (mFloatingJoystick) {
+                        mJoyBaseX = mSafeArea.fitX(x, mJoyRadius);
+                        mJoyBaseY = mSafeArea.fitY(y, mJoyRadius);
+                    }
                     mJoyPointerId = pointerId;
                     mJoyActive = true;
                     updateJoystick(x, y);
@@ -579,7 +598,7 @@ public class TouchOverlayView extends View {
                         // Suppress tiny menu tap jitter until a deliberate drag.
                         if (mMenuMode && !mMenuGesture.move(x, y)) continue;
                         float scale = mLookSensitivity * 720f / Math.max(1, getHeight());
-                        mLookMotion.add((x - mLastLookX) * scale, (y - mLastLookY) * scale);
+                        mLookMotion.add((x - mLastLookX) * scale, (y - mLastLookY) * scale * (!mMenuMode && mInvertLookY ? -1f : 1f));
                         mLastLookX = x;
                         mLastLookY = y;
                         int dx = mLookMotion.takeX();
@@ -620,6 +639,7 @@ public class TouchOverlayView extends View {
                 if (pointerId == mJoyPointerId) {
                     mJoyPointerId = -1;
                     mJoyActive = false;
+                    mJoyBaseX = mJoyHomeX; mJoyBaseY = mJoyHomeY;
                     mJoyThumbX = mJoyBaseX;
                     mJoyThumbY = mJoyBaseY;
                     resetJoystickKeys();
@@ -664,6 +684,7 @@ public class TouchOverlayView extends View {
         mModePointerId = -1;
         mMenuGesture.reset();
         mJoyActive = false;
+        mJoyBaseX = mJoyHomeX; mJoyBaseY = mJoyHomeY;
         mJoyThumbX = mJoyBaseX;
         mJoyThumbY = mJoyBaseY;
         mLookMotion.reset();
@@ -767,9 +788,14 @@ public class TouchOverlayView extends View {
 
         // 1. Draw Movement Joystick only in gameplay mode.
         if (!mMenuMode) {
+            int baseAlpha = mBasePaint.getAlpha(), thumbAlpha = mThumbPaint.getAlpha(), dotAlpha = mThumbDotPaint.getAlpha();
+            mBasePaint.setAlpha(Math.round(baseAlpha * mJoyOpacity));
+            mThumbPaint.setAlpha(Math.round(thumbAlpha * mJoyOpacity));
+            mThumbDotPaint.setAlpha(Math.round(dotAlpha * mJoyOpacity));
             canvas.drawCircle(mJoyBaseX, mJoyBaseY, mJoyRadius, mBasePaint);
             canvas.drawCircle(mJoyThumbX, mJoyThumbY, mJoyRadius * 0.45f, mThumbPaint);
             canvas.drawCircle(mJoyThumbX, mJoyThumbY, mJoyRadius * 0.15f, mThumbDotPaint);
+            mBasePaint.setAlpha(baseAlpha); mThumbPaint.setAlpha(thumbAlpha); mThumbDotPaint.setAlpha(dotAlpha);
         }
 
         // 2. Draw Touch Buttons
@@ -814,6 +840,11 @@ public class TouchOverlayView extends View {
                     break;
             }
 
+            int fillAlpha = fillPaint.getAlpha(), strokeAlpha = strokePaint.getAlpha(), textAlpha = mTextPaint.getAlpha();
+            float opacity = btn.isPressed ? 1f : btn.opacity;
+            fillPaint.setAlpha(Math.round(fillAlpha * opacity));
+            strokePaint.setAlpha(Math.round(strokeAlpha * opacity));
+            mTextPaint.setAlpha(Math.round(textAlpha * opacity));
             // Fill
             canvas.drawRoundRect(btn.bounds, cornerRadius, cornerRadius, fillPaint);
             // Stroke
@@ -827,6 +858,7 @@ public class TouchOverlayView extends View {
 
             float textY = btn.bounds.centerY() - ((mTextPaint.descent() + mTextPaint.ascent()) / 2);
             canvas.drawText(btn.label, btn.bounds.centerX(), textY, mTextPaint);
+            fillPaint.setAlpha(fillAlpha); strokePaint.setAlpha(strokeAlpha); mTextPaint.setAlpha(textAlpha);
         }
         // Draw above virtual controls so this escape route is always visible.
         float round = mModeBounds.height() * 0.22f;
