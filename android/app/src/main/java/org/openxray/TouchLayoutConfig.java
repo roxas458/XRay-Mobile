@@ -151,11 +151,29 @@ public class TouchLayoutConfig {
     }
 
     public static LayoutData loadLayout(Context context, String mode) {
-        LayoutData ld = getDefaultLayout();
         SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         String jsonStr = prefs.getString(KEY_LAYOUT_JSON + "_" + TouchMath.mode(mode),
                 prefs.getString(KEY_LAYOUT_JSON, null));
 
+        return decodeLayout(jsonStr);
+    }
+
+    public static LayoutData loadProfile(Context context, String mode, int slot) {
+        String value = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString(profileKey(mode, slot), null);
+        return value == null ? null : decodeLayout(value);
+    }
+
+    public static void saveProfile(Context context, String mode, int slot, LayoutData layout) {
+        writeLayout(context, profileKey(mode, slot), layout);
+    }
+
+    private static String profileKey(String mode, int slot) {
+        return KEY_LAYOUT_JSON + "_profile_" + TouchMath.mode(mode) + "_" + Math.max(1, Math.min(3, slot));
+    }
+
+    private static LayoutData decodeLayout(String jsonStr) {
+        LayoutData ld = getDefaultLayout();
         if (jsonStr == null || jsonStr.trim().isEmpty()) {
             return ld;
         }
@@ -198,6 +216,10 @@ public class TouchLayoutConfig {
     }
 
     public static void saveLayout(Context context, String mode, LayoutData layout) {
+        writeLayout(context, KEY_LAYOUT_JSON + "_" + TouchMath.mode(mode), layout);
+    }
+
+    private static void writeLayout(Context context, String key, LayoutData layout) {
         try {
             JSONObject root = new JSONObject();
             root.put("joy_x", (double) layout.joyRelX);
@@ -222,7 +244,7 @@ public class TouchLayoutConfig {
             root.put("buttons", btns);
 
             SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-            prefs.edit().putString(KEY_LAYOUT_JSON + "_" + TouchMath.mode(mode), root.toString()).apply();
+            prefs.edit().putString(key, root.toString()).apply();
             AppLog.i("TouchLayoutConfig", "Saved custom touch layout successfully");
         } catch (Exception e) {
             AppLog.e("TouchLayoutConfig", "Failed to save touch layout: " + e.getMessage(), e);
