@@ -111,6 +111,7 @@ public class LauncherActivity extends AppCompatActivity {
         AppLog.i("Launcher", "LauncherActivity onCreate started");
 
         initViews();
+        setupZoneNavigation();
         loadPreferences();
         checkAndRequestPermissions();
         checkGamePathStatus();
@@ -243,6 +244,29 @@ public class LauncherActivity extends AppCompatActivity {
         b.setNeutralButton("Copy logs", (d, w) ->
                 copyLogs(CrashReporter.buildReport(CrashReporter.forCurrentSession(this), this)));
         b.show();
+    }
+
+    private void setupZoneNavigation() {
+        final int[] tabs = { R.id.tab_game, R.id.tab_settings, R.id.tab_controls, R.id.tab_data };
+        final int[] pages = { R.id.page_game, R.id.page_settings, R.id.page_controls, R.id.page_data };
+        for (int i = 0; i < tabs.length; i++) {
+            final int selected = i;
+            findViewById(tabs[i]).setOnClickListener(v -> {
+                for (int j = 0; j < tabs.length; j++) {
+                    View tab = findViewById(tabs[j]);
+                    tab.setSelected(j == selected);
+                    findViewById(pages[j]).setVisibility(j == selected ? View.VISIBLE : View.GONE);
+                }
+            });
+        }
+        findViewById(tabs[0]).setSelected(true);
+        findViewById(R.id.campaign_data_status).setOnClickListener(v -> findViewById(R.id.tab_data).performClick());
+    }
+
+    private void setCampaignDataStatus(String message, int color) {
+        TextView status = findViewById(R.id.campaign_data_status);
+        status.setText(message + "  › DATA / MODS");
+        status.setTextColor(color);
     }
 
     private void initViews() {
@@ -555,12 +579,14 @@ public class LauncherActivity extends AppCompatActivity {
 
     private void checkGamePathStatus() {
         if (!hasStorageAccess()) {
+            setCampaignDataStatus("Storage permission required", 0xFFE0A17B);
             mTextPathStatus.setText("Storage permission required");
             mTextPathStatus.setTextColor(ContextCompat.getColor(this, R.color.status_red));
             return;
         }
         String pathStr = mEditGamePath.getText().toString().trim();
         if (pathStr.isEmpty()) {
+            setCampaignDataStatus("Game path required", 0xFFE0A17B);
             mTextPathStatus.setText("Path not specified");
             mTextPathStatus.setTextColor(ContextCompat.getColor(this, R.color.status_red));
             return;
@@ -579,7 +605,9 @@ public class LauncherActivity extends AppCompatActivity {
             summary += "\n" + report.summary();
             mTextPathStatus.setTextColor(ContextCompat.getColor(this, report.warnings.isEmpty() ? R.color.status_green : R.color.amber_primary));
             mTextPathStatus.setText(summary);
+            setCampaignDataStatus(count + " archives readable", report.warnings.isEmpty() ? 0xFFB7CF99 : 0xFFD8C88C);
         } catch (java.io.IOException | SecurityException e) {
+            setCampaignDataStatus("Game data not ready", 0xFFE0A17B);
             mTextPathStatus.setText("✗ " + e.getMessage());
             mTextPathStatus.setTextColor(ContextCompat.getColor(this, R.color.status_red));
         }
