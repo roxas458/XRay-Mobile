@@ -38,6 +38,11 @@ public class ControlLayoutEditorActivity extends AppCompatActivity {
         findViewById(R.id.btn_editor_joystick).setOnClickListener(v -> showJoystickSettings());
         findViewById(R.id.btn_editor_buttons).setOnClickListener(v -> showButtonSettings());
         findViewById(R.id.btn_editor_presets).setOnClickListener(v -> showPresets());
+        Button preview = findViewById(R.id.btn_editor_preview);
+        preview.setOnClickListener(v -> {
+            mEditorView.setMenuPreview(!mEditorView.isMenuPreview());
+            preview.setText(mEditorView.isMenuPreview() ? "MENU HUD" : "GAME HUD");
+        });
         mBtnReset = findViewById(R.id.btn_editor_reset);
         mBtnCancel = findViewById(R.id.btn_editor_cancel);
         mBtnSave = findViewById(R.id.btn_editor_save);
@@ -118,7 +123,7 @@ public class ControlLayoutEditorActivity extends AppCompatActivity {
         java.util.ArrayList<String> ids = new java.util.ArrayList<>();
         java.util.ArrayList<String> labels = new java.util.ArrayList<>();
         for (TouchLayoutConfig.ButtonPos button : mEditorView.getLayoutData().buttons.values()) {
-            if ("soc".equals(mGameMode) && "detector".equals(button.id)) continue;
+            if (!mEditorView.visibleInPreview(button.id)) continue;
             ids.add(button.id);
             labels.add(mEditorView.labelFor(button.id) + (button.enabled ? "" : "  (hidden)"));
         }
