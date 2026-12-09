@@ -1,5 +1,13 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.4 — Rendering & Resource Loading Optimization
+
+- Avoid redundant DDS lookup for non-bump textures; retain KTX/DDS lookup priority and bump fallback.
+- Release the archive reader after GLI loads the owned texture data, before CPU decode and upload; report empty texture data without attempting upload.
+- Skip repeat loading of resident GL textures on Android and log aggregate deferred-upload time. Gate per-texture debug logs behind -texturetrace on Android.
+- Reset deleted GL texture handles and accounting, release failed video textures, and guard invalid sequence rates and early-return binding recursion.
+- Preserve RC3 object factory changes and manual-only Android build. Performance and gameplay require physical-device validation.
+
 ## 1.0.1-rc.3 — Object Factory & A-Life Startup Fix
 
 - Run the SoC MAIN_MNU fallback only after configured Lua registrators and before exporting class IDs; preserve the duplicate-class assertion and reset lifecycle.
