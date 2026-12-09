@@ -333,15 +333,14 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
     gli::gl GL(gli::gl::PROFILE_GL33);
 #endif
 
-    gli::gl::format const format = GL.translate(texture.format(), texture.swizzles());
-    GLenum target = GL.translate(texture.target());
-
     // Do not enter unsupported upload paths with partially initialized objects.
     if (texture.empty() || (texture.target() != gli::TARGET_2D && texture.target() != gli::TARGET_CUBE && texture.target() != gli::TARGET_3D))
     {
         Msg("! OpenGL: unsupported texture target or decode failure [%s]", fn);
         return 0;
     }
+    gli::gl::format const format = GL.translate(texture.format(), texture.swizzles());
+    GLenum target = GL.translate(texture.target());
     for (unsigned i = 0; i < 16 && glGetError() != GL_NO_ERROR; ++i) {}
     glGenTextures(1, &pTexture);
     if (!pTexture)
