@@ -86,8 +86,8 @@ void CRenderTarget::u_setrt(CBackend& cmd_list, const ref_rt& _1, const ref_rt& 
         cmd_list.set_ZB(GL_NONE);
     }
 
-    VERIFY(dwWidth  != 0);
-    VERIFY(dwHeight != 0);
+    VERIFY(dwWidth[cmd_list.context_id]  != 0);
+    VERIFY(dwHeight[cmd_list.context_id] != 0);
 
     XR_GL_CHECK_FBO();
     CHK_GL(glDrawBuffers(3, buffers));
