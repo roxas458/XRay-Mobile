@@ -67,6 +67,8 @@ jobs:
         run: bash scripts/test_mobile_export.sh
       - name: Test object factory startup ordering
         run: python3 scripts/test_mobile_object_factory.py
+      - name: Test texture startup source policy
+        run: python3 scripts/test_mobile_rendering_startup.py
       - name: Install Android toolchain
         run: |
           set -euo pipefail
