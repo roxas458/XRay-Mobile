@@ -32,7 +32,7 @@
             android:configChanges="orientation|keyboardHidden|screenSize|screenLayout"
             android:screenOrientation="sensorLandscape"
             android:windowSoftInputMode="stateHidden|adjustPan"
-            android:theme="@style/Theme.OpenXRay.Fullscreen">
+            android:theme="@style/Theme.OpenXRay.ZoneLauncher">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
