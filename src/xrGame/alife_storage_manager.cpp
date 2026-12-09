@@ -39,8 +39,13 @@ void CALifeStorageManager::save(LPCSTR save_name_no_check, bool update_name)
     LPCSTR game_saves_path = FS.get_path("$game_saves$")->m_Path;
 
     string_path save_name;
-    strncpy_s(save_name, sizeof(save_name), save_name_no_check,
-        sizeof(save_name) - 5 - xr_strlen(gameSaveExtension) - xr_strlen(game_saves_path));
+    const size_t path_overhead = 5 + xr_strlen(gameSaveExtension) + xr_strlen(game_saves_path);
+    if (path_overhead >= sizeof(save_name))
+    {
+        Msg("! Save directory path too long");
+        return;
+    }
+    strncpy_s(save_name, sizeof(save_name), save_name_no_check, sizeof(save_name) - path_overhead);
 
     string_path saveBackup;
     xr_strcpy(saveBackup, m_save_name);
@@ -91,8 +96,9 @@ void CALifeStorageManager::save(LPCSTR save_name_no_check, bool update_name)
         return;
     }
     IWriter* writer = FS.w_open(temp);
-    if (!writer)
+    if (!writer || !writer->valid())
     {
+        if (writer) FS.w_close(writer);
         Msg("! Cannot open save for writing [%s]", temp);
         xr_free(dest_data);
         xr_strcpy(m_save_name, saveBackup);
@@ -194,8 +200,13 @@ bool CALifeStorageManager::load(LPCSTR save_name_no_check)
     LPCSTR game_saves_path = FS.get_path("$game_saves$")->m_Path;
 
     string_path save_name;
-    strncpy_s(save_name, sizeof(save_name), save_name_no_check,
-        sizeof(save_name) - 5 - xr_strlen(gameSaveExtension) - xr_strlen(game_saves_path));
+    const size_t path_overhead = 5 + xr_strlen(gameSaveExtension) + xr_strlen(game_saves_path);
+    if (path_overhead >= sizeof(save_name))
+    {
+        Msg("! Save directory path too long");
+        return false;
+    }
+    strncpy_s(save_name, sizeof(save_name), save_name_no_check, sizeof(save_name) - path_overhead);
 
     CTimer timer;
     timer.Start();
