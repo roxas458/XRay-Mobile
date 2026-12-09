@@ -69,11 +69,36 @@ public class ControlLayoutEditorActivity extends AppCompatActivity {
     }
 
     private void showPresets() {
-        String[] labels = {"Balanced / two thumbs", "Full HUD / all buttons", "Left-handed / mirrored"};
+        String[] labels = {"Balanced / two thumbs", "Full HUD / all buttons", "Left-handed / mirrored", "Load saved profile", "Save draft as profile"};
         String[] ids = {"balanced", "full", "left"};
         new AlertDialog.Builder(this).setTitle("Replace current draft with preset")
-                .setItems(labels, (dialog, index) -> mEditorView.setLayoutData(TouchLayoutConfig.preset(ids[index])))
+                .setItems(labels, (dialog, index) -> {
+                    if (index < ids.length) mEditorView.setLayoutData(TouchLayoutConfig.preset(ids[index]));
+                    else showProfileSlots(index == 4);
+                })
                 .setNegativeButton("Cancel", null).show();
+    }
+
+    private void showProfileSlots(boolean save) {
+        String[] slots = new String[3];
+        for (int i = 0; i < slots.length; i++) {
+            boolean exists = TouchLayoutConfig.loadProfile(this, mGameMode, i + 1) != null;
+            slots[i] = "Profile " + (i + 1) + (exists ? " — saved" : " — empty");
+        }
+        new AlertDialog.Builder(this).setTitle(save ? "Save draft to slot" : "Load profile into draft")
+                .setItems(slots, (dialog, index) -> {
+                    int slot = index + 1;
+                    if (save) {
+                        new AlertDialog.Builder(this).setTitle("Save / replace profile " + slot)
+                                .setMessage("This does not change the active layout until you press Save in the editor.")
+                                .setPositiveButton("Save", (d, w) -> TouchLayoutConfig.saveProfile(this, mGameMode, slot, mEditorView.getLayoutData()))
+                                .setNegativeButton("Cancel", null).show();
+                    } else {
+                        TouchLayoutConfig.LayoutData layout = TouchLayoutConfig.loadProfile(this, mGameMode, slot);
+                        if (layout != null) mEditorView.setLayoutData(layout);
+                        else Toast.makeText(this, "Profile is empty", Toast.LENGTH_SHORT).show();
+                    }
+                }).setNegativeButton("Cancel", null).show();
     }
 
     private android.widget.LinearLayout settingsPanel() {
