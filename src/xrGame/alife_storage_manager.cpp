@@ -30,6 +30,8 @@ extern string_path g_last_saved_game;
 CALifeStorageManager::~CALifeStorageManager() {}
 void CALifeStorageManager::save(LPCSTR save_name_no_check, bool update_name)
 {
+    if (!save_name_no_check)
+        save_name_no_check = "";
     pcstr gameSaveExtension = SAVE_EXTENSION;
     if (ShadowOfChernobylMode || ClearSkyMode)
         gameSaveExtension = SAVE_EXTENSION_LEGACY;
@@ -39,8 +41,6 @@ void CALifeStorageManager::save(LPCSTR save_name_no_check, bool update_name)
     string_path save_name;
     strncpy_s(save_name, sizeof(save_name), save_name_no_check,
         sizeof(save_name) - 5 - xr_strlen(gameSaveExtension) - xr_strlen(game_saves_path));
-
-    xr_strcpy(g_last_saved_game, save_name);
 
     string_path saveBackup;
     xr_strcpy(saveBackup, m_save_name);
@@ -83,7 +83,21 @@ void CALifeStorageManager::save(LPCSTR save_name_no_check, bool update_name)
 
     string_path temp;
     FS.update_path(temp, "$game_saves$", m_save_name);
+    if (!dest_count)
+    {
+        Msg("! Cannot compress saved game [%s]", temp);
+        xr_free(dest_data);
+        xr_strcpy(m_save_name, saveBackup);
+        return;
+    }
     IWriter* writer = FS.w_open(temp);
+    if (!writer)
+    {
+        Msg("! Cannot open save for writing [%s]", temp);
+        xr_free(dest_data);
+        xr_strcpy(m_save_name, saveBackup);
+        return;
+    }
     writer->w_u32(u32(-1));
     writer->w_u32(ALIFE_VERSION);
 
@@ -91,6 +105,8 @@ void CALifeStorageManager::save(LPCSTR save_name_no_check, bool update_name)
     writer->w(dest_data, dest_count);
     xr_free(dest_data);
     FS.w_close(writer);
+    if (save_name[0])
+        xr_strcpy(g_last_saved_game, save_name);
 #ifdef DEBUG
     Msg("* Game %s is successfully saved to file '%s' (%d bytes compressed to %d)", m_save_name, temp, source_count,
         dest_count + 4);
@@ -238,7 +254,6 @@ bool CALifeStorageManager::load(LPCSTR save_name_no_check)
         xr_strcpy(m_save_name, saveBackup);
         return false;
     }
-    xr_strcpy(g_last_saved_game, save_name);
     xrDebug::SetBugReportFile(file_name);
 
     string512 temp;
@@ -258,6 +273,8 @@ bool CALifeStorageManager::load(LPCSTR save_name_no_check)
     groups().on_after_game_load();
 
     VERIFY(graph().actor());
+    if (save_name[0])
+        xr_strcpy(g_last_saved_game, save_name);
 
     Msg("* Game %s is successfully loaded from file '%s' (%.3fs)", save_name, file_name, timer.GetElapsed_sec());
     Msg(">>> [CALifeStorageManager::load_file] finished successfully!");
