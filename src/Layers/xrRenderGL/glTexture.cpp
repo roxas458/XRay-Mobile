@@ -187,7 +187,7 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
 
         // Call to FS.exist WRITES to fn !
 
-        if (!FS.exist(fn, "$game_textures$", fname, ".dds") && strstr(fname, "_bump"))
+        if (strstr(fname, "_bump") && !FS.exist(fn, "$game_textures$", fname, ".dds"))
         {
             Msg("! Fallback to default bump map: %s", fname);
             if (strstr(fname, "_bump#"))
@@ -225,10 +225,19 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
     R_ASSERT2_CURE(S, fn, { return 0; });
     size_t img_size = S->length();
 #ifdef DEBUG
-    Msg("* Loaded: %s[%d]b", fn, img_size);
+    #if defined(XR_PLATFORM_ANDROID)
+    static const bool trace_textures = strstr(Core.Params, "-texturetrace") != nullptr;
+    if (trace_textures)
+    #endif
+        Msg("* Loaded: %s[%zu]b", fn, img_size);
 #endif // DEBUG
     gli::texture texture = gli::load((char*)S->pointer(), img_size);
-    R_ASSERT2(!texture.empty(), fn);
+    FS.r_close(S);
+    if (texture.empty())
+    {
+        Msg("! OpenGL: failed to decode texture '%s'", fn);
+        return 0;
+    }
 
     u32 mip_cnt = u32(-1); // XXX: write to it when reading with GLI!
 
@@ -270,7 +279,10 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
     if ((s_force_cpu || !s_has_s3tc) && gli::is_compressed(texture.format()) && gli::has_decoder(texture.format()))
     {
 #ifdef DEBUG
-        Msg("* OpenGL: Decompressing texture '%s' on CPU -> RGBA8", fn);
+        #if defined(XR_PLATFORM_ANDROID)
+        if (trace_textures)
+        #endif
+            Msg("* OpenGL: Decompressing texture '%s' on CPU -> RGBA8", fn);
 #endif
         // Fast path: bcdec decodes DXT1/3/5 blocks an order of magnitude
         // faster than gli's per-texel convert. Toggle via r__fast_dxt.
@@ -493,8 +505,6 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
             }
         }
     }
-
-    FS.r_close(S);
 
     xr_strlwr(fn);
     ret_desc = target;
