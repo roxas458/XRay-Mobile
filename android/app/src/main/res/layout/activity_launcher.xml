@@ -62,7 +62,7 @@
                             android:text="03  /  CALL OF PRIPYAT"
                             android:textColor="#E0E2D6"
                             android:textSize="13sp" />
-                    </RadioGroup><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Original game files required." android:textSize="12sp" android:textColor="#A7AE9B" /></LinearLayout><LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical"><LinearLayout
+                    </RadioGroup><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/campaign_data_status" android:text="Original game files required." android:textSize="12sp" android:textColor="#A7AE9B" /></LinearLayout><LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical"><LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="@drawable/zone_panel"
@@ -123,7 +123,7 @@
                         android:id="@+id/btn_start_new_game"
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
-                        android:background="@drawable/zone_primary"
+                        android:backgroundTint="@null" android:background="@drawable/zone_primary"
                         android:text="START NEW GAME"
                         android:textColor="#182016"
                         android:textSize="15sp"
@@ -135,7 +135,7 @@
                         android:id="@+id/btn_start_game"
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
-                        android:background="@drawable/zone_button"
+                        android:backgroundTint="@null" android:background="@drawable/zone_button"
                         android:text="OPEN GAME MENU"
                         android:textColor="@color/zone_text_button"
                         android:textSize="14sp"
@@ -424,7 +424,7 @@
                         android:id="@+id/btn_edit_touch_layout"
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
-                        android:background="@drawable/zone_button"
+                        android:backgroundTint="@null" android:background="@drawable/zone_button"
                         android:text="EDIT CONTROLS LAYOUT"
                         android:textColor="#D8C88C"
                         android:textSize="13sp"
@@ -472,7 +472,7 @@
                             android:layout_width="0dp"
                             android:layout_height="48dp"
                             android:layout_weight="1"
-                            android:background="@drawable/zone_button"
+                            android:backgroundTint="@null" android:background="@drawable/zone_button"
                             android:text="BROWSE"
                             android:textColor="#E0E2D6"
                             android:textSize="13sp"
@@ -484,7 +484,7 @@
                             android:layout_height="48dp"
                             android:layout_weight="1"
                             android:layout_marginStart="8dp"
-                            android:background="@drawable/zone_button"
+                            android:backgroundTint="@null" android:background="@drawable/zone_button"
                             android:text="CHECK"
                             android:textColor="#E0E2D6"
                             android:textSize="13sp"
@@ -496,7 +496,7 @@
                             android:layout_height="48dp"
                             android:layout_weight="1"
                             android:layout_marginStart="8dp"
-                            android:background="@drawable/zone_button"
+                            android:backgroundTint="@null" android:background="@drawable/zone_button"
                             android:text="LOGS"
                             android:textColor="#D8C88C"
                             android:textSize="13sp"
@@ -509,7 +509,7 @@
                             android:layout_height="48dp"
                             android:layout_weight="1"
                             android:layout_marginStart="8dp"
-                            android:background="@drawable/zone_button"
+                            android:backgroundTint="@null" android:background="@drawable/zone_button"
                             android:text="REPORT"
                             android:textColor="#E0E2D6"
                             android:textSize="13sp"
@@ -553,5 +553,5 @@
                         android:layout_marginBottom="10dp" />
                     </LinearLayout></LinearLayout></ScrollView>
 </FrameLayout>
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:padding="5dp" android:text="UNOFFICIAL OPENXRAY FORK  •  NOT AFFILIATED WITH GSC GAME WORLD" android:textColor="#A7AE9B" android:textSize="10sp" android:fontFamily="monospace"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:padding="5dp" android:text="UNOFFICIAL OPENXRAY FORK  •  MIT  •  NOT AFFILIATED WITH GSC GAME WORLD" android:textColor="#A7AE9B" android:textSize="10sp" android:fontFamily="monospace"/>
 </LinearLayout>
