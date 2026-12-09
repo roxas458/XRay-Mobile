@@ -1,5 +1,12 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.3 — Object Factory & A-Life Startup Fix
+
+- Run the SoC MAIN_MNU fallback only after configured Lua registrators and before exporting class IDs; preserve the duplicate-class assertion and reset lifecycle.
+- Log whether the configured registrator supplied MAIN_MNU or the fallback was needed.
+- Android build is manual-only; no push-triggered APK builds on this development branch.
+- Device startup and new-game validation pending; texture performance changes deferred until profiling.
+
 ## 1.0.1-rc.2 — Black Screen & Lua Registration
 
 - Fix unsafe exporter traversal when dependency discovery rehashes the node map; deduplicate identical registrar callbacks and avoid exporting a completed Lua VM twice.
