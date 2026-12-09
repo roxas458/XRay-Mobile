@@ -115,11 +115,19 @@ bool CLevel::net_start_client3()
         map_data.m_name = level_name;
         map_data.m_map_version = level_ver;
         map_data.m_map_download_url = download_url;
-        map_data.m_map_loaded = true;
+        map_data.m_map_loaded = false;
 
         deny_m_spawn = FALSE;
-        // Load level
-        R_ASSERT2(Load(level_id), "Loading failed.");
+        // Propagate the same failure state as a missing map rather than aborting.
+        if (!Load(level_id))
+        {
+            Msg("! Level load failed: %s", level_name);
+            deny_m_spawn = TRUE;
+            Disconnect();
+            connected_to_server = FALSE;
+            return false;
+        }
+        map_data.m_map_loaded = true;
         map_data.m_level_geom_crc32 = 0;
         if (!IsGameTypeSingle())
             CalculateLevelCrc32();
