@@ -40,6 +40,10 @@ public class ControlLayoutEditorView extends View {
     private final RectF mTempRect = new RectF();
     private String mSelectedButtonName = null;
     private String mSelectedId;
+    private boolean mMenuPreview;
+    public boolean isMenuPreview() { return mMenuPreview; }
+    public void setMenuPreview(boolean menu) { mMenuPreview = menu; select(null); }
+    public boolean visibleInPreview(String id) { return id.startsWith("menu_") == mMenuPreview && !("soc".equals(mGameMode) && "detector".equals(id)); }
     public String selectedId() { return mSelectedId; }
     public String labelFor(String id) { return getButtonLabel(id); }
     public void select(String id) { mSelectedId = id; mSelectedButtonName = id == null ? null : getButtonLabel(id); invalidate(); }
@@ -145,11 +149,11 @@ public class ControlLayoutEditorView extends View {
 
                 // 1. Check if hit buttons (reverse order so top-drawn buttons get priority)
                 for (Map.Entry<String, TouchLayoutConfig.ButtonPos> entry : mLayout.buttons.entrySet()) {
-                    if ("soc".equals(mGameMode) && "detector".equals(entry.getKey())) continue;
+                    if (!visibleInPreview(entry.getKey())) continue;
                     TouchLayoutConfig.ButtonPos bp = entry.getValue();
-                    float bx = bp.relX * w;
-                    float by = bp.relY * h;
                     float br = bp.radius() * h;
+                    float bx = Math.max(br, Math.min(w - br, bp.relX * w));
+                    float by = Math.max(br, Math.min(h - br, bp.relY * h));
 
                     float dist = (float) Math.hypot(x - bx, y - by);
                     if (dist <= br * 1.25f) {
@@ -171,7 +175,7 @@ public class ControlLayoutEditorView extends View {
                 float jy = mLayout.joyRelY * h;
                 float jr = mLayout.joyRelRadius * h;
                 float jDist = (float) Math.hypot(x - jx, y - jy);
-                if (jDist <= jr * 1.25f) {
+                if (!mMenuPreview && jDist <= jr * 1.25f) {
                     mDraggingJoy = true;
                     mTouchOffsetX = x - jx;
                     mTouchOffsetY = y - jy;
@@ -232,6 +236,7 @@ public class ControlLayoutEditorView extends View {
     }
 
     private String getButtonLabel(String id) {
+        if (id.startsWith("menu_")) return "Menu / " + id.substring(5).toUpperCase(Locale.US);
         if ("lmb_main".equals(id)) return "LMB (Fire)";
         if ("rmb_main".equals(id)) return "RMB (Aim)";
         if ("lmb_left".equals(id)) return "LMB (Claw)";
@@ -264,6 +269,7 @@ public class ControlLayoutEditorView extends View {
     }
 
     private String getButtonShortLabel(String id) {
+        if (id.startsWith("menu_")) return id.substring(5).toUpperCase(Locale.US);
         if ("lmb_main".equals(id) || "lmb_left".equals(id)) return "FIRE";
         if ("rmb_main".equals(id)) return "AIM";
         if ("r".equals(id)) return "RELOAD";
@@ -308,6 +314,7 @@ public class ControlLayoutEditorView extends View {
         canvas.drawLine(w * 0.75f, 0, w * 0.75f, h, mGridPaint);
 
         // 2. Draw Movement Joystick
+        if (!mMenuPreview) {
         float jx = mLayout.joyRelX * w;
         float jy = mLayout.joyRelY * h;
         float jr = mLayout.joyRelRadius * h;
@@ -318,15 +325,16 @@ public class ControlLayoutEditorView extends View {
         float joyTextY = jy - ((mTextPaint.descent() + mTextPaint.ascent()) / 2);
         canvas.drawText("MOVE", jx, joyTextY, mTextPaint);
 
+        }
         // 3. Draw All Buttons
         for (Map.Entry<String, TouchLayoutConfig.ButtonPos> entry : mLayout.buttons.entrySet()) {
             String id = entry.getKey();
-            if ("soc".equals(mGameMode) && "detector".equals(id)) continue;
+            if (!visibleInPreview(id)) continue;
             TouchLayoutConfig.ButtonPos bp = entry.getValue();
 
-            float bx = bp.relX * w;
-            float by = bp.relY * h;
             float br = bp.radius() * h;
+            float bx = Math.max(br, Math.min(w - br, bp.relX * w));
+            float by = Math.max(br, Math.min(h - br, bp.relY * h));
             mTempRect.set(bx - br, by - br, bx + br, by + br);
 
             boolean isSelected = id.equals(mSelectedId);
