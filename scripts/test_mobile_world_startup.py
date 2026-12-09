@@ -28,7 +28,7 @@ class WorldStartupTests(unittest.TestCase):
         self.assertIn('if (g_pGameLevel)\n        g_pGamePersistent->LoadTitle("st_server_connecting"', s)
     def test_save_writer_guard(self):
         s = source("src/xrGame/alife_storage_manager.cpp")
-        self.assertLess(s.index("if (!writer)"), s.index("writer->w_u32("))
+        self.assertLess(s.index("if (!writer || !writer->valid())"), s.index("writer->w_u32("))
         self.assertLess(s.index("if (!dest_count)"), s.index("FS.w_open(temp)"))
     def test_last_save_after_load(self):
         s = source("src/xrGame/alife_storage_manager.cpp").split("bool CALifeStorageManager::load(LPCSTR",1)[1]
