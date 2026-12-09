@@ -952,6 +952,7 @@ void CScriptEngine::init(export_func exporter, bool loadGlobalNamespace)
     // cause (a nil callback argument several files away), which made this very
     // hard to trace. Print the truth once, at a point known to work: the
     // luaL_dostring calls above sit in the same place and clearly take effect.
+    if (exporter)
     {
         static const char* const globals[] = {
             "device", "get_console", "execute_console", "time_global", "alife",
@@ -1025,7 +1026,16 @@ void CScriptEngine::init(export_func exporter, bool loadGlobalNamespace)
 #if defined(USE_DEBUGGER)
     if (!debugger() || !debugger()->Active())
 #endif
-        lua_sethook(lua(), CScriptEngine::lua_hook_call, LUA_MASKLINE | LUA_MASKCALL | LUA_MASKRET, 0);
+    {
+#if defined(XR_PLATFORM_ANDROID)
+        // Line/call/return hooks run on every Lua instruction boundary and
+        // interfere with JIT tracing. Keep them available for explicit debug
+        // sessions and hook-profiler runs; normal errors still use on_error().
+        if (strstr(Core.Params, "-luatrace") ||
+            (m_profiler && m_profiler->IsActive() && m_profiler->GetType() == CScriptProfilerType::Hook))
+#endif
+            lua_sethook(lua(), CScriptEngine::lua_hook_call, LUA_MASKLINE | LUA_MASKCALL | LUA_MASKRET, 0);
+    }
 #endif
     if (loadGlobalNamespace)
     {
