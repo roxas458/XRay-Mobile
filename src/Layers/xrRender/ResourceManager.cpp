@@ -364,8 +364,24 @@ void CResourceManager::DeferredUpload()
 #if defined(USE_DX11)
     xr_parallel_for_each(m_textures, [&](auto m_tex) { m_tex.second->Load(); });
 #elif defined(USE_OGL) // XXX: OGL: Set additional contexts for all worker threads?
+    #if defined(XR_PLATFORM_ANDROID)
+    CTimer upload_timer;
+    upload_timer.Start();
+    size_t loaded = 0;
+    for (auto& texture : m_textures)
+    {
+        // Already resident GL textures need no repeat Load or descriptor reset.
+        if (texture.second->flags.bLoaded && texture.second->surface_get())
+            continue;
+        texture.second->Load();
+        ++loaded;
+    }
+    Msg("* Android texture upload: %zu processed / %zu total in %llu ms", loaded,
+        m_textures.size(), static_cast<unsigned long long>(upload_timer.GetElapsed_ms()));
+    #else
     for (auto& texture : m_textures)
         texture.second->Load();
+    #endif
 #else
 #   error No graphics API selected or enabled!
 #endif
