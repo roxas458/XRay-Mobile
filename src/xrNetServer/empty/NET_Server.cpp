@@ -454,39 +454,13 @@ void IPureServer::OnCL_Disconnected(IClient* CL) { Msg("* Player 0x%08x disconne
 
 bool IPureServer::HasBandwidth(IClient* C)
 {
-    u32 dwTime = TimeGlobal(device_timer);
-    u32 dwInterval = 0;
-
-    if (psNET_direct_connect) {
-        UpdateClientStatistic(C);
-        C->dwTime_LastUpdate = dwTime;
-        dwInterval = 1000;
-        return true;
-    }
-
-    if (psNET_ServerUpdate != 0)
-        dwInterval = 1000 / psNET_ServerUpdate;
-    if (psNET_Flags.test(NETFLAG_MINIMIZEUPDATES))
-        dwInterval = 1000; // approx 2 times per second
-
-    HRESULT hr;
-    if (psNET_ServerUpdate != 0 && (dwTime - C->dwTime_LastUpdate) > dwInterval) {
-        // check queue for "empty" state
-        u32 dwPending;
-        if (FAILED(hr))
-            return false;
-
-        if (dwPending > u32(psNET_ServerPending)) {
-            C->stats.dwTimesBlocked++;
-            return false;
-        }
-
-        UpdateClientStatistic(C);
-        // ok
-        C->dwTime_LastUpdate = dwTime;
-        return true;
-    }
-    return false;
+    // This backend has no remote transport or send queue. Only the local
+    // direct connection is supported; do not read nonexistent queue statistics.
+    if (!C || !psNET_direct_connect)
+        return false;
+    UpdateClientStatistic(C);
+    C->dwTime_LastUpdate = TimeGlobal(device_timer);
+    return true;
 }
 
 void IPureServer::UpdateClientStatistic(IClient* C)
