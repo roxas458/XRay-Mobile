@@ -199,8 +199,12 @@ bool CEntity::net_Spawn(CSE_Abstract* DC)
             MONSTER_COMMUNITY monster_community;
             monster_community.set(pSettings->r_string(cNameSect().c_str(), "species"));
 
-            if (monster_community.team() != NO_COMMUNITY_INDEX)
-                id_Team = monster_community.team();
+            if (monster_community.index() != NO_MONSTER_COMMUNITY_INDEX)
+            {
+                const u8 team = monster_community.team();
+                if (team != static_cast<u8>(NO_COMMUNITY_INDEX))
+                    id_Team = team;
+            }
         }
     }
 
