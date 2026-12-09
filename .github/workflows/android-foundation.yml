@@ -69,6 +69,8 @@ jobs:
         run: python3 scripts/test_mobile_object_factory.py
       - name: Test texture startup source policy
         run: python3 scripts/test_mobile_rendering_startup.py
+      - name: Test world startup source policy
+        run: python3 scripts/test_mobile_world_startup.py
       - name: Install Android toolchain
         run: |
           set -euo pipefail
