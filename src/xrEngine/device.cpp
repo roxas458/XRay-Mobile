@@ -53,6 +53,7 @@ using namespace xray;
 // ---------------------------------------------------------------------------
 #if defined(XR_PLATFORM_ANDROID) && !defined(_EDITOR)
 #include <atomic>
+#include <cerrno>
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -116,6 +117,7 @@ std::atomic<bool>     g_installed{false};
 // frame is paying for.
 constexpr uint64_t kVerboseFrames = 40;
 std::atomic<uint64_t> g_verbose_until{kVerboseFrames};
+std::atomic<bool> g_detailed_trace{false};
 
 pthread_t g_frame_thread;
 std::atomic<int> g_probe_pending{0};
@@ -126,7 +128,7 @@ char g_trail[kTrail][44];
 std::atomic<int> g_trail_n{0};
 pthread_mutex_t g_trail_mtx = PTHREAD_MUTEX_INITIALIZER;
 
-inline bool verbose() { return g_frame.load(std::memory_order_relaxed) <= g_verbose_until.load(std::memory_order_relaxed); }
+inline bool verbose() { return g_detailed_trace.load(std::memory_order_relaxed) && g_frame.load(std::memory_order_relaxed) <= g_verbose_until.load(std::memory_order_relaxed); }
 inline void bump() { g_hb.fetch_add(1, std::memory_order_relaxed); }
 
 void note(const char* tag)
@@ -458,6 +460,7 @@ void install()
     if (g_installed.exchange(true))
         return;
     g_frame_thread = pthread_self();
+    g_detailed_trace.store(strstr(Core.Params, "-frametrace") != nullptr, std::memory_order_relaxed);
 
     // Open the trace log in the game folder (engine chdir'ed there at init).
     char cwd[900];
@@ -476,7 +479,7 @@ void install()
     pthread_t th;
     if (pthread_create(&th, nullptr, watchdog_main, nullptr) == 0)
         pthread_detach(th);
-    alog("[ft] watchdog installed on tid %u", (unsigned)gettid());
+    alog("[ft] watchdog installed on tid %u; detailed trace=%d", (unsigned)gettid(), (int)g_detailed_trace.load());
     alog("[ft] frame trace log file: %s (%s)", g_ftf_path[0] ? g_ftf_path : "<unavailable>",
         g_ftf ? "opened" : "FAILED to open");
     Msg("[ft] frame trace log: %s", g_ftf_path[0] ? g_ftf_path : "<unavailable>");
@@ -490,6 +493,30 @@ void level_changed(IGame_Level* lvl)
     g_trail_n.store(0, std::memory_order_relaxed);
     alog("[ft] === LEVEL STATE CHANGE: g_pGameLevel=%p (verbose through frame %llu) ===",
         lvl, (unsigned long long)(fr + kVerboseFrames));
+}
+// Summarize actual gameplay work every five seconds; never log every frame.
+void sample_frame(u64 now, u64 update, u64 render, u64 wait, u64 total)
+{
+    static u64 since = 0, count = 0, sum = 0, peak = 0, slow = 0;
+    static u64 max_update = 0, max_render = 0, max_wait = 0;
+    if (!since) since = now;
+    ++count;
+    sum += total;
+    peak = std::max(peak, total);
+    if (total >= 40) ++slow;
+    max_update = std::max(max_update, update);
+    max_render = std::max(max_render, render);
+    max_wait = std::max(max_wait, wait);
+    if (now - since < 5000) return;
+    char line[256];
+    snprintf(line, sizeof(line),
+        "[perf] frames=%llu work_avg=%.2fms max=%llums >=40ms=%llu update_max=%llums render_max=%llums wait_max=%llums",
+        (unsigned long long)count, (double)sum / count, (unsigned long long)peak,
+        (unsigned long long)slow, (unsigned long long)max_update,
+        (unsigned long long)max_render, (unsigned long long)max_wait);
+    __android_log_write(ANDROID_LOG_INFO, TAG, line);
+    emit_to_file(line, true);
+    since = now; count = sum = peak = slow = max_update = max_render = max_wait = 0;
 }
 } // namespace ft
 #endif // Android
@@ -780,6 +807,9 @@ void CRenderDevice::ProcessFrame()
 #endif
 
     const u64 frameStartTime = TimerGlobal.GetElapsed_ms();
+#if defined(XR_PLATFORM_ANDROID) && !defined(_EDITOR)
+    const u64 frameCounterStart = SDL_GetPerformanceCounter();
+#endif
 
 #if defined(XR_PLATFORM_ANDROID) && !defined(_EDITOR)
     ft::set_phase(ft::PH_FRAME_MOVE);
@@ -788,6 +818,7 @@ void CRenderDevice::ProcessFrame()
 #endif
     FrameMove();
 #if defined(XR_PLATFORM_ANDROID) && !defined(_EDITOR)
+    const u64 frameUpdateEnd = TimerGlobal.GetElapsed_ms();
     ft::note("FrameMove: end");
     ft::vlog("[ft] frame %llu | FrameMove end (t=%llums)", (unsigned long long)ft_frame,
         (unsigned long long)(TimerGlobal.GetElapsed_ms() - frameStartTime));
@@ -813,6 +844,7 @@ void CRenderDevice::ProcessFrame()
     DoRender();
 
 #if defined(XR_PLATFORM_ANDROID) && !defined(_EDITOR)
+    const u64 frameRenderEnd = TimerGlobal.GetElapsed_ms();
     ft::set_phase(ft::PH_TASK_WAIT);
     ft::note("TaskScheduler->Wait: begin");
     ft::vlog("[ft] frame %llu | waiting on parallel task", (unsigned long long)ft_frame);
@@ -820,6 +852,11 @@ void CRenderDevice::ProcessFrame()
     TaskScheduler->Wait(processSeqParallel);
 
 #if defined(XR_PLATFORM_ANDROID) && !defined(_EDITOR)
+    const u64 frameWorkEnd = TimerGlobal.GetElapsed_ms();
+    if (g_pGameLevel && b_is_Active && !Paused() && !dwPrecacheFrame)
+        ft::sample_frame(frameWorkEnd, frameUpdateEnd - frameStartTime,
+            frameRenderEnd - frameUpdateEnd, frameWorkEnd - frameRenderEnd,
+            frameWorkEnd - frameStartTime);
     ft::note("TaskScheduler->Wait: end");
     ft::vlog("[ft] frame %llu | frame complete (t=%llums) -- all phases OK",
         (unsigned long long)ft_frame, (unsigned long long)(TimerGlobal.GetElapsed_ms() - frameStartTime));
@@ -827,19 +864,35 @@ void CRenderDevice::ProcessFrame()
     ft::g_frame.store(ft_frame + 1, std::memory_order_relaxed);
 #endif
 
-    const u64 frameEndTime = TimerGlobal.GetElapsed_ms();
-    const u64 frameTime = frameEndTime - frameStartTime;
-
-    u32 updateDelta = 1000 / ps_fps_limit;
-
+    int targetFps = ps_fps_limit;
     if (GEnv.isDedicatedServer)
-        updateDelta = 1000 / g_svDedicateServerUpdateReate;
-
+        targetFps = g_svDedicateServerUpdateReate;
     else if (Paused() || g_pGameLevel == nullptr)
-        updateDelta = 1000 / ps_fps_limit_in_menu;
+        targetFps = ps_fps_limit_in_menu;
+    if (targetFps <= 0) targetFps = 60;
 
+#if defined(XR_PLATFORM_ANDROID) && !defined(_EDITOR)
+    // Fractional frame periods (e.g. 16.667ms for 60 FPS) must not be
+    // truncated to 16ms. Sleep only for the remaining frame budget.
+    const u64 frequency = SDL_GetPerformanceFrequency();
+    if (frequency)
+    {
+        const double elapsed = double(SDL_GetPerformanceCounter() - frameCounterStart) / double(frequency);
+        const double remaining = 1.0 / double(targetFps) - elapsed;
+        if (remaining > 0)
+        {
+            timespec delay{};
+            delay.tv_sec = static_cast<time_t>(remaining);
+            delay.tv_nsec = static_cast<long>((remaining - double(delay.tv_sec)) * 1000000000.0);
+            while (nanosleep(&delay, &delay) == -1 && errno == EINTR) {}
+        }
+    }
+#else
+    const u64 frameTime = TimerGlobal.GetElapsed_ms() - frameStartTime;
+    const u32 updateDelta = 1000 / targetFps;
     if (frameTime < updateDelta)
         Sleep(updateDelta - frameTime);
+#endif
 
     if (!b_is_Active)
         Sleep(1);
