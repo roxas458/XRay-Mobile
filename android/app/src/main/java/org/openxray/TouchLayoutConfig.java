@@ -192,7 +192,8 @@ public class TouchLayoutConfig {
                 JSONObject btns = root.getJSONObject("buttons");
                 for (String id : ld.buttons.keySet()) {
                     if (btns.has(id)) {
-                        JSONObject bObj = btns.getJSONObject(id);
+                        JSONObject bObj = btns.optJSONObject(id);
+                        if (bObj == null) continue;
                         ButtonPos bp = ld.buttons.get(id);
                         if (bp != null) {
                             bp.relX = TouchMath.clamp((float) bObj.optDouble("x", bp.relX), 0f, 1f, bp.relX);
