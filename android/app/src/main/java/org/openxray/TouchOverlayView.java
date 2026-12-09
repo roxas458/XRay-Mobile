@@ -504,7 +504,7 @@ public class TouchOverlayView extends View {
 
     private void addButtonFromConfig(TouchLayoutConfig.LayoutData layout, String id, String label, int keyCode, int type) {
         TouchLayoutConfig.ButtonPos pos = layout.buttons.get(id);
-        if (pos == null) return;
+        if (pos == null || !pos.enabled) return;
         float r = mSafeArea.radius(pos.radius() * mSafeArea.height() * mButtonScale);
         float x = mSafeArea.fitX(mSafeArea.x(pos.relX), r);
         float y = mSafeArea.fitY(mSafeArea.y(pos.relY), r);
