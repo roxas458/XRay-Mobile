@@ -809,7 +809,9 @@ void CServerList::RefreshQuick()
 
 void CServerList::SetSortFunc(const char* func_name, bool make_sort)
 {
-    ESortingMode mode;
+    if (!func_name)
+        return;
+    ESortingMode mode = SORT_SERVERNAME;
 
     if (!xr_strcmp(func_name, "server_name"))
         mode = SORT_SERVERNAME;
@@ -824,7 +826,10 @@ void CServerList::SetSortFunc(const char* func_name, bool make_sort)
     else if (!xr_strcmp(func_name, "version"))
         mode = SORT_GAMEVERSION;
     else
-        R_ASSERT2(false, "Unsupported sorting function name");
+    {
+        Msg("! Unsupported server sorting function: %s", func_name);
+        return;
+    }
 
     SetSortFunc_internal(mode, SORT_TYPE_AUTO, make_sort);
 }
