@@ -28,6 +28,7 @@ CALifeSimulator::CALifeSimulator(IPureServer* server, shared_str* command_line)
     : CALifeSimulatorBase(server, alife_section), CALifeUpdateManager(server, alife_section),
       CALifeInteractionManager(server, alife_section)
 {
+    R_ASSERT2(command_line && command_line->c_str(), "Missing A-Life server command line");
     Msg(">>> [CALifeSimulator] Constructor entered: command_line='%s'", command_line ? command_line->c_str() : "<null>");
     // XXX: why do we need to reinitialize script engine?
     if (!strstr(Core.Params, "-keep_lua"))
@@ -123,8 +124,14 @@ IReader const* CALifeSimulator::get_config(shared_str config) const
     if (!FS.exist(file_name))
         return 0;
 
-    m_configs_lru.insert(m_configs_lru.begin(), std::make_pair(config, FS.r_open(file_name)));
-    return m_configs_lru.front().second;
+    IReader* reader = FS.r_open(file_name);
+    if (!reader)
+    {
+        Msg("! A-Life: cannot open config [%s]", file_name);
+        return nullptr;
+    }
+    m_configs_lru.insert(m_configs_lru.begin(), std::make_pair(config, reader));
+    return reader;
 }
 
 namespace detail
