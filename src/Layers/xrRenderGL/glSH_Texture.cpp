@@ -79,7 +79,8 @@ void CTexture::apply_load(CBackend& cmd_list, u32 dwStage)
 {
     CHK_GL(glActiveTexture(GL_TEXTURE0 + dwStage));
     if (!flags.bLoaded) Load();
-    else PostLoad();
+    // Load can return early (null/user/failed video); never recurse via apply_load.
+    PostLoad();
     bind(cmd_list, dwStage);
 };
 
@@ -253,6 +254,7 @@ void CTexture::Load()
             {
                 Msg("Invalid video stream: 0x%x", err);
                 xr_delete(pTheora);
+                glDeleteTextures(1, &pTexture);
                 pSurface = 0;
             }
         }
@@ -299,6 +301,12 @@ void CTexture::Load()
         // Sequence
         string256 buffer;
         IReader* _fs = FS.r_open(fn);
+        if (!_fs)
+        {
+            Msg("! Cannot open texture sequence [%s]", fn);
+            PostLoad();
+            return;
+        }
 
         flags.seqCycles = FALSE;
         _fs->r_string(buffer, sizeof buffer);
@@ -307,7 +315,14 @@ void CTexture::Load()
             flags.seqCycles = TRUE;
             _fs->r_string(buffer, sizeof buffer);
         }
-        u32 fps = atoi(buffer);
+        const int fps = atoi(buffer);
+        if (fps <= 0 || fps > 1000)
+        {
+            Msg("! Invalid texture sequence rate [%s]", fn);
+            FS.r_close(_fs);
+            PostLoad();
+            return;
+        }
         seqMSPF = 1000 / fps;
 
         while (!_fs->eof())
@@ -366,6 +381,9 @@ void CTexture::Unload()
     }
 
     CHK_GL(glDeleteTextures(1, &pSurface));
+    pSurface = 0;
+    desc_cache = 0;
+    flags.MemoryUsage = 0;
     if (pBuffer)
     {
         CHK_GL(glDeleteBuffers(1, &pBuffer));
