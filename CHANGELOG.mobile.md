@@ -1,5 +1,10 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.6.14 — World Streaming & Memory Management
+
+- RC6.14 tracks full mapped lengths separately from logical file/window lengths, unmaps exact regions, bounds archive entries before mapping and uses checked LZO decompression, releases failed allocations, handles empty archive entries, null mapping failures and stream close. Stream reads use bounded windows within the logical file, do not remap at exact EOF, support checked forward/backward seeking, and assemble strings safely across windows. Debug stream build-copy uses bounded 64 KiB buffers rather than full-file allocations. No changes to original archive formats, graphics, gameplay, AI or level assets; no background streaming architecture, native build or measured RAM/loading improvements.
+- Manual-only build and disabled publication retained.
+
 ## 1.0.1-rc.6.13 — Shader Cache & Loading Optimization
 
 - RC6.13 adds a versioned disposable GL program binary cache for separate shader programs and monolithic linked programs, using the actual expanded shader text, stage/order, compiler options and GPU/driver fingerprint. Checks supported binary formats and entrypoints, fixed-size headers, bounded payload lengths and checksums; rejected binaries fall back to source compilation/linking. Stores actual returned binary length. Keeps shader references when a monolithic link fails. Optional -noshadercache bypasses cache. Monolithic shader stages still compile from source before linking; cache only avoids successful repeated program links. No changes to shader assets, graphics presets or automatic quality selection. Native compilation, cold/warm timing and device validation pending; no FPS gain or faster level loading claimed.

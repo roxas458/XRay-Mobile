@@ -470,12 +470,12 @@ CTempReader::~CTempReader() { xr_free(data); };
 CPackReader::~CPackReader()
 {
 #ifdef FS_DEBUG
-    unregister_file_mapping(base_address, Size);
+    unregister_file_mapping(base_address, mapped_size);
 #endif // DEBUG
 #if defined(XR_PLATFORM_WINDOWS)
     UnmapViewOfFile(base_address);
 #elif defined(XR_PLATFORM_POSIX)
-    ::munmap(base_address, Size);
+    ::munmap(base_address, mapped_size);
 #else
 #   error Select or add implementation for your platform
 #endif

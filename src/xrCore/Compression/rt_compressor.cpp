@@ -43,7 +43,7 @@ bool rtc_decompress_checked(void* dst, size_t dst_len, const void* src, size_t s
         (lzo_byte*)dst, &out_size, nullptr);
     if (result != LZO_E_OK || out_size != dst_len)
     {
-        Msg("! Save decompression rejected: result=%d, expected=%zu, actual=%zu", result, dst_len, (size_t)out_size);
+        Msg("! Checked decompression rejected: result=%d, expected=%zu, actual=%zu", result, dst_len, (size_t)out_size);
         return false;
     }
     return true;

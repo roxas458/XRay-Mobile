@@ -1533,22 +1533,41 @@ template <typename T> void CLocatorAPI::file_from_cache(T*& R, pstr fname, const
 
 void CLocatorAPI::file_from_archive(IReader*& R, pcstr fname, const file& desc)
 {
-    // Archived one
+    // Validate the archive index and range before mapping, using size_t
+    // arithmetic so 32-bit on-disk offsets cannot wrap on ARM64.
+    R = nullptr;
+    if (desc.vfs >= m_archives.size())
+        return;
     archive& A = m_archives[desc.vfs];
-    size_t start = desc.ptr / dwAllocGranularity * dwAllocGranularity;
-    size_t end = (desc.ptr + desc.size_compressed) / dwAllocGranularity;
-    if ((desc.ptr + desc.size_compressed) % dwAllocGranularity)
-        end += 1;
-    end *= dwAllocGranularity;
-    if (end > A.size)
-        end = A.size;
-    const size_t sz = end - start;
+    const size_t offset = desc.ptr;
+    const size_t compressed = desc.size_compressed;
+    if (offset > A.size || compressed > A.size - offset || !dwAllocGranularity)
+    {
+        Msg("! Invalid archive entry range: %s", fname);
+        return;
+    }
+    if (!compressed)
+    {
+        if (!desc.size_real)
+            R = xr_new<CTempReader>(xr_alloc<u8>(1), 0, 0);
+        return;
+    }
+    const size_t start = offset / dwAllocGranularity * dwAllocGranularity;
+    const size_t sz = offset - start + compressed;
 #if defined(XR_PLATFORM_WINDOWS)
     u8* ptr = (u8*)MapViewOfFile(A.hSrcMap, FILE_MAP_READ, 0, start, sz);
-    VERIFY3(ptr, "cannot create file mapping on file", fname);
+    if (!ptr)
+    {
+        Msg("! Cannot map archive entry: %s", fname);
+        return;
+    }
 #elif defined(XR_PLATFORM_POSIX)
     u8* ptr = (u8*)::mmap(NULL, sz, PROT_READ, MAP_SHARED, A.hSrcFile, start);
-    VERIFY3(ptr && ptr != MAP_FAILED, "cannot create file mapping on file", fname);
+    if (ptr == MAP_FAILED)
+    {
+        Msg("! Cannot map archive entry: %s", fname);
+        return;
+    }
 #else
 #   error Select or add implementation for your platform
 #endif
@@ -1563,14 +1582,19 @@ void CLocatorAPI::file_from_archive(IReader*& R, pcstr fname, const file& desc)
     size_t ptr_offs = desc.ptr - start;
     if (desc.size_real == desc.size_compressed)
     {
-        R = xr_new<CPackReader>(ptr, ptr + ptr_offs, desc.size_real);
+        R = xr_new<CPackReader>(ptr, ptr + ptr_offs, desc.size_real, sz);
         return;
     }
 
     // Compressed
     u8* dest = xr_alloc<u8>(desc.size_real);
-    rtc_decompress(dest, desc.size_real, ptr + ptr_offs, desc.size_compressed);
-    R = xr_new<CTempReader>(dest, desc.size_real, 0);
+    if (rtc_decompress_checked(dest, desc.size_real, ptr + ptr_offs, desc.size_compressed))
+        R = xr_new<CTempReader>(dest, desc.size_real, 0);
+    else
+    {
+        xr_free(dest);
+        Msg("! Invalid compressed archive entry: %s", fname);
+    }
 #if defined(XR_PLATFORM_WINDOWS)
     UnmapViewOfFile(ptr);
 #elif defined(XR_PLATFORM_POSIX)
@@ -1586,7 +1610,15 @@ void CLocatorAPI::file_from_archive(IReader*& R, pcstr fname, const file& desc)
 
 void CLocatorAPI::file_from_archive(CStreamReader*& R, pcstr fname, const file& desc)
 {
+    R = nullptr;
+    if (desc.vfs >= m_archives.size())
+        return;
     archive& A = m_archives[desc.vfs];
+    if (size_t(desc.ptr) > A.size || size_t(desc.size_compressed) > A.size - size_t(desc.ptr))
+    {
+        Msg("! Invalid streaming archive entry range: %s", fname);
+        return;
+    }
     R_ASSERT2(desc.size_compressed == desc.size_real,
         make_string("cannot use stream reading for compressed data %s, do not compress data to be streamed", fname));
 
@@ -1603,10 +1635,19 @@ void CLocatorAPI::file_from_archive(CStreamReader*& R, pcstr fname, const file& 
 void CLocatorAPI::copy_file_to_build(IWriter* W, IReader* r) { W->w(r->pointer(), r->length()); }
 void CLocatorAPI::copy_file_to_build(IWriter* W, CStreamReader* r)
 {
-    const size_t buffer_size = r->length();
-    u8* buffer = xr_alloc<u8>(buffer_size);
-    r->r(buffer, buffer_size);
-    W->w(buffer, buffer_size);
+    // Debug build-copy must not allocate an entire level file in one block.
+    constexpr size_t block_size = 64 * 1024;
+    const size_t capacity = std::min(block_size, r->length());
+    if (!capacity)
+        return;
+    u8* buffer = xr_alloc<u8>(capacity);
+    r->seek(0);
+    while (r->elapsed() > 0)
+    {
+        const size_t count = std::min(capacity, static_cast<size_t>(r->elapsed()));
+        r->r(buffer, count);
+        W->w(buffer, count);
+    }
     xr_free(buffer);
     r->seek(0);
 }
@@ -1744,7 +1785,7 @@ T* CLocatorAPI::r_open_impl(pcstr path, pcstr _fname)
         file actual = *desc;
         actual.size_real = actual.size_compressed = static_cast<u32>(st.st_size);
         file_from_cache_impl(R, physical, actual);
-        if (m_Flags.test(flDumpFileActivity)) _register_open_file(R, fname);
+        if (R && m_Flags.test(flDumpFileActivity)) _register_open_file(R, fname);
         return R;
     }
 #endif
@@ -1758,7 +1799,7 @@ T* CLocatorAPI::r_open_impl(pcstr path, pcstr _fname)
         copy_file_to_build(R, source_name);
 #endif // DEBUG
 
-    if (m_Flags.test(flDumpFileActivity))
+    if (R && m_Flags.test(flDumpFileActivity))
         _register_open_file(R, fname);
 
     return (R);
@@ -1776,10 +1817,13 @@ void CLocatorAPI::r_close(IReader*& fs)
 
 void CLocatorAPI::r_close(CStreamReader*& fs)
 {
+    if (!fs)
+        return;
     if (m_Flags.test(flDumpFileActivity))
         _unregister_open_file(fs);
 
     fs->close();
+    fs = nullptr;
 }
 
 IWriter* CLocatorAPI::w_open(pcstr path, pcstr _fname)

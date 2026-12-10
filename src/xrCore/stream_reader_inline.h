@@ -13,13 +13,24 @@ IC const int& CStreamReader::file_mapping_handle() const { return (m_file_mappin
 #   error Select or add implementation for your platform
 #endif
 
+IC void CStreamReader::unmap()
+{
+    if (m_mapped_size && m_current_map_view_of_file)
+    {
 #if defined(XR_PLATFORM_WINDOWS)
-IC void CStreamReader::unmap() { UnmapViewOfFile(m_current_map_view_of_file); }
+        UnmapViewOfFile(m_current_map_view_of_file);
 #elif defined(XR_PLATFORM_POSIX)
-IC void CStreamReader::unmap() { ::munmap(const_cast<u8*>(m_current_map_view_of_file), m_current_window_size); }
+        if (m_current_map_view_of_file != MAP_FAILED)
+            ::munmap(m_current_map_view_of_file, m_mapped_size);
 #else
 #   error Select or add implementation for your platform
 #endif
+    }
+    m_current_map_view_of_file = nullptr;
+    m_mapped_size = 0;
+    m_current_window_size = 0;
+    m_start_pointer = m_current_pointer = &m_empty;
+}
 IC void CStreamReader::remap(const size_t& new_offset)
 {
     unmap();
@@ -34,7 +45,16 @@ IC intptr_t CStreamReader::elapsed() const
 }
 
 IC const size_t& CStreamReader::length() const { return m_file_size; }
-IC void CStreamReader::seek(const int& offset) { advance(offset - tell()); }
+IC void CStreamReader::seek(size_t offset)
+{
+    R_ASSERT(offset <= m_file_size);
+    if (offset >= m_current_offset_from_start && offset - m_current_offset_from_start <= m_current_window_size)
+    {
+        m_current_pointer = m_start_pointer + (offset - m_current_offset_from_start);
+        return;
+    }
+    remap(offset);
+}
 IC size_t CStreamReader::tell() const
 {
     VERIFY(m_current_pointer >= m_start_pointer);

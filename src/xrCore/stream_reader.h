@@ -17,11 +17,13 @@ private:
     size_t m_window_size;
 
 private:
-    size_t m_current_offset_from_start;
-    size_t m_current_window_size;
-    u8* m_current_map_view_of_file;
-    u8* m_start_pointer;
-    u8* m_current_pointer;
+    size_t m_current_offset_from_start{};
+    size_t m_current_window_size{};
+    size_t m_mapped_size{};
+    u8* m_current_map_view_of_file{};
+    u8 m_empty{};
+    u8* m_start_pointer{&m_empty};
+    u8* m_current_pointer{&m_empty};
 
 private:
     void map(const size_t& new_offset);
@@ -52,12 +54,12 @@ public:
 #endif
     IC intptr_t elapsed() const;
     IC const size_t& length() const;
-    IC void seek(const int& offset);
+    IC void seek(size_t offset);
     IC size_t tell() const;
     IC void close();
 
 public:
-    void advance(const int& offset);
+    void advance(intptr_t offset);
     void r(void* buffer, size_t buffer_size) override;
     CStreamReader* open_chunk(const size_t& chunk_id);
     u32 find_chunk(u32 ID, bool* bCompressed = nullptr);

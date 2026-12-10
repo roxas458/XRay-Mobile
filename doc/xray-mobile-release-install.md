@@ -71,3 +71,5 @@ RC6.11: on a fresh install verify None is selected even on low-RAM devices. An e
 RC6.12: compare grass-heavy scenes at identical camera, weather, density and graphics settings. Verify still/waving grass, full and partial batches, separate/monolithic shader paths, GL errors, modded shaders, frame times and screenshots for all titles. Check that None remains the fresh-install graphics default. No native build or measured performance improvement claimed.
 
 RC6.13: compare first launch and repeat launch with identical settings; compare -noshadercache, cold and warm cache. Verify shader changes/mods, driver/backend switches and corrupt/truncated cache recovery in each title. New cache directory shaders_cache_oxr_v2 under game app data is disposable. Old cache is not used. No measured timings or native validation yet.
+
+RC6.14: verify repeated level loading, archive and loose-file/mod loading, save reload, transitions and long sessions for each game. Compare mapped memory/PSS and frame timing with identical settings; include logs for corrupted archive rejection or stream bounds failures. Native compilation and device tests pending.
