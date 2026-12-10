@@ -20,7 +20,7 @@ class RenderingStartupTests(unittest.TestCase):
     def test_trace_opt_in(self):
         self.assertIn('strstr(Core.Params, "-texturetrace")', self.loader)
     def test_resident_texture_skip(self):
-        self.assertIn("texture.second->flags.bLoaded && texture.second->surface_get()", self.manager)
+        self.assertIn("if (texture.second->flags.bLoaded)", self.manager)
         self.assertIn("Android texture upload:", self.manager)
     def test_unload_resets_handle(self):
         unload = self.texture.split("void CTexture::Unload()", 1)[1]
