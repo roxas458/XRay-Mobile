@@ -1,5 +1,13 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.5.6 — Runtime Compatibility & Engine Polish
+
+- Handle real single-tile SoC UI atlas entries without attempting to load nonexistent three-segment assets. Guard zero-area UI geometry and missing default texture names.
+- Remove redundant graph probes with discarded results, reset direction signs per candidate, initialize path parameters and guard empty or too-short trajectory buffers. Keep genuine navigation failures visible.
+- Batch ordinary native log writes (64 lines or 500 ms when messages arrive) and logcat writes (32 lines or 250 ms when messages arrive); keep explicit forced flushing, critical-line flushing, and closing flushes.
+- Find native engine logs under the standard _appdata_/logs path as well as known legacy locations; avoid diagnosing startup failure from missing files alone. Exports retain prior session logs if found.
+- Add 11 source regression checks. RC5.4–RC5.6 have not yet been compiled or tested on Android; missing original audio/animation assets and map overlaps remain unresolved. No automatic APK build or publication.
+
 ## 1.0.1-rc.5.5 — Frame Pacing & Runtime Compatibility
 
 - RC5.3 tester logs on Moto G200 5G confirm SoC reaches gameplay, creates a save and loads the first level; startup model/texture prefetch was about 50 seconds. Real frame work varied substantially.
