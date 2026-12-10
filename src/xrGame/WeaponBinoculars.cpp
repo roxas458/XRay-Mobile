@@ -95,14 +95,16 @@ void CWeaponBinoculars::UpdateCL()
 bool CWeaponBinoculars::render_item_ui_query()
 {
     bool b_is_active_item = m_pInventory && m_pInventory->ActiveItem() == this;
-    return b_is_active_item && H_Parent() && IsZoomed() && !IsRotatingToZoom() && m_binoc_vision;
+    return b_is_active_item && H_Parent() && IsZoomed() && !IsRotatingToZoom() &&
+        (m_binoc_vision || inherited::render_item_ui_query());
 }
 
 void CWeaponBinoculars::render_item_ui()
 {
-    if (render_item_ui_query())
+    if (m_binoc_vision && render_item_ui_query())
         m_binoc_vision->Draw();
-    inherited::render_item_ui();
+    if (m_pInventory && inherited::render_item_ui_query())
+        inherited::render_item_ui();
 }
 
 void GetZoomData(const float scope_factor, float& delta, float& min_zoom_factor)
