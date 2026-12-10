@@ -82,7 +82,7 @@ void SBinocVisibleObj::Update()
 
     m_flags.set(flVisObjNotValid, true);
 
-    if (!m_object->Visual())
+    if (!m_object || !m_object->Visual())
         return;
 
     Fbox b = m_object->Visual()->getVisData().box;
@@ -219,7 +219,10 @@ void CBinocularsVision::Update()
         }
     }
     if (!pActor)
+    {
+        delete_data(m_active_objects);
         return;
+    }
     //-----------------------------------------------------
     const CVisualMemoryManager::VISIBLES& vVisibles = pActor->memory().visual().objects();
 
@@ -231,7 +234,9 @@ void CBinocularsVision::Update()
     for (; v_it != vVisibles.end(); ++v_it)
     {
         const IGameObject* _object_ = (*v_it).m_object;
-        if (!pActor->memory().visual().visible_right_now(smart_cast<const CGameObject*>(_object_)))
+        if (!_object_) continue;
+        const auto* game_object = smart_cast<const CGameObject*>(_object_);
+        if (!game_object || !pActor->memory().visual().visible_right_now(game_object))
             continue;
 
         IGameObject* object_ = const_cast<IGameObject*>(_object_);
@@ -260,12 +265,15 @@ void CBinocularsVision::Update()
             m_sounds.PlaySound("found_snd", Fvector().set(0, 0, 0), nullptr, true);
         }
     }
-    std::sort(m_active_objects.begin(), m_active_objects.end());
-
-    while (m_active_objects.size() && m_active_objects.back()->m_flags.test(flVisObjNotValid))
+    // Remove all invalid objects, independent of pointer allocation order.
+    for (auto iter = m_active_objects.begin(); iter != m_active_objects.end();)
     {
-        xr_delete(m_active_objects.back());
-        m_active_objects.pop_back();
+        if ((*iter)->m_flags.test(flVisObjNotValid))
+        {
+            xr_delete(*iter);
+            iter = m_active_objects.erase(iter);
+        }
+        else ++iter;
     }
 
     it = m_active_objects.begin();
@@ -304,5 +312,6 @@ void CBinocularsVision::remove_links(IGameObject* object)
     if (I == m_active_objects.end())
         return;
 
+    xr_delete(*I);
     m_active_objects.erase(I);
 }
