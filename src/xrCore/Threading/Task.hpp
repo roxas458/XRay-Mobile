@@ -184,7 +184,7 @@ public:
     [[nodiscard]]
     auto GetJobsCount() const noexcept
     {
-        return m_data.jobs.load(std::memory_order_relaxed);
+        return m_data.jobs.load(std::memory_order_acquire);
     }
 
     [[nodiscard]]
@@ -199,12 +199,14 @@ private:
     {
         m_data.call(*this);
 
-        for (Task* it = this; ; it = it->m_data.parent)
+        for (Task* it = this; it; )
         {
-            const auto unfinishedJobs = it->m_data.jobs.fetch_sub(1, std::memory_order_acq_rel) - 1; // fetch_sub returns previous value
+            // Read parent before publishing completion: the finished slot can be reused.
+            Task* parent = it->m_data.parent;
+            const auto unfinishedJobs = it->m_data.jobs.fetch_sub(1, std::memory_order_acq_rel) - 1;
             VERIFY2(unfinishedJobs >= 0, "The same task was executed two times.");
-            if (unfinishedJobs || !it->m_data.parent)
-                break;
+            if (unfinishedJobs) break;
+            it = parent;
         }
     }
 };

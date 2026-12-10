@@ -38,7 +38,7 @@ public:
 public:
     constexpr TaskRange() = default;
     constexpr TaskRange(T begin, T end) : m_begin(begin), m_end(end),
-        m_grain(size() / (TaskScheduler ? TaskScheduler->GetWorkersCount() : std::thread::hardware_concurrency()))
+        m_grain(size() / TaskSchedulingPolicy::WorkerCount(TaskScheduler ? TaskScheduler->GetWorkersCount() : std::thread::hardware_concurrency()))
     {
         if (m_grain <= 0)
             m_grain = 1;

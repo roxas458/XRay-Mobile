@@ -61,17 +61,18 @@ bool Event::Wait(u32 millisecondsTimeout) noexcept
 
     timespec ts;
     clock_gettime(CLOCK_REALTIME, &ts);
-    ts.tv_nsec += (long) millisecondsTimeout * 1000 * 1000;
-    if(ts.tv_nsec > 1000000000)
+    ts.tv_sec += millisecondsTimeout / 1000;
+    ts.tv_nsec += static_cast<long>(millisecondsTimeout % 1000) * 1000000L;
+    if (ts.tv_nsec >= 1000000000L)
     {
-        ts.tv_nsec -= 1000000000;
-        ts.tv_sec += 1;
+        ts.tv_nsec -= 1000000000L;
+        ++ts.tv_sec;
     }
 
     while(!m_id.signaled)
     {
         int res = pthread_cond_timedwait(&m_id.cond, &m_id.mutex, &ts);
-        if(res == ETIMEDOUT)
+        if (res != 0)
         {
             result = m_id.signaled;
             break;

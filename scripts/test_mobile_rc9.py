@@ -20,5 +20,8 @@ class RC9Tests(unittest.TestCase):
         self.assertIn("!destinationRect.in(pos)",read("src/xrGame/UIDialogHolder.cpp"))
         self.assertIn("if (!w || m_drag_item) return;",read("src/xrGame/ui/UIDragDropListEx.cpp"))
     def test_version(self):
-        self.assertIn('versionName "1.0.1-rc.9"',read("android/app/build.gradle"))
+        import re
+        m=re.search(r"\bversionCode\s+(\d+)",read("android/app/build.gradle"))
+        self.assertIsNotNone(m)
+        self.assertGreaterEqual(int(m.group(1)),53)
 if __name__=="__main__": unittest.main()

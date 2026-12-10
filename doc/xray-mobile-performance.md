@@ -17,3 +17,7 @@ The first 0.9.0 attempt passed all 157 host checks and installed the Android too
 ## RC9 stability baseline
 
 RC9 begins engine stability work: nonblocking watchdog checkpoints, bounded work/cadence percentiles, invalid Android surface size guard, direct-touch generation invalidation on input focus changes, adjacent hover coalescing, drag start/drop guards, and redundant drag destination callback removal. Fast drops with stale destinations are cancelled rather than applied to the wrong list. No intentional change to graphics quality, FPS caps, A-Life budgets, physics, save format or Lua. Full Android/native compilation, actual FPS/RAM comparisons and device validation pending.
+
+## RC9.1 — CPU scheduler
+
+RC9.1 replaces unsafe task-ring publication with a fixed-capacity synchronized FIFO, corrects single-worker and zero-reported-core handling, protects the worker registry and atomic statistics, bounds work stealing to one pass, and uses generation-based worker wakeups. Android task waits help execute work and back off briefly when idle. Task completion uses acquire observation and captures parent before publishing completion. POSIX timed events normalize long timeouts. Core count and game simulation budgets are not reduced. The mutex queue trades some contention for correctness; full engine integration, shutdown stress and measured CPU/FPS impact remain pending.

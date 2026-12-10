@@ -17,6 +17,7 @@
 
 #include "Task.hpp"
 #include "Event.hpp"
+#include "TaskSchedulingPolicy.hpp"
 
 #include <atomic>
 #include <mutex>
@@ -28,9 +29,10 @@ class XRCORE_API TaskManager final
 private:
     xr_vector<TaskWorker*> workers;
     xr_vector<std::thread> workerThreads;
-    std::mutex workersLock;
+    mutable std::mutex workersLock;
+    const size_t workerLimit;
 
-    inline static Event newWorkArrived;
+    inline static TaskSchedulingPolicy::WorkSignal newWorkArrived;
     std::atomic_size_t activeWorkersCount{};
 
     std::atomic_bool shouldPause{};
@@ -99,7 +101,10 @@ public:
     void Wait(const Task& task, bool updateSystemEvents = false) const;
     bool ExecuteOneTask() const;
 
-    void Pause(bool pause) { shouldPause.store(pause, std::memory_order_release); }
+    void Pause(bool pause) {
+        shouldPause.store(pause, std::memory_order_release);
+        if (!pause) newWorkArrived.notify(true);
+    }
 
 public:
     [[nodiscard]] size_t GetWorkersCount() const noexcept;
