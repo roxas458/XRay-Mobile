@@ -76,58 +76,40 @@ static void adopt_cached_program(cpcstr target, GLuint program, void*& result)
 
 class shader_name_holder
 {
-    size_t pos{};
-    string_path name;
+    xr_string name;
 
 public:
-    void append(cpcstr string)
-    {
-        const size_t size = xr_strlen(string);
-        for (size_t i = 0; i < size; ++i)
-        {
-            name[pos] = string[i];
-            ++pos;
-        }
-    }
-
-    void append(u32 value)
-    {
-        name[pos] = '0' + char(value); // NOLINT
-        ++pos;
-    }
-
-    void finish()
-    {
-        name[pos] = '\0';
-    }
-
-    pcstr c_str() const { return name; }
+    void append(cpcstr string) { name += string; }
+    void append(u32 value) { name += char('0' + char(value)); }
+    void finish() {}
+    pcstr c_str() const { return name.c_str(); }
 };
 
 class shader_options_holder
 {
-    size_t pos{};
-    string512 m_options[128];
+    // Do not cap the number or length of options with a stack array.
+    xr_vector<xr_string> m_options;
 
 public:
     void add(cpcstr string)
     {
-        strconcat(m_options[pos++], string, "\n");
+        m_options.emplace_back(string);
+        m_options.back() += '\n';
     }
 
     void add(cpcstr name, cpcstr value)
     {
-        // It's important to have postfix increment!
-        strconcat(m_options[pos++], "#define ", name, "\t", value, "\n");
+        xr_string option = "#define ";
+        option += name;
+        option += '\t';
+        option += value;
+        option += '\n';
+        m_options.push_back(std::move(option));
     }
 
-    void finish()
-    {
-        m_options[pos][0] = '\0';
-    }
-
-    [[nodiscard]] size_t size() const { return pos; }
-    string512& operator[](size_t idx) { return m_options[idx]; }
+    void finish() {}
+    [[nodiscard]] size_t size() const { return m_options.size(); }
+    pcstr operator[](size_t idx) const { return m_options[idx].c_str(); }
 };
 
 class shader_sources_manager

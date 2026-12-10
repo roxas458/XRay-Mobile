@@ -19,6 +19,7 @@
 #include "file_stream_reader.h"
 #include "xrCore/Threading/Lock.hpp"
 #include "Crypto/trivial_encryptor.h"
+#include <mutex>
 #if defined(XR_PLATFORM_ANDROID)
 #include <fstream>
 #include <cstdlib>
@@ -82,13 +83,7 @@ struct eq_fname_check
 };
 
 XRCORE_API xr_vector<_open_file> g_open_files;
-
-void _check_open_file(const shared_str& _fname)
-{
-    auto it = std::find_if(g_open_files.begin(), g_open_files.end(), eq_fname_check(_fname));
-    if (it != g_open_files.end())
-        Log("file opened at least twice", _fname.c_str());
-}
+static std::mutex g_open_files_mutex;
 
 _open_file& find_free_item(const shared_str& _fname)
 {
@@ -109,37 +104,43 @@ void setup_reader(IReader* _r, _open_file& _of) { _of._reader = _r; }
 template <typename T>
 void _register_open_file(T* _r, pcstr _fname)
 {
-    Lock _lock;
-    _lock.Enter();
-
+    if (!_r)
+        return;
     shared_str f = _fname;
-    _check_open_file(f);
-
-    _open_file& _of = find_free_item(_fname);
-    setup_reader(_r, _of);
-    _of._used += 1;
-
-    _lock.Leave();
+    bool duplicate = false;
+    {
+        std::lock_guard<std::mutex> guard(g_open_files_mutex);
+        duplicate = std::find_if(g_open_files.begin(), g_open_files.end(), eq_fname_check(f)) != g_open_files.end();
+        _open_file& _of = find_free_item(_fname);
+        setup_reader(_r, _of);
+        _of._used += 1;
+    }
+    // Logging may use the filesystem; do it outside the registry lock.
+    if (duplicate)
+        Log("file opened at least twice", f.c_str());
 }
 
 template <typename T>
 void _unregister_open_file(T* _r)
 {
-    Lock _lock;
-    _lock.Enter();
-
+    if (!_r)
+        return;
+    std::lock_guard<std::mutex> guard(g_open_files_mutex);
     auto it = std::find_if(g_open_files.begin(), g_open_files.end(), eq_pointer<T>(_r));
-    VERIFY(it != g_open_files.end());
-    _open_file& _of = *it;
-    _of._reader = nullptr;
-    _lock.Leave();
+    if (it != g_open_files.end())
+        it->_reader = nullptr;
 }
 
 XRCORE_API void _dump_open_files(int mode)
 {
+    xr_vector<_open_file> snapshot;
+    {
+        std::lock_guard<std::mutex> guard(g_open_files_mutex);
+        snapshot = g_open_files;
+    }
     if (mode == 1)
     {
-        for (const auto& file : g_open_files)
+        for (const auto& file : snapshot)
         {
             Log("----opened files");
             if (file._reader != nullptr)
@@ -149,13 +150,13 @@ XRCORE_API void _dump_open_files(int mode)
     else
     {
         Log("----un-used");
-        for (const auto& file : g_open_files)
+        for (const auto& file : snapshot)
         {
             if (file._reader == nullptr)
                 Msg("[%d] fname:%s", file._used, file._fn.c_str());
         }
     }
-    Log("----total count = ", g_open_files.size());
+    Log("----total count = ", snapshot.size());
 }
 
 CLocatorAPI::CLocatorAPI() :

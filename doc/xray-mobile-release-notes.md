@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC7.1 — In-Game FPS Counter
+# XRay-Mobile 1.0.1 RC7.2 — Prebuild Stability Audit
 
 Unofficial native Android development fork of Eternal-Entropia/openxray-android, based on OpenXRay; credit to the upstream developers. Not affiliated with GSC Game World.
 
@@ -53,3 +53,5 @@ RC6.15 audits previous changes and hardens chunk lookup against truncated header
 RC7 consolidates RC5–RC6.15 into a manual validation candidate. Fixes stale CI badging versionCode (33 versus 41 in RC6.15) by deriving version, code, artifact and APK filenames from Gradle. Adds metadata tests and explicit checks for both packaged vegetation shaders in each title; updates the old texture-memory test to match retained mip accounting. Repository tree review confirms required mode configurations, script files and 444 GL shader files per title; no retail .db/.xdb entries under res. Host Java policy suites passed 45 cases using copies verified against the repository blob hashes. Full native compile, packaged APK checks, device gameplay, performance and long-session validation are pending. Manual dispatch only; publication disabled; original graphics settings unchanged.
 
 RC7.1 adds an optional Show FPS counter checkbox in Engine (off by default), saves the choice, applies native rs_fps after user.ltx and uses existing measured engine FPS, not the configured cap. Mobile counter is right-aligned near the top edge with resolution-relative sizing. Full stats and logging are independent. Console rs_fps on/off remains usable during a session; launcher choice is reapplied at next launch. Native compilation and on-device HUD positioning remain unverified.
+
+RC7.2 replaces fixed shader option/name arrays with dynamic strings, serializes the diagnostic open-file registry with one shared mutex (logs outside lock, snapshot for dumps), and recognizes FPS launch flags at argument boundaries including end of command line. These are targeted source fixes, not proof of bug-free runtime. Graphics, FPS defaults and manual development workflow remain unchanged.

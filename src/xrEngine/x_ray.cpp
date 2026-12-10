@@ -287,9 +287,17 @@ CApplication::CApplication(pcstr commandLine, GameModule* game, const std::array
 #if defined(XR_PLATFORM_ANDROID)
     // Apply after user.ltx so the launcher choice is not overwritten by an
     // old saved rs_fps value. Neither option enables full engine statistics.
-    if (strstr(Core.Params, "-mobile_show_fps "))
+    const auto hasFpsFlag = [](pcstr flag)
+    {
+        const size_t length = strlen(flag);
+        for (pcstr pos = Core.Params; (pos = strstr(pos, flag)) != nullptr; pos += length)
+            if ((pos == Core.Params || pos[-1] == ' ') && (pos[length] == ' ' || pos[length] == '\0'))
+                return true;
+        return false;
+    };
+    if (hasFpsFlag("-mobile_show_fps"))
         Console->Execute("rs_fps on");
-    else if (strstr(Core.Params, "-mobile_hide_fps "))
+    else if (hasFpsFlag("-mobile_hide_fps"))
         Console->Execute("rs_fps off");
 #endif
     InitializeDiscord();

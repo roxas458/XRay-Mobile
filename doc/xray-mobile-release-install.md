@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC7.1 — Installation and testing
+# XRay-Mobile 1.0.1 RC7.2 — Installation and testing
 
 ## Requirements
 - Android 7.0+ (API 24+), ARM64 Android OS, OpenGL ES 3.0+.
@@ -79,3 +79,5 @@ RC6.15: validate startup and repeat launch, archive/loose resources, malformed m
 RC7: see VALIDATION.md (doc/xray-mobile-rc7-validation.md in the repository). Keep separate data folders and test each campaign independently. No release sign-off until the APK checks and device matrix are complete.
 
 RC7.1: Engine > Show FPS counter. Enable or disable before launch; test in each campaign at 360p, 480p and normal resolution. Compare displayed measured FPS with logs where available; ensure no clipping or overlap with touch controls. The launcher checkbox is independent of frame rate limits and thermal logging.
+
+RC7.2: validate shader options, optional file diagnostics and FPS toggle. See the RC7 device matrix. Do not treat successful compilation as campaign validation.

@@ -1,5 +1,9 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.7.2 — Prebuild Stability Audit
+
+- RC7.2 replaces fixed shader option/name arrays with dynamic strings, serializes the diagnostic open-file registry with one shared mutex (logs outside lock, snapshot for dumps), and recognizes FPS launch flags at argument boundaries including end of command line. These are targeted source fixes, not proof of bug-free runtime. Graphics, FPS defaults and manual development workflow remain unchanged.
+
 ## 1.0.1-rc.7.1 — In-Game FPS Counter
 
 - RC7.1 adds an optional Show FPS counter checkbox in Engine (off by default), saves the choice, applies native rs_fps after user.ltx and uses existing measured engine FPS, not the configured cap. Mobile counter is right-aligned near the top edge with resolution-relative sizing. Full stats and logging are independent. Console rs_fps on/off remains usable during a session; launcher choice is reapplied at next launch. Native compilation and on-device HUD positioning remain unverified.

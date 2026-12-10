@@ -24,6 +24,8 @@ class FpsCounterTests(unittest.TestCase):
     def test_override_after_config(self):
         self.assertLess(START.index("    execUserScript();"), START.index('Console->Execute("rs_fps on")'))
         self.assertIn('Console->Execute("rs_fps off")', START)
+        self.assertIn('hasFpsFlag("-mobile_show_fps")', START)
+        self.assertIn("pos[length] == '\\0'", START)
     def test_measured_fps(self):
         self.assertIn("const float measured = Device.GetStats().fFPS;", STATS)
         self.assertIn("psDeviceFlags.test(rsShowFPS) && fpsFont", STATS)
