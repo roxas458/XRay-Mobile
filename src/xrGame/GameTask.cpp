@@ -274,6 +274,8 @@ void CGameTask::Load(const TASK_ID& id)
 
 void SGameTaskObjective::SetTaskState(ETaskState state)
 {
+    // Reentrant or repeated completion must not run rewards/callbacks twice.
+    if (m_task_state == state) return;
     m_task_state = state;
     if ((m_task_state == eTaskStateFail) || (m_task_state == eTaskStateCompleted))
     {
@@ -334,6 +336,11 @@ TASK_OBJECTIVE_ID CGameTask::GetObjectivesCount(bool without_root /*= false*/) c
 
 void CGameTask::SetTaskState(ETaskState state, TASK_OBJECTIVE_ID objective_id)
 {
+    if (objective_id >= GetObjectivesCount())
+    {
+        Msg("! Invalid objective %u in task [%s]", unsigned(objective_id), m_ID.c_str());
+        return;
+    }
     Objective(objective_id).SetTaskState(state);
 
     // Set state for task and all sub-tasks
@@ -569,8 +576,8 @@ bool SGameTaskObjective::CheckFunctions(const task_state_functors& v) const
     task_state_functors::const_iterator it = v.begin();
     for (; it != v.end(); ++it)
     {
-        if ((*it).is_valid())
-            res = (*it)(m_parent->m_ID.c_str());
+        if (!(*it).is_valid()) return false;
+        res = (*it)(m_parent->m_ID.c_str());
         if (!res)
             break;
     }
