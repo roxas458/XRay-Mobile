@@ -27,6 +27,7 @@
 | 30-minute continuous session | NOT RUN | NOT RUN | NOT RUN |
 | Manual Ultra Low selection and return | NOT RUN | NOT RUN | NOT RUN |
 | FPS counter toggle, measured FPS, readability | NOT RUN | NOT RUN | NOT RUN |
+| Optional Native Mobile Experience off/on, captions, menu sensitivity | NOT RUN | NOT RUN | NOT RUN |
 
 Run the matrix on a representative ARM64/GLES device, then repeat important rows on distinct low-memory and GPU/driver configurations where available. Neither universal compatibility nor support for ARMv7/GLES2 is claimed.
 

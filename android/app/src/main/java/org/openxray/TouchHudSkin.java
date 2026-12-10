@@ -7,6 +7,9 @@ import android.graphics.Typeface;
 /** Shared vector skin: no bitmaps, per-frame allocations, or additional render surface. */
 final class TouchHudSkin {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private boolean nativeMobileExperience;
+
+    void setNativeMobileExperience(boolean enabled) { nativeMobileExperience = enabled; }
 
     TouchHudSkin() {
         paint.setStrokeCap(Paint.Cap.ROUND);
@@ -33,7 +36,21 @@ final class TouchHudSkin {
         color(accent, pressed || selected ? 245 : 140, opacity, Paint.Style.STROKE, selected ? .075f : .042f);
         c.drawCircle(0, 0, .94f, paint);
         color(accent, 240, opacity, Paint.Style.STROKE, .085f);
-        drawIcon(c, id, label);
+        String caption = nativeMobileExperience ? MobileUiPolicy.controlCaption(id) : null;
+        if (caption != null) {
+            // Reserve room inside the same circular touch target for a short label.
+            c.save();
+            c.translate(0, -.18f);
+            c.scale(.72f, .72f);
+            drawIcon(c, id, label);
+            c.restore();
+            color(accent, 245, opacity, Paint.Style.FILL, 0);
+            paint.setTextSize(.29f);
+            paint.setTextSize(MobileUiPolicy.fitText(.29f, paint.measureText(caption), 1.36f));
+            c.drawText(caption, 0, .52f, paint);
+        } else {
+            drawIcon(c, id, label);
+        }
         c.restore();
     }
 

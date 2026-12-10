@@ -2,4 +2,6 @@
 <resources>
     <string name="app_name">XRay-Mobile</string>
     <string name="show_fps_counter">Show FPS counter in game</string>
+    <string name="native_mobile_experience">Native Mobile Experience (experimental)</string>
+    <string name="native_mobile_experience_desc">Optional touch HUD captions and independent menu sensitivity. Off preserves the standard controls and original game UI.</string>
 </resources>

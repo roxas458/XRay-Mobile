@@ -4,6 +4,36 @@ package org.openxray;
 final class MobileUiPolicy {
     private MobileUiPolicy() {}
 
+    /** Keep legacy sensitivity exactly when the optional mobile mode is disabled. */
+    static float pointerScale(boolean nativeMobile, boolean menu, float sensitivity, float height, float safeHeight) {
+        if (!nativeMobile) return sensitivity * 720f / Math.max(1f, height);
+        // Menu cursor is independent of gameplay sensitivity. Account for cutouts.
+        float viewport = Float.isFinite(safeHeight) ? Math.max(1f, safeHeight) : Math.max(1f, height);
+        float gain = menu ? 1f : sensitivity;
+        return gain * 720f / viewport;
+    }
+
+    /** Short labels distinguish visually similar icons and remain inside the target. */
+    static String controlCaption(String id) {
+        switch (id) {
+            case "lmb_main": case "lmb_left": return "FIRE";
+            case "rmb_main": return "AIM";
+            case "r": return "LOAD";
+            case "f": return "USE";
+            case "jump": return "JUMP";
+            case "crouch": return "DUCK";
+            case "sprint": return "RUN";
+            case "shift": return "WALK";
+            case "inv": case "menu_inv": return "BAG";
+            case "pda": case "menu_pda": return "PDA";
+            case "menu_back": return "BACK";
+            case "menu_select": return "OK";
+            case "menu_scroll_up": return "UP";
+            case "menu_scroll_down": return "DOWN";
+            default: return null;
+        }
+    }
+
     static final class SafeArea {
         final float left, top, right, bottom;
         SafeArea(int width, int height, int leftInset, int topInset, int rightInset, int bottomInset) {

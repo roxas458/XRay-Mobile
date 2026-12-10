@@ -123,6 +123,7 @@ public class TouchOverlayView extends View {
     private MobileUiPolicy.SafeArea mSafeArea = new MobileUiPolicy.SafeArea(1, 1, 0, 0, 0, 0);
     private int mInsetLeft, mInsetTop, mInsetRight, mInsetBottom;
     private boolean mMenuMode;
+    private boolean mNativeMobileExperience;
     private int mNativeContext = TouchMath.CONTEXT_GAME;
     private int mModePointerId = -1;
 
@@ -208,6 +209,13 @@ public class TouchOverlayView extends View {
         initLayout(w, h);
     }
 
+    public void setNativeMobileExperience(boolean enabled) {
+        if (mNativeMobileExperience == enabled) return;
+        mNativeMobileExperience = enabled;
+        mSkin.setNativeMobileExperience(enabled);
+        reloadLayout();
+    }
+
     public void setLookSensitivity(float sens) {
         this.mLookSensitivity = 1.6f * TouchMath.clamp(sens, 0.1f, 8f, 1f);
     }
@@ -238,9 +246,9 @@ public class TouchOverlayView extends View {
         if (w <= 0 || h <= 0) return;
         mSafeArea = new MobileUiPolicy.SafeArea(w, h, mInsetLeft, mInsetTop, mInsetRight, mInsetBottom);
         float dp = getResources().getDisplayMetrics().density;
-        float chipW = Math.min(mSafeArea.width() * 0.19f, 112 * dp);
+        float chipW = Math.min(mSafeArea.width() * 0.19f, (mNativeMobileExperience ? 128 : 112) * dp);
         float chipH = Math.min(mSafeArea.height() * 0.14f, 44 * dp);
-        float chipX = mSafeArea.x(0.20f);
+        float chipX = mSafeArea.fitX(mSafeArea.x(0.20f), chipW / 2f);
         float chipY = mSafeArea.top + chipH * 0.7f;
         mModeBounds.set(chipX - chipW / 2, chipY - chipH / 2, chipX + chipW / 2, chipY + chipH / 2);
         TouchLayoutConfig.LayoutData layout = TouchLayoutConfig.loadLayout(getContext(), mGameMode);
@@ -457,7 +465,8 @@ public class TouchOverlayView extends View {
                             mLastLookY = y;
                             continue;
                         }
-                        float scale = mLookSensitivity * 720f / Math.max(1, getHeight());
+                        float scale = MobileUiPolicy.pointerScale(mNativeMobileExperience, mMenuMode,
+                                mLookSensitivity, getHeight(), mSafeArea.height());
                         mLookMotion.add((x - mLastLookX) * scale, (y - mLastLookY) * scale * (!mMenuMode && mInvertLookY ? -1f : 1f));
                         mLastLookX = x;
                         mLastLookY = y;
@@ -668,7 +677,8 @@ public class TouchOverlayView extends View {
         mModeText.setAlpha(Math.round(235 * mOverlayAlpha));
         canvas.drawRoundRect(mModeBounds, round, round, mModePaint);
         mModeText.setTextSize(mModeBounds.height() * 0.36f);
-        String label = mMenuMode ? "PLAY" : "MENU";
+        String label = mNativeMobileExperience
+                ? (mMenuMode ? "GAME HUD" : "MENU HUD") : (mMenuMode ? "PLAY" : "MENU");
         mModeText.setTextSize(MobileUiPolicy.fitText(mModeText.getTextSize(), mModeText.measureText(label), mModeBounds.width() * 0.85f));
         canvas.drawText(label, mModeBounds.centerX(), mModeBounds.centerY() - (mModeText.ascent() + mModeText.descent()) / 2f, mModeText);
     }

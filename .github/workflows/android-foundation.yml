@@ -132,6 +132,8 @@ jobs:
         run: python3 scripts/test_mobile_touch_redesign.py
       - name: Test contextual mobile input policies
         run: python3 scripts/test_mobile_contextual_input.py
+      - name: Test optional native mobile experience
+        run: python3 scripts/test_mobile_native_experience.py
       - name: Install Android toolchain
         run: |
           set -euo pipefail
@@ -181,7 +183,7 @@ jobs:
           retention-days: 30
 
   publish-prerelease:
-    # RC7.4 is a tester build; publish only after explicit release approval.
+    # RC8 is a tester build; publish only after explicit release approval.
     if: ${{ false }}
     needs: arm64-debug
     runs-on: ubuntu-24.04

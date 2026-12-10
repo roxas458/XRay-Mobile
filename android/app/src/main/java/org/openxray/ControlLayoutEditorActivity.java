@@ -35,6 +35,7 @@ public class ControlLayoutEditorActivity extends AppCompatActivity {
         setTitle("Controls — " + mGameMode.toUpperCase(java.util.Locale.US));
         mEditorView = findViewById(R.id.editor_canvas);
         mEditorView.setGameMode(mGameMode);
+        mEditorView.setNativeMobileExperience(getIntent().getBooleanExtra("extra_native_mobile_experience", false));
         findViewById(R.id.btn_editor_joystick).setOnClickListener(v -> showJoystickSettings());
         findViewById(R.id.btn_editor_buttons).setOnClickListener(v -> showButtonSettings());
         findViewById(R.id.btn_editor_presets).setOnClickListener(v -> showPresets());

@@ -376,6 +376,22 @@
                         android:textStyle="bold"
                         android:layout_marginBottom="10dp" />
 
+                    <CheckBox
+                        android:id="@+id/check_native_mobile"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="false"
+                        android:text="@string/native_mobile_experience"
+                        android:textColor="#E0E2D6"
+                        android:textSize="14sp" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/native_mobile_experience_desc"
+                        android:textColor="#A7AE9B"
+                        android:textSize="12sp"
+                        android:layout_marginBottom="12dp" />
+
                     <!-- Sensitivity Slider -->
                     <TextView
                         android:id="@+id/label_look_sens"

@@ -24,6 +24,16 @@ public final class MobileUiPolicyTest {
         check(bad.width() == 100 && bad.height() == 50);
         check(MobileUiPolicy.fitText(20, 100, 50) == 10);
         check(MobileUiPolicy.fitText(20, 30, 50) == 20);
+        check(MobileUiPolicy.pointerScale(false, true, 2f, 720, 600) == 2f);
+        check(MobileUiPolicy.pointerScale(false, false, 2f, 720, 600) == 2f);
+        check(MobileUiPolicy.pointerScale(true, true, 2f, 720, 720) == 1f);
+        check(MobileUiPolicy.pointerScale(true, true, 8f, 720, 720) == 1f);
+        check(MobileUiPolicy.pointerScale(true, false, 2f, 720, 720) == 2f);
+        check(Math.abs(MobileUiPolicy.pointerScale(true, false, 2f, 720, 600) - 2.4f) < .001f);
+        check(MobileUiPolicy.pointerScale(true, true, 2f, 720, Float.NaN) == 1f);
+        check("USE".equals(MobileUiPolicy.controlCaption("f")));
+        check("BAG".equals(MobileUiPolicy.controlCaption("menu_inv")));
+        check(MobileUiPolicy.controlCaption("wpn_1") == null);
         MobileUiPolicy.MenuGesture gesture = new MobileUiPolicy.MenuGesture();
         gesture.begin(100, 100, 1000, 10);
         check(!gesture.move(104, 104));

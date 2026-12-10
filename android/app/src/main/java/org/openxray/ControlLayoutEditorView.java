@@ -73,6 +73,11 @@ public class ControlLayoutEditorView extends View {
         mLayout = TouchLayoutConfig.loadLayout(context);
     }
 
+    public void setNativeMobileExperience(boolean enabled) {
+        mSkin.setNativeMobileExperience(enabled);
+        invalidate();
+    }
+
     public void setGameMode(String mode) {
         mGameMode = TouchMath.mode(mode);
         setLayoutData(TouchLayoutConfig.loadLayout(getContext(), mGameMode));

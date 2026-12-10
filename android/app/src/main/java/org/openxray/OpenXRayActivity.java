@@ -942,6 +942,7 @@ public class OpenXRayActivity extends SDLActivity {
             boolean detector = "cop".equals(mode) || "cs".equals(mode);
             AppLog.i("TouchControls", "Detector button enabled: " + detector + " (mode=" + mode + ")");
             mTouchOverlay.setDetectorEnabled(detector);
+            mTouchOverlay.setNativeMobileExperience(intent.getBooleanExtra("extra_native_mobile_experience", false));
             mTouchOverlay.setOverlayAlpha(opacity);
             mTouchOverlay.setControlsScale(scale);
             mTouchOverlay.setLookSensitivity(sens);

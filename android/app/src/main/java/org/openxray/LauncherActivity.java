@@ -69,6 +69,7 @@ public class LauncherActivity extends AppCompatActivity {
     private Spinner mSpinnerPerformance;
     private CheckBox mCheckPerformanceLog;
     private CheckBox mCheckShowFps;
+    private CheckBox mCheckNativeMobile;
     private java.util.List<GraphicsPresetItem> mGraphicsPresetList = new java.util.ArrayList<>();
     private ArrayAdapter<GraphicsPresetItem> mGraphicsPresetAdapter;
     private Spinner mSpinnerResolution;
@@ -311,6 +312,7 @@ public class LauncherActivity extends AppCompatActivity {
         mSpinnerPerformance = findViewById(R.id.spinner_performance);
         mCheckPerformanceLog = findViewById(R.id.check_performance_log);
         mCheckShowFps = findViewById(R.id.check_show_fps);
+        mCheckNativeMobile = findViewById(R.id.check_native_mobile);
         ArrayAdapter<String> performanceAdapter = new ArrayAdapter<>(this, R.layout.item_resolution_spinner, PerformancePolicy.LABELS);
         performanceAdapter.setDropDownViewResource(R.layout.item_resolution_dropdown);
         mSpinnerPerformance.setAdapter(performanceAdapter);
@@ -336,6 +338,7 @@ public class LauncherActivity extends AppCompatActivity {
             mBtnEditTouchLayout.setOnClickListener(v -> {
                 Intent intent = new Intent(this, ControlLayoutEditorActivity.class);
                 intent.putExtra("extra_game_mode", selectedGameMode());
+                intent.putExtra("extra_native_mobile_experience", mCheckNativeMobile.isChecked());
                 startActivity(intent);
             });
         }
@@ -419,6 +422,7 @@ public class LauncherActivity extends AppCompatActivity {
         mSpinnerPerformance.setSelection(PerformancePolicy.profileIndex(mPrefs.getString("performance_profile", "smooth")));
         mCheckPerformanceLog.setChecked(mPrefs.getBoolean("performance_log", false));
         mCheckShowFps.setChecked(mPrefs.getBoolean("show_fps", false));
+        mCheckNativeMobile.setChecked(mPrefs.getBoolean("native_mobile_experience", false));
         loadModForMode(selectedGameMode());
         // Graphics quality is a user choice, never selected by RAM or GPU class.
         String savedPreset = RenderPolicy.graphicsPresetOrDefault(mPrefs.getString("graphics_preset", null));
@@ -533,6 +537,7 @@ public class LauncherActivity extends AppCompatActivity {
             .putString("performance_profile", selectedPerformanceProfile().id)
             .putBoolean("performance_log", mCheckPerformanceLog.isChecked())
             .putBoolean("show_fps", mCheckShowFps.isChecked())
+            .putBoolean("native_mobile_experience", mCheckNativeMobile.isChecked())
             .apply();
 
         if (mSpinnerResolution != null && mSpinnerResolution.getSelectedItem() instanceof ResolutionItem) {
@@ -778,6 +783,7 @@ public class LauncherActivity extends AppCompatActivity {
         gameIntent.putExtra("extra_look_sensitivity", sens);
         gameIntent.putExtra("extra_touch_opacity", opacity);
         gameIntent.putExtra("extra_touch_scale", scale);
+        gameIntent.putExtra("extra_native_mobile_experience", mCheckNativeMobile.isChecked());
         gameIntent.putExtra("extra_performance_log", mCheckPerformanceLog.isChecked());
         // Normal Start opens the original main menu; New Game starts in gameplay mode.
         gameIntent.putExtra("extra_initial_menu_mode", !isNewGame);

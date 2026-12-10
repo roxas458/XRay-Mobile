@@ -1,5 +1,9 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.8 — Native Mobile Experience
+
+- RC8 introduces an experimental, opt-in Native Mobile Experience checkbox in Controls, off by default and persisted in launcher preferences. When enabled it adds compact icon captions in gameplay and the layout editor, explicit menu/game HUD switch labels, and separate menu pointer sensitivity normalized to the usable screen height. Off keeps RC7.4 pointer scaling and icon-only skin; the chip fit clamp is a general safety fix. No changes to saved layouts, graphics, original inventory/PDA XML, game font rendering or absolute touch menu coordinates. Device testing and APK build pending.
+
 ## 1.0.1-rc.7.4 — Advanced Mobile Input & Contextual Controls
 
 - RC7.4 distinguishes gameplay, native main menu/loading and in-game dialogs through JNI; main menu hides inventory/PDA and alternate-click shortcuts while dialogs retain the existing controls. Manual menu/play switching remains available. Context changes rebuild layout and release held inputs. Overlapping circular controls select the nearest center, a second touch on a held button is consumed, menu drag ignores accumulated sub-threshold motion, haptics preference applies in menus, invalid scale/opacity values fall back safely. Existing layouts, bindings and RC7.3 skin retained. No true analog movement or object-specific interaction detection; Android/native validation pending.

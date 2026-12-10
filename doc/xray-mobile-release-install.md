@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC7.4 — Installation and testing
+# XRay-Mobile 1.0.1 RC8 — Installation and testing
 
 ## Requirements
 - Android 7.0+ (API 24+), ARM64 Android OS, OpenGL ES 3.0+.
@@ -85,3 +85,5 @@ RC7.2: validate shader options, optional file diagnostics and FPS toggle. See th
 RC7.3: Controls > Edit layout > Presets > Modern, then Save to replace existing custom positions only if desired. All layouts use the new circular skin. Test both HUD modes, two-thumb input, drag/release, cutouts, opacity, all three campaigns and FPS overlap. Context-aware action visibility is not implemented.
 
 RC7.4: verify transitions from main menu to gameplay, inventory/PDA/dialog and back, held input release, overlapping controls, menu tap/drag and manual switching in all three campaigns. No object-specific interaction prompts or analog movement changes.
+
+RC8: Controls > Native Mobile Experience (experimental). Compare off/on using the same saved layout in all three campaigns; check labels in gameplay/editor, menu pointer response, cutouts, and switch between modes. Disable before restarting to return to the standard RC7.4 experience. Original native game UI is unchanged.
