@@ -46,7 +46,7 @@ void CUITextureMaster::ParseShTexInfo(pcstr xml_file)
     const int num = xml.GetNodesNum("", 0, "texture");
     for (int i = 0; i < num; i++)
     {
-        TEX_INFO info;
+        TEX_INFO info{};
 
         info.file = file;
 
@@ -55,6 +55,11 @@ void CUITextureMaster::ParseShTexInfo(pcstr xml_file)
         info.rect.y1 = xml.ReadAttribFlt("texture", i, "y");
         info.rect.y2 = xml.ReadAttribFlt("texture", i, "height") + info.rect.y1;
         shared_str id = xml.ReadAttrib("texture", i, "id");
+        if (!id.size() || !file.size() || !(info.rect.width() > 0.f && info.rect.height() > 0.f))
+        {
+            Msg("! Invalid UI texture rectangle in %s", xml_file);
+            continue;
+        }
 
         if (m_textures.find(id) == m_textures.end())
             m_textures.emplace(id, info);
@@ -77,7 +82,7 @@ void CUITextureMaster::ParseShTexInfo(CUIXml& xml, bool override)
         const int num = xml.GetNodesNum(node, "texture");
         for (int i = 0; i < num; i++)
         {
-            TEX_INFO info;
+            TEX_INFO info{};
 
             info.file = file;
 
@@ -86,6 +91,11 @@ void CUITextureMaster::ParseShTexInfo(CUIXml& xml, bool override)
             info.rect.y1 = xml.ReadAttribFlt(node, "texture", i, "y");
             info.rect.y2 = xml.ReadAttribFlt(node, "texture", i, "height") + info.rect.y1;
             shared_str id = xml.ReadAttrib(node, "texture", i, "id");
+            if (!id.size() || !file.size() || !(info.rect.width() > 0.f && info.rect.height() > 0.f))
+            {
+                Msg("! Invalid UI atlas rectangle in [%s]", file.c_str() ? file.c_str() : "");
+                continue;
+            }
 
             if (m_textures.find(id) == m_textures.end())
                 m_textures.emplace(id, info);
@@ -279,7 +289,7 @@ float CUITextureMaster::GetTextureWidth(const shared_str& texture_name)
 
 bool CUITextureMaster::GetTextureHeight(const shared_str& texture_name, float& outValue)
 {
-    TEX_INFO info;
+    TEX_INFO info{};
     if (FindItem(texture_name, info))
     {
         outValue = info.rect.height();
@@ -290,7 +300,7 @@ bool CUITextureMaster::GetTextureHeight(const shared_str& texture_name, float& o
 
 bool CUITextureMaster::GetTextureWidth(const shared_str& texture_name, float& outValue)
 {
-    TEX_INFO info;
+    TEX_INFO info{};
     if (FindItem(texture_name, info))
     {
         outValue = info.rect.width();
@@ -302,7 +312,7 @@ bool CUITextureMaster::GetTextureWidth(const shared_str& texture_name, float& ou
 
 TEX_INFO CUITextureMaster::FindItem(const shared_str& texture_name, pcstr default_texture /*= nullptr*/)
 {
-    TEX_INFO info;
+    TEX_INFO info{};
 
     VERIFY4(FindItem(texture_name, default_texture, info),
         "Can't find texture", texture_name.c_str(), default_texture);
