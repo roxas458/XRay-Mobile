@@ -1,5 +1,14 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.6.1 — Original Game Mechanics & Script Compatibility
+
+- Validate Lua callback names, handle UTF-8 BOMs and restore stack depth on failed namespace lookup; use raw named field lookup instead of traversing mixed-key tables.
+- Report missing required scripts and coroutine exceptions; preserve actual script predicates and avoid synthetic quest success.
+- Guard stale dialog references, missing initial phrases, empty reply lists and optional dynamic text. Report previously swallowed dialog action exceptions.
+- Avoid duplicate task state callbacks, reject invalid objective indices, and select the active task by its actual task type.
+- Guard item-use notifications and interaction targets during UI and object transitions.
+- Add source regressions and extend the standalone Lua policy tests. Native compilation and complete trilogy gameplay remain unverified. Manual build and publication policy unchanged.
+
 ## 1.0.1-rc.6 — Gameplay Compatibility & Functional Completeness
 
 - Correct binocular zoom direction, optional vision configuration, spawn status, vision lifetime and UI checks; allow the original optical overlay when optional vision is disabled. Guard invalid zoom range.
