@@ -23,6 +23,23 @@ bool CUIFrameLineWnd::InitTextureEx(pcstr texture, pcstr shader, bool fatal /*= 
     strconcat(first, texture, "_b");
     strconcat(second, texture, "_e");
 
+    // Legacy SoC scrollbars use a single atlas tile, not a three-piece
+    // frame. Resolve the real atlas entry before trying nonexistent files.
+    if (ShadowOfChernobylMode && CUITextureMaster::ItemExist(texture) &&
+        !(CUITextureMaster::ItemExist(back) && CUITextureMaster::ItemExist(first) &&
+          CUITextureMaster::ItemExist(second)))
+    {
+        if (CUITextureMaster::InitTexture(texture, shader, m_shader[flBack], m_tex_rect[flBack]))
+        {
+            m_shader[flFirst] = m_shader[flBack];
+            m_shader[flSecond] = m_shader[flBack];
+            m_tex_rect[flFirst] = {0, 0, 0, 0};
+            m_tex_rect[flSecond] = {0, 0, 0, 0};
+            m_bTextureVisible = true;
+            return true;
+        }
+    }
+
     const bool back_exist = CUITextureMaster::InitTexture(back, shader, m_shader[flBack], m_tex_rect[flBack]);
     const bool b_exist = CUITextureMaster::InitTexture(first, shader, m_shader[flFirst], m_tex_rect[flFirst]);
     const bool e_exist = CUITextureMaster::InitTexture(second, shader, m_shader[flSecond], m_tex_rect[flSecond]);
@@ -117,6 +134,8 @@ void CUIFrameLineWnd::DrawElements() const
     float back_remainder{};
 
     const float total_line_len = bHorizontal ? rect.width() : rect.height();
+    if (!(total_line_len > 0.0f))
+        return;
     const float back_available_len = total_line_len - first_len - second_len;
 
     if (back_available_len > 0.0f && back_len > 0.0f)
@@ -138,7 +157,7 @@ void CUIFrameLineWnd::DrawElements() const
 
     const auto draw_tile = [&](const float length, const Frect tex_rect, const RectSegment segment)
     {
-        if (fis_zero(length))
+        if (!(length > 0.0f))
             return;
 
         Fvector2 lt, rb;
@@ -168,6 +187,7 @@ void CUIFrameLineWnd::DrawElements() const
 
         Fvector2 ts{};
         m_shader[segment]->GetBaseTextureResolution(ts);
+        if (!(ts.x > 0.f && ts.y > 0.f)) return;
         GEnv.UIRender->SetShader(*m_shader[segment]);
 
         draw_rect(lt, rb, tex_rect.lt, tex_rect.rb, m_texture_color, ts);
