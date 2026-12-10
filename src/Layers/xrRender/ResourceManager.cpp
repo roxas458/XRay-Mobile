@@ -367,17 +367,26 @@ void CResourceManager::DeferredUpload()
     #if defined(XR_PLATFORM_ANDROID)
     CTimer upload_timer;
     upload_timer.Start();
-    size_t loaded = 0;
+    size_t loaded = 0, reused = 0;
+    u64 resident_bytes = 0;
     for (auto& texture : m_textures)
     {
-        // Already resident GL textures need no repeat Load or descriptor reset.
-        if (texture.second->flags.bLoaded && texture.second->surface_get())
-            continue;
-        texture.second->Load();
-        ++loaded;
+        // A loaded sequence has no current surface until its first bind.
+        // Null/user textures and failed load attempts also must not be reloaded
+        // at every prefetch. Explicit Unload resets the state.
+        if (texture.second->flags.bLoaded)
+            ++reused;
+        else
+        {
+            texture.second->Load();
+            ++loaded;
+        }
+        resident_bytes += texture.second->flags.MemoryUsage;
     }
     Msg("* Android texture upload: %zu processed / %zu total in %llu ms", loaded,
         m_textures.size(), static_cast<unsigned long long>(upload_timer.GetElapsed_ms()));
+    Msg("* Android texture memory: %zu reused, %.2f MiB tracked", reused,
+        double(resident_bytes) / (1024.0 * 1024.0));
     #else
     for (auto& texture : m_textures)
         texture.second->Load();
