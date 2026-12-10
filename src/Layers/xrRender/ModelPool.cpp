@@ -452,6 +452,19 @@ void CModelPool::Prefetch()
                 ++reused;
                 continue;
             }
+            string_path file_name, resolved;
+            strconcat(sizeof(file_name), file_name, normalized, ".ogf");
+            if (!FS.exist(normalized) && !FS.exist(resolved, "$level$", file_name) &&
+                !FS.exist(resolved, "$game_meshes$", file_name))
+            {
+                Msg("! Optional model prefetch skipped: %s", normalized);
+                continue;
+            }
+        }
+        else
+        {
+            Msg("! Optional model prefetch name too long");
+            continue;
         }
         ++processed;
         #endif
