@@ -1,4 +1,4 @@
-# RC7 — Complete Trilogy Validation
+# RC9.8 — Complete Trilogy Validation
 
 **State: candidate, not validated release.** Record results for the same APK SHA256 and commit. Source checks are not device tests. Do not mark a row PASS without evidence. A failed or untested required row blocks stable release.
 
@@ -23,6 +23,8 @@
 | Ambient sound, voice, music | NOT RUN | NOT RUN | NOT RUN |
 | Level transition and return to menu | NOT RUN | NOT RUN | NOT RUN |
 | Pause/resume, loss of focus | NOT RUN | NOT RUN | NOT RUN |
+| Interrupted multitouch / lost pointer recovery | NOT RUN | NOT RUN | NOT RUN |
+| Existing RC9.6 saves and level transitions | NOT RUN | NOT RUN | NOT RUN |
 | Warm shader cache / cold cache | NOT RUN | NOT RUN | NOT RUN |
 | 30-minute continuous session | NOT RUN | NOT RUN | NOT RUN |
 | Manual Ultra Low selection and return | NOT RUN | NOT RUN | NOT RUN |
@@ -36,3 +38,6 @@ Use identical game version, save, scene, resolution, preset, FPS limit and backe
 
 ## Report
 For each failing test: title, hardware/software, APK hash, steps, expected result, observed result, sanitized engine/logcat excerpts and screenshot if useful. Keep original saves backed up. No public release until explicit approval and critical failures are resolved.
+
+
+RC9.8 cadence evidence: capture [perf] windows after warm-up; use total cadence_intervals / total cadence_elapsed_ms * 1000 for comparable measured FPS. Record p95/p99 work time and p95 cadence as capped window percentiles, not as whole-run percentiles. Investigate long gaps separately. Run three matching samples per title and configuration, and record PSS and thermal status where available. Host checks do not fill any device PASS cell.
