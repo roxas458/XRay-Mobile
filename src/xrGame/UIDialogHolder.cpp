@@ -315,6 +315,7 @@ bool CDialogHolder::IR_UIOnKeyboardPress(int dik)
     // mouse click
     if (dik == MOUSE_1 || dik == MOUSE_2 || dik == MOUSE_3)
     {
+        GetUICursor().RestorePointerVisual();
         Fvector2 cp = GetUICursor().GetCursorPosition();
         EUIMessages action =
             (dik == MOUSE_1) ? WINDOW_LBUTTON_DOWN : (dik == MOUSE_2) ? WINDOW_RBUTTON_DOWN : WINDOW_CBUTTON_DOWN;
@@ -452,6 +453,7 @@ bool CDialogHolder::IR_UIOnMouseWheel(float x, float y)
         return false;
 
     UpdateCursorVisibility();
+    GetUICursor().RestorePointerVisual();
 
     // Vertical scroll is in higher priority
     EUIMessages wheelMessage;
@@ -548,7 +550,11 @@ void CDialogHolder::IR_UIOnMobileDirectTouch(int action, float x, float y)
         break;
     case WheelUp: case WheelDown:
         if (!m_mobileTouchPressed)
-            target->OnMouseAction(pos.x, pos.y, action == WheelUp ? WINDOW_MOUSE_WHEEL_UP : WINDOW_MOUSE_WHEEL_DOWN);
+        {
+            target->OnMouseAction(pos.x, pos.y, WINDOW_MOUSE_MOVE);
+            if (TopInputReceiver() == target)
+                target->OnMouseAction(pos.x, pos.y, action == WheelUp ? WINDOW_MOUSE_WHEEL_UP : WINDOW_MOUSE_WHEEL_DOWN);
+        }
         break;
     default: break;
     }

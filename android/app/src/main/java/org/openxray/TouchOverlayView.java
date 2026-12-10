@@ -121,6 +121,11 @@ public class TouchOverlayView extends View {
     private int mSecondDialogPointerId = -1;
     private boolean mDialogDrag;
     private boolean mDirectGesture;
+    private final DirectTouchPolishPolicy.ListScroll mDirectListScroll = new DirectTouchPolishPolicy.ListScroll();
+    private final Paint mDirectFeedbackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private float mDirectAnchorX, mDirectAnchorY, mFeedbackX, mFeedbackY;
+    private long mFeedbackReleasedAt = -1L;
+    private boolean mFeedbackHeld;
     private boolean mDirectBridgeAvailable = true;
     private int mDirectContext;
     private static native boolean nativeDirectTouch(int context, int action, float x, float y);
@@ -152,6 +157,10 @@ public class TouchOverlayView extends View {
                 || mSecondDialogPointerId != -1 || mCurrentMouseButtonState != 0) return;
         if (mDirectGesture) {
             mDialogDrag = sendDirect(DirectTouchPolicy.PRESS, mLastLookX, mLastLookY);
+            if (mDialogDrag) {
+                directHaptic(HapticFeedbackConstants.LONG_PRESS);
+                postInvalidateOnAnimation();
+            } else cancelDirectGesture();
             return;
         }
         mDialogDrag = true;
@@ -444,6 +453,24 @@ public class TouchOverlayView extends View {
         }
     }
 
+    private void directHaptic(int type) {
+        if (!mHaptics || !mNativeMobileExperience) return;
+        performHapticFeedback(type);
+    }
+
+    private void touchFeedback(float x, float y, boolean held) {
+        mFeedbackX = x; mFeedbackY = y;
+        mFeedbackHeld = held;
+        mFeedbackReleasedAt = held ? -1L : android.os.SystemClock.uptimeMillis();
+        postInvalidateOnAnimation();
+    }
+
+    private void clearDirectFeedback() {
+        mFeedbackHeld = false;
+        mFeedbackReleasedAt = -1L;
+        postInvalidateOnAnimation();
+    }
+
     private void cancelDirectGesture() {
         if (!mDirectGesture) return;
         sendDirect(DirectTouchPolicy.CANCEL, mLastLookX, mLastLookY);
@@ -452,7 +479,9 @@ public class TouchOverlayView extends View {
         mLookPointerId = -1;
         mSecondDialogPointerId = -1;
         mDialogWheel.reset();
+        mDirectListScroll.reset();
         mMenuGesture.reset();
+        clearDirectFeedback();
         removeCallbacks(mStartDialogHold);
     }
 
@@ -551,6 +580,8 @@ public class TouchOverlayView extends View {
                     if (first >= 0) {
                         removeCallbacks(mStartDialogHold);
                         mMenuGesture.reset();
+                        mDirectListScroll.reset();
+                        clearDirectFeedback();
                         mLookMotion.reset();
                         mSecondDialogPointerId = pointerId;
                         mDialogWheel.begin(dialogWheelValue(event.getX(first), event.getY(first), x, y));
@@ -566,6 +597,11 @@ public class TouchOverlayView extends View {
                     if (directTouchEnabled() && mCurrentMouseButtonState == 0) {
                         mDirectContext = mNativeContext;
                         mDirectGesture = sendDirect(DirectTouchPolicy.BEGIN, x, y);
+                        if (mDirectGesture) {
+                            mDirectAnchorX = x; mDirectAnchorY = y;
+                            mDirectListScroll.begin(x, y);
+                            touchFeedback(x, y, true);
+                        }
                     }
                     if (mMenuMode) mMenuGesture.begin(x, y, event.getEventTime(), 10f * getResources().getDisplayMetrics().density);
                     if (itemDialogGestures() && mCurrentMouseButtonState == 0) {
@@ -611,10 +647,27 @@ public class TouchOverlayView extends View {
                     if (pId == mLookPointerId) {
                         if (mSecondDialogPointerId != -1) continue;
                         if (mDirectGesture) {
-                            if (mMenuGesture.move(x, y)) removeCallbacks(mStartDialogHold);
+                            boolean moved = mMenuGesture.move(x, y);
+                            if (moved) removeCallbacks(mStartDialogHold);
                             mLastLookX = x;
                             mLastLookY = y;
-                            sendDirect(mDialogDrag ? DirectTouchPolicy.DRAG_MOVE : DirectTouchPolicy.MOVE, x, y);
+                            touchFeedback(x, y, true);
+                            if (!mDialogDrag && DirectTouchPolishPolicy.listScrollAllowed(mDirectContext)) {
+                                int ticks = mDirectListScroll.move(x, y, getResources().getDisplayMetrics().density);
+                                if (mDirectListScroll.isScrolling()) {
+                                    // Keep the original list under the touch anchor while swiping.
+                                    for (int step = 0; step < Math.abs(ticks); step++) {
+                                        if (!sendDirect(ticks > 0 ? DirectTouchPolicy.WHEEL_UP : DirectTouchPolicy.WHEEL_DOWN,
+                                                mDirectAnchorX, mDirectAnchorY)) {
+                                            cancelDirectGesture();
+                                            break;
+                                        }
+                                    }
+                                    continue;
+                                }
+                            }
+                            if (!sendDirect(mDialogDrag ? DirectTouchPolicy.DRAG_MOVE : DirectTouchPolicy.MOVE, x, y))
+                                cancelDirectGesture();
                             continue;
                         }
                         // Suppress tiny menu tap jitter until a deliberate drag.
@@ -695,9 +748,15 @@ public class TouchOverlayView extends View {
                     if (mDirectGesture) {
                         float x = event.getX(actionIndex), y = event.getY(actionIndex);
                         int directAction = mDialogDrag ? DirectTouchPolicy.RELEASE
-                                : mMenuGesture.isTap(x, y, event.getEventTime())
+                                : !mDirectListScroll.isScrolling() && mMenuGesture.isTap(x, y, event.getEventTime())
                                 ? DirectTouchPolicy.TAP : DirectTouchPolicy.CANCEL;
-                        sendDirect(directAction, x, y);
+                        boolean queued = sendDirect(directAction, x, y);
+                        if (!queued) sendDirect(DirectTouchPolicy.CANCEL, x, y);
+                        if (queued && directAction == DirectTouchPolicy.TAP)
+                            directHaptic(HapticFeedbackConstants.VIRTUAL_KEY);
+                        if (queued && directAction != DirectTouchPolicy.CANCEL) touchFeedback(x, y, false);
+                        else clearDirectFeedback();
+                        mDirectListScroll.reset();
                         mDirectGesture = false;
                         mDialogDrag = false;
                         mLookPointerId = -1;
@@ -741,6 +800,8 @@ public class TouchOverlayView extends View {
         removeCallbacks(mStartDialogHold);
         cancelDirectGesture();
         endDialogDrag();
+        mDirectListScroll.reset();
+        clearDirectFeedback();
         mSecondDialogPointerId = -1;
         mDialogWheel.reset();
         mJoyPointerId = -1;
@@ -851,6 +912,23 @@ public class TouchOverlayView extends View {
         }
     }
 
+    private void drawDirectFeedback(Canvas canvas) {
+        if (!mNativeMobileExperience || !mMenuMode) return;
+        float alpha = mFeedbackHeld ? 1f : mFeedbackReleasedAt < 0L ? 0f
+                : DirectTouchPolishPolicy.feedbackAlpha(android.os.SystemClock.uptimeMillis() - mFeedbackReleasedAt);
+        if (alpha <= 0f) return;
+        float dp = getResources().getDisplayMetrics().density;
+        float radius = (mDialogDrag ? 14f : 11f) * dp + (1f - alpha) * 7f * dp;
+        mDirectFeedbackPaint.setStyle(Paint.Style.FILL);
+        mDirectFeedbackPaint.setColor(Color.argb(Math.round(32f * alpha), 224, 232, 198));
+        canvas.drawCircle(mFeedbackX, mFeedbackY, radius, mDirectFeedbackPaint);
+        mDirectFeedbackPaint.setStyle(Paint.Style.STROKE);
+        mDirectFeedbackPaint.setStrokeWidth(1.5f * dp);
+        mDirectFeedbackPaint.setColor(Color.argb(Math.round(180f * alpha), 224, 232, 198));
+        canvas.drawCircle(mFeedbackX, mFeedbackY, radius, mDirectFeedbackPaint);
+        if (!mFeedbackHeld) postInvalidateOnAnimation();
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
@@ -864,6 +942,7 @@ public class TouchOverlayView extends View {
             mSkin.drawButton(canvas, btn.id, btn.label, btn.cx, btn.cy, btn.radius,
                     mOverlayAlpha * btn.opacity, btn.isPressed, false);
         }
+        drawDirectFeedback(canvas);
         // Draw above virtual controls so this escape route is always visible.
         float round = mModeBounds.height() * 0.5f;
         mModePaint.setAlpha(Math.round(180 * mOverlayAlpha));

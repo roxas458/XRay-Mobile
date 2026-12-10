@@ -1,5 +1,9 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.8.5 — Native Mobile Interface Polish
+
+- RC8.5 hides only the cursor artwork after direct touch, preserving logical cursor visibility, hints and native hit testing. Hardware/relative mouse movement and ordinary mouse clicks/wheel restore it. Native Mobile Experience adds one-finger vertical list scrolling in the main menu, generic dialogs and inventory, using a density-aware threshold, stable starting anchor and bounded wheel steps. PDA retains two-finger pinch and inventory drag retains the 400 ms hold. Direct taps and holds use system haptic feedback when the existing haptics preference is enabled; a subtle touch ring follows the finger and fades for 180 ms on release. Cancelling and changing layouts clears feedback and scroll state, and failed direct event submissions attempt cancellation. Standard mode, saved layouts and graphics remain unchanged. Actual list behavior depends on native widgets supporting wheel input. Full Android/native compilation and physical-device validation pending.
+
 ## 1.0.1-rc.8.4 — Native Mobile Direct Touch Interface
 
 - RC8.4 adds an opt-in normalized absolute touch bridge for the native main menu, inventory, PDA and other cursor-based dialogs. JNI submits tagged SDL events, dispatched in order on the engine input thread only to the matching active UI receiver. Taps select at the finger location, inventory/PDA long holds initiate primary input and subsequent movement follows the finger, and two-finger wheel gestures target their midpoint. Direct input does not warp the OS mouse or route into gameplay. Context changes and cancellation reset the direct gesture; cancellation attempts to discard active inventory drag rather than drop it. Standard mode, virtual controls, RC8.3 layout and manual gameplay HUD fallback remain. Engine cursor may still be drawn. Native compile, physical-device behavior and precise gesture/drag cancellation validation pending.

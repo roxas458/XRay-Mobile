@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC8.4 — Installation and testing
+# XRay-Mobile 1.0.1 RC8.5 — Installation and testing
 
 ## Requirements
 - Android 7.0+ (API 24+), ARM64 Android OS, OpenGL ES 3.0+.
@@ -95,3 +95,5 @@ RC8.2: Compare Standard and Native Mobile Experience in each campaign using the 
 RC8.3: Compare both modes at 16:9, 18:9, 20:9 and 21:9 with cutouts on either side, stock/custom and mirrored layouts. Verify minimap compass and map alignment, status panel, inventory/PDA close controls and gesture hit targets. Runtime relocation is not saved and may differ from the editor preview. Crowded layouts can retain overlaps; full window scaling remains future work.
 
 RC8.4: With Native Mobile Experience on, tap main-menu buttons, dialogue responses, inventory items and PDA tabs directly. Hold inventory items for 400 ms and drag, test cancel/pause and crossing out of the window, and verify two-finger wheel gestures over the target list/map. Verify switching contexts never clicks the next screen or moves the gameplay camera; compare Standard off/on and 16:9/20:9 cutouts. Cursor is still rendered by the original engine. No native build or device test is claimed.
+
+RC8.5: Compare both modes in all three campaigns. Verify hidden cursor artwork but working tooltips and drag/drop, restored pointer with an external mouse or relative fallback, vertical list scrolling without a click, horizontal swipe rejection, two-finger PDA pinch, cancelled drags, feedback on tap/hold, and haptics disabled. Test context switches, app background/resume and screen cutouts. No APK build or measured performance improvement claimed. Next planned milestone: engine stability, bug fixing and measured performance optimization.

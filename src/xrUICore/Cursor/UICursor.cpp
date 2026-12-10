@@ -64,7 +64,8 @@ void CUICursor::OnRender()
     g_btnHint->OnRender();
     g_statHint->OnRender();
 
-    if (!IsVisible())
+    // Keep logical cursor visibility and hit testing intact; hide only its artwork.
+    if (!IsVisible() || m_directTouchVisual)
         return;
 #ifdef DEBUG
     VERIFY(last_render_frame != Device.dwFrame);
@@ -89,6 +90,7 @@ void CUICursor::OnRender()
 
 void CUICursor::SetUICursorPosition(Fvector2 pos)
 {
+    RestorePointerVisual();
     vPos = pos;
     Ivector2 p;
     p.x = iFloor(vPos.x / correction.x);
@@ -98,6 +100,7 @@ void CUICursor::SetUICursorPosition(Fvector2 pos)
 
 void CUICursor::SetDirectTouchPosition(Fvector2 pos)
 {
+    m_directTouchVisual = true;
     vPrevPos = vPos;
     vPos = pos;
     clamp(vPos.x, 0.f, UI_BASE_WIDTH);
@@ -106,6 +109,7 @@ void CUICursor::SetDirectTouchPosition(Fvector2 pos)
 
 void CUICursor::UpdateCursorPosition(Fvector2 pos)
 {
+    RestorePointerVisual();
     vPrevPos = vPos;
     if (pInput->IsExclusiveMode() || !m_bound_to_system_cursor)
     {

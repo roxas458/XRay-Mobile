@@ -10,6 +10,7 @@ class XRUICORE_API CUICursor : public pureRender, public CDeviceResetNotifier, p
     Fvector2 vPrevPos{};
     Fvector2 correction;
     bool bVisible{};
+    bool m_directTouchVisual{};
     bool m_bound_to_system_cursor{};
 
     void InitInternal();
@@ -19,7 +20,8 @@ public:
     ~CUICursor() override;
 
     void Show() { bVisible = true; }
-    void Hide() { bVisible = false; }
+    void Hide() { bVisible = false; m_directTouchVisual = false; }
+    void RestorePointerVisual() { m_directTouchVisual = false; }
 
     [[nodiscard]]
     bool IsVisible() const { return bVisible; }
