@@ -18,7 +18,9 @@ def verify(path):
         names = set(apk.namelist())
         for mode, folder in REQUIRED.items():
             for asset in (f"assets/{mode}/fsgame.ltx",
-                          f"assets/{mode}/gamedata/{folder}/openxray.ltx"):
+                          f"assets/{mode}/gamedata/{folder}/openxray.ltx",
+                          f"assets/{mode}/gamedata/shaders/gl/deffer_detail_s_flat.vs",
+                          f"assets/{mode}/gamedata/shaders/gl/deffer_detail_w_flat.vs"):
                 if asset not in names or apk.getinfo(asset).file_size == 0:
                     raise ValueError(f"Missing or empty required overlay: {asset}")
             if not any(n.startswith(f"assets/{mode}/gamedata/scripts/")
@@ -38,7 +40,7 @@ def main():
         verify(args.apk)
     except (OSError, ValueError, zipfile.BadZipFile) as exc:
         parser.exit(1, f"Release packaging verification failed: {exc}\n")
-    print("Release overlays OK: all three mode configurations and scripts; no packaged .db/.xdb archives")
+    print("Release overlays OK: all three mode configurations, scripts and detail shaders; no packaged .db/.xdb archives")
 
 
 if __name__ == "__main__":

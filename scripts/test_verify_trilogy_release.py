@@ -15,6 +15,8 @@ class ReleasePackagingTests(unittest.TestCase):
             self.entries[f"assets/{mode}/fsgame.ltx"] = b"fixture"
             self.entries[f"assets/{mode}/gamedata/{folder}/openxray.ltx"] = b"fixture"
             self.entries[f"assets/{mode}/gamedata/scripts/_g.script"] = b"fixture"
+            for shader in ("deffer_detail_s_flat.vs", "deffer_detail_w_flat.vs"):
+                self.entries[f"assets/{mode}/gamedata/shaders/gl/{shader}"] = b"fixture"
 
     def write(self):
         with zipfile.ZipFile(self.apk, "w") as archive:
@@ -53,4 +55,12 @@ class ReleasePackagingTests(unittest.TestCase):
 
     def test_lettered_archive(self):
         self.entries["assets/soc/gamedata.DBA"] = b"archive"
+        self.rejected()
+
+    def test_missing_detail_shader(self):
+        del self.entries["assets/cs/gamedata/shaders/gl/deffer_detail_w_flat.vs"]
+        self.rejected()
+
+    def test_empty_detail_shader(self):
+        self.entries["assets/cop/gamedata/shaders/gl/deffer_detail_s_flat.vs"] = b""
         self.rejected()

@@ -1,10 +1,10 @@
-# XRay-Mobile 1.0.1 RC6.13 — Installation and testing
+# XRay-Mobile 1.0.1 RC7 — Installation and testing
 
 ## Requirements
 - Android 7.0+ (API 24+), ARM64 Android OS, OpenGL ES 3.0+.
 - A lawful PC copy of each title you want to test; no original game archives are included.
 - Space for the APK, copied game data, saves and extracted overlays. Actual RAM/GPU compatibility is unverified.
-- Use only the APK published with the official fork's prerelease. Verify its SHA256 against SHA256SUMS. On a PC with Android build-tools, use apksigner verify --verbose --print-certs <apk> to inspect the certificate. Debug certificates are not a stable publisher identity.
+- Use the verified APK artifact from the development branch's manually dispatched CI run, or an explicitly approved prerelease. Verify its SHA256 against SHA256SUMS. On a PC with Android build-tools, use apksigner verify --verbose --print-certs <apk> to inspect the certificate. Debug certificates are not a stable publisher identity.
 
 ## Install
 Back up your existing game folders and saves, including _appdata_/savedgames, before changing versions. If Android rejects an upgrade because signing certificates differ, do not remove the old installation until backups are verified. Earlier CI debug APKs may have different signing certificates. The candidate is a debug APK intended for voluntary testing, not a production-signed release.
@@ -75,3 +75,5 @@ RC6.13: compare first launch and repeat launch with identical settings; compare 
 RC6.14: verify repeated level loading, archive and loose-file/mod loading, save reload, transitions and long sessions for each game. Compare mapped memory/PSS and frame timing with identical settings; include logs for corrupted archive rejection or stream bounds failures. Native compilation and device tests pending.
 
 RC6.15: validate startup and repeat launch, archive/loose resources, malformed mods, low audio resources, pause/resume, level changes and extended gameplay. Compare frame-time samples and PSS on identical settings. Full native compile and trilogy device tests remain required before release.
+
+RC7: see VALIDATION.md (doc/xray-mobile-rc7-validation.md in the repository). Keep separate data folders and test each campaign independently. No release sign-off until the APK checks and device matrix are complete.

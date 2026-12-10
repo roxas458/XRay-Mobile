@@ -1,5 +1,9 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.7 — Complete Trilogy Validation
+
+- RC7 consolidates RC5–RC6.15 into a manual validation candidate. Fixes stale CI badging versionCode (33 versus 41 in RC6.15) by deriving version, code, artifact and APK filenames from Gradle. Adds metadata tests and explicit checks for both packaged vegetation shaders in each title; updates the old texture-memory test to match retained mip accounting. Repository tree review confirms required mode configurations, script files and 444 GL shader files per title; no retail .db/.xdb entries under res. Host Java policy suites passed 45 cases using copies verified against the repository blob hashes. Full native compile, packaged APK checks, device gameplay, performance and long-session validation are pending. Manual dispatch only; publication disabled; original graphics settings unchanged.
+
 ## 1.0.1-rc.6.15 — Final Performance & Stability Optimization
 
 - RC6.15 audits previous changes and hardens chunk lookup against truncated headers, invalid sizes and signed seek narrowing; avoids registering null reader close. OpenAL target allocation now checks buffer failure and releases only valid handles, zeroes freed IDs, and validates listener inputs before updating shared state. Frame timing rejects nonpositive delta and avoids unsigned counter underflow without changing FPS targets. Shader preprocessing rejects missing/malformed includes and caps nesting; invalid cache writer is closed. Prior graphics and performance settings remain unchanged. No native build, device test, measured FPS or complete leak audit; disk-full cache write failures remain possible in the existing writer.

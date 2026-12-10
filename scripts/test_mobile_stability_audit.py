@@ -15,7 +15,9 @@ class StabilityAuditTests(unittest.TestCase):
         self.assertIn("if (upload_failed)\n    {\n        glDeleteTextures(1, &pTexture);\n        return 0;", s)
     def test_texture_memory(self):
         s = read("src/Layers/xrRenderGL/glTexture.cpp")
-        self.assertIn("std::min<size_t>(texture.size(), 0x0FFFFFFFu)", s)
+        self.assertIn("size_t uploadedBytes = texture.size();", s)
+        self.assertIn("uploadedBytes += texture.size(level);", s)
+        self.assertIn("std::min<size_t>(uploadedBytes, 0x0FFFFFFFu)", s)
     def test_save_path_and_writer(self):
         s = read("src/xrGame/alife_storage_manager.cpp")
         self.assertEqual(s.count("path_overhead >= sizeof(save_name)"), 2)
