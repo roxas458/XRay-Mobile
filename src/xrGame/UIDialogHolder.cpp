@@ -524,6 +524,15 @@ void CDialogHolder::IR_UIOnMobileDirectTouch(int action, float x, float y)
         break;
     case Release:
     {
+        Frect bounds;
+        target->GetAbsoluteRect(bounds);
+        // Root OnMouseAction rejects coordinates outside the dialog even with capture.
+        // Cancel rather than leaving a captured drag alive after an outside release.
+        if (!bounds.in(pos))
+        {
+            CancelMobileDirectTouch();
+            break;
+        }
         const bool pressed = m_mobileTouchPressed;
         m_mobileTouchPressed = false;
         m_mobileTouchTarget = nullptr;

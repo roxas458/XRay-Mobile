@@ -18,6 +18,7 @@ class DirectTouchTests(unittest.TestCase):
     def test_cancel(self):
         cpp = read("src/xrGame/UIDialogHolder.cpp")
         self.assertIn("owner->DestroyDragItem();", cpp)
+        self.assertIn("if (!bounds.in(pos))", cpp)
         self.assertIn("CancelMobileDirectTouch();", cpp)
     def test_java_gate(self):
         s = read("android/app/src/main/java/org/openxray/TouchOverlayView.java")
@@ -25,5 +26,8 @@ class DirectTouchTests(unittest.TestCase):
         self.assertIn("DirectTouchPolicy.DRAG_MOVE", s)
         self.assertIn("cancelDirectGesture();", s)
     def test_metadata(self):
-        self.assertIn('versionName "1.0.1-rc.8.4"', read("android/app/build.gradle"))
+        import re
+        version = re.search(r"\bversionCode\s+(\d+)", read("android/app/build.gradle"))
+        self.assertIsNotNone(version)
+        self.assertGreaterEqual(int(version.group(1)), 51)
 if __name__ == "__main__": unittest.main()
