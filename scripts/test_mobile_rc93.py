@@ -13,7 +13,7 @@ class ResourceTests(unittest.TestCase):
         s=read("src/xrEngine/xrTheora_Stream.cpp")
         self.assertNotIn("exit(1);",s)
         self.assertIn("if (!source) return false;",s)
-        self.assertIn("if (!key_rate) key_rate = 1;",s)
+        self.assertIn("if (!key_rate) key_rate = std::numeric_limits<u32>::max();",s)
     def test_scratch(self):
         s=read("src/Layers/xrRenderGL/glSH_Texture.cpp")
         self.assertIn("ReleaseVideoScratch",s)

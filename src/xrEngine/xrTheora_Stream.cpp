@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "xrTheora_Stream.h"
 #include "xrCore/Memory/MobileResourcePolicy.h"
+#include <cmath>
 
 CTheoraStream::CTheoraStream()
 {
@@ -125,6 +126,8 @@ bool CTheoraStream::ParseHeaders()
                 break;
         }
 
+        if (header_count == 3) break;
+
         // The header pages/packets will arrive before anything else we
         // care about, or the stream is not obeying spec
         if (ogg_sync_pageout(&o_sync_state, &o_page) > 0)
@@ -181,7 +184,8 @@ bool CTheoraStream::ParseHeaders()
     if (!std::isfinite(duration) || duration < 1.0 || duration >= double(std::numeric_limits<int>::max()))
         return false;
     tm_total = static_cast<u32>(duration);
-    if (!key_rate) key_rate = 1;
+    // A clip with no measured keyframe interval must decode from its first frame.
+    if (!key_rate) key_rate = std::numeric_limits<u32>::max();
 
     // seek to 0
     Reset();
@@ -223,7 +227,7 @@ bool CTheoraStream::Decode(u32 in_tm_play)
                     // real decode
                     //. dbg_log ((stderr,"%04d: decode\n",d_frame));
                     [[maybe_unused]] int res = theora_decode_packetin(&t_state, &o_packet);
-                    VERIFY(res != OC_BADPACKET);
+                    if (res == OC_BADPACKET) return false;
                     //. dbg_log ((stderr,"%04d: granule frame\n",theora_granule_frame(&t_state,t_state.granulepos)));
                     if (d_frame >= t_frame)
                         result = true;
@@ -232,7 +236,7 @@ bool CTheoraStream::Decode(u32 in_tm_play)
                     break;
             }
             // check eof
-            VERIFY(!(false == result && source->eof()));
+            if (!result && source->eof()) return false;
             if (false == result)
             {
                 // no data yet for somebody. Grab another page

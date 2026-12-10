@@ -17,7 +17,7 @@ namespace xray::render::RENDER_NAMESPACE
 {
 namespace
 {
- #if defined(XR_PLATFORM_ANDROID) || defined(XRAY_USE_GLES)
+#if defined(XR_PLATFORM_ANDROID) || defined(XRAY_USE_GLES)
 xr_vector<u32>& VideoScratch()
 {
     static thread_local xr_vector<u32> buffer;
@@ -46,6 +46,7 @@ CTexture::CTexture()
     pTheora = nullptr;
     desc = GL_TEXTURE_2D;
     desc_cache = 0;
+    m_width = m_height = 0;
     seqMSPF = 0;
     flags.MemoryUsage = 0;
     flags.bLoaded = false;
@@ -424,7 +425,7 @@ void CTexture::Unload()
 #ifdef XR_PLATFORM_WINDOWS
     xr_delete(pAVI);
 #endif
- #if defined(XR_PLATFORM_ANDROID) || defined(XRAY_USE_GLES)
+#if defined(XR_PLATFORM_ANDROID) || defined(XRAY_USE_GLES)
     if (pTheora && MobileResourcePolicy::ReleaseVideoScratch(VideoScratch().capacity() * sizeof(u32)))
         xr_vector<u32>().swap(VideoScratch());
 #endif
