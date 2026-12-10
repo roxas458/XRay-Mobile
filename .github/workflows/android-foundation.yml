@@ -141,6 +141,12 @@ jobs:
           python3 scripts/test_mobile_typography.py
           g++ -std=c++17 -Wall -Wextra -Werror -I. scripts/tests/MobileTypographyPolicyTest.cpp -o /tmp/xray-mobile-typography-test
           /tmp/xray-mobile-typography-test
+      - name: Test responsive mobile layout policy
+        run: |
+          python3 scripts/test_mobile_responsive.py
+          mkdir -p /tmp/xray-responsive-tests
+          javac -d /tmp/xray-responsive-tests android/app/src/main/java/org/openxray/MobileUiPolicy.java android/app/src/main/java/org/openxray/MobileResponsivePolicy.java scripts/tests/MobileResponsivePolicyTest.java
+          java -cp /tmp/xray-responsive-tests org.openxray.MobileResponsivePolicyTest
       - name: Install Android toolchain
         run: |
           set -euo pipefail
@@ -190,7 +196,7 @@ jobs:
           retention-days: 30
 
   publish-prerelease:
-    # RC8.2 is a tester build; publish only after explicit release approval.
+    # RC8.3 is a tester build; publish only after explicit release approval.
     if: ${{ false }}
     needs: arm64-debug
     runs-on: ubuntu-24.04

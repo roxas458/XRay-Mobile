@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC8.2 — Installation and testing
+# XRay-Mobile 1.0.1 RC8.3 — Installation and testing
 
 ## Requirements
 - Android 7.0+ (API 24+), ARM64 Android OS, OpenGL ES 3.0+.
@@ -91,3 +91,5 @@ RC8: Controls > Native Mobile Experience (experimental). Compare off/on using th
 RC8.1: Enable Native Mobile Experience, open the inventory and position the virtual cursor on an item. Hold a free touch area for 400 ms, slide, then release to test drag/drop. Position the cursor over a scrollable list and move two free fingers vertically. In PDA, place the cursor over the map and pinch/spread two free fingers. Verify cancellation, mode switching, both fingers lifting in either order, virtual button priority, and unchanged standard mode in SoC, CS and CoP. These are trackpad gestures, not direct touch at screen coordinates; map zoom depends on the active control accepting wheel input.
 
 RC8.2: Compare Standard and Native Mobile Experience in each campaign using the same display and HUD layout. Check long Russian/English interaction prompts, dialogue questions and answers, text wrapping, minimum row selection, scrolling, and overlap with touch controls at 16:9, 18:9 and 20:9. Check mod-provided fonts and relaunch with the option disabled. The prompt adjustment reserves bottom space but does not detect every custom control position.
+
+RC8.3: Compare both modes at 16:9, 18:9, 20:9 and 21:9 with cutouts on either side, stock/custom and mirrored layouts. Verify minimap compass and map alignment, status panel, inventory/PDA close controls and gesture hit targets. Runtime relocation is not saved and may differ from the editor preview. Crowded layouts can retain overlaps; full window scaling remains future work.

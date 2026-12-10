@@ -1,5 +1,6 @@
 #include "StdAfx.h"
 #include "UIZoneMap.h"
+#include "ui/MobileResponsive.h"
 
 #include "InfoPortion.h"
 #include "PDA.h"
@@ -108,6 +109,7 @@ void CUIZoneMap::Init(bool motionIconAttached)
             }
         }
     }
+    MobileResponsive::FitPair(m_clipFrame, m_background);
 }
 
 void CUIZoneMap::Render()

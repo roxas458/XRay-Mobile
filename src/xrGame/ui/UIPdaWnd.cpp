@@ -1,5 +1,6 @@
 #include "StdAfx.h"
 #include "UIPdaWnd.h"
+#include "MobileResponsive.h"
 #include "PDA.h"
 
 #include "xrUICore/XML/xrUIXmlParser.h"
@@ -125,6 +126,7 @@ void CUIPdaWnd::Init()
     m_btn_close = UIHelper::Create3tButton(uiXml, "close_button", this, false);
     if (m_btn_close)
     {
+        MobileResponsive::FitClose(m_btn_close);
         m_btn_close->SetAccelerator(kUI_BACK, false, 2);
         UI().Focus().UnregisterFocusable(m_btn_close);
     }

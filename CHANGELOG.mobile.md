@@ -1,5 +1,9 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.8.3 — Native Mobile Responsive Interface
+
+- RC8.3 keeps the Android SDL surface out of display cutouts in Native Mobile Experience, moves the stock minimap roots together within logical screen margins, and fits the original HUD status group and icon scroll window where their existing geometry permits. Runtime-only touch placement avoids conservative stock minimap/status regions where space permits, preserves saved layouts, centers the mode switch, and reduces inventory/PDA overlay button radii. Selected inventory/PDA close controls enlarge when parent geometry permits. This is a conservative layout pass, not a global inventory/PDA scale transform, and does not guarantee no overlap on custom layouts. Standard mode, original graphics, XML and RC8.1 gestures are preserved. Physical device and full native compilation pending.
+
 ## 1.0.1-rc.8.2 — Native Mobile HUD & Typography
 
 - RC8.2 passes the existing opt-in Native Mobile Experience preference into the Android native process before SDL initialization, explicitly clearing it for standard launches. Original HUD interaction prompts use a bounded larger same-family font when available, wrap text, reserve a taller text region and move above the lower screen reserve for unaligned windows. Dialogue questions and answer bodies use bounded same-family font promotion and wrapping; question controls and rows have a minimum 34 logical UI units, and answer spacing is increased. Original assets, XML, unknown mod fonts, rendering quality, standard mode and RC8.1 gestures are preserved. No global font replacement, full HUD reflow, device-density guarantee or physical-device validation.

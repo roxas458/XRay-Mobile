@@ -1,6 +1,7 @@
 #include "StdAfx.h"
 #include "UIMainIngameWnd.h"
 #include "MobileTypography.h"
+#include "MobileResponsive.h"
 #include "UIMessagesWindow.h"
 #include "UIZoneMap.h"
 #include "Actor.h"
@@ -241,6 +242,8 @@ void CUIMainIngameWnd::Init()
     m_ui_hud_states->SetAutoDelete(true);
     AttachChild(m_ui_hud_states);
     m_ui_hud_states->InitFromXml(uiXml, "hud_states");
+    MobileResponsive::Fit(m_ui_hud_states);
+    MobileResponsive::Fit(m_UIIcons);
 
     int i = 0;
     while (true)

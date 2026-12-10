@@ -262,13 +262,14 @@ public class TouchOverlayView extends View {
         float dp = getResources().getDisplayMetrics().density;
         float chipW = Math.min(mSafeArea.width() * 0.19f, (mNativeMobileExperience ? 128 : 112) * dp);
         float chipH = Math.min(mSafeArea.height() * 0.14f, 44 * dp);
-        float chipX = mSafeArea.fitX(mSafeArea.x(0.20f), chipW / 2f);
+        float chipX = mSafeArea.fitX(mSafeArea.x(mNativeMobileExperience ? 0.50f : 0.20f), chipW / 2f);
         float chipY = mSafeArea.top + chipH * 0.7f;
         mModeBounds.set(chipX - chipW / 2, chipY - chipH / 2, chipX + chipW / 2, chipY + chipH / 2);
         TouchLayoutConfig.LayoutData layout = TouchLayoutConfig.loadLayout(getContext(), mGameMode);
         mHaptics = layout.haptics;
         if (mMenuMode) {
             initMenuButtons(layout);
+            if (itemDialogGestures()) adaptDialogControls();
             mInitialized = true;
             return;
         }
@@ -342,7 +343,47 @@ public class TouchOverlayView extends View {
         addButtonFromConfig(layout, "qsave", "QSAVE", KeyEvent.KEYCODE_F6, TYPE_DEFAULT);
         addButtonFromConfig(layout, "qload", "QLOAD", KeyEvent.KEYCODE_F7, TYPE_DEFAULT);
 
+        if (mNativeMobileExperience) adaptGameplayControls();
         mInitialized = true;
+    }
+
+    private MobileResponsivePolicy.Rect modeRegion() {
+        return new MobileResponsivePolicy.Rect(mModeBounds.left, mModeBounds.top,
+                mModeBounds.right, mModeBounds.bottom);
+    }
+
+    private void adaptGameplayControls() {
+        MobileResponsivePolicy.Rect[] stock = MobileResponsivePolicy.gameplayRegions(mSafeArea);
+        float[] joy = MobileResponsivePolicy.nearest(mSafeArea, mJoyHomeX, mJoyHomeY, mJoyRadius, stock);
+        mJoyHomeX = mJoyBaseX = mJoyThumbX = joy[0];
+        mJoyHomeY = mJoyBaseY = mJoyThumbY = joy[1];
+        // Preserve already valid buttons; avoid HUD, mode switch, joystick and other controls
+        // when relocating a conflicting one. Saved layouts are never rewritten.
+        for (TouchButton button : mButtons) {
+            MobileResponsivePolicy.Rect[] reserved = new MobileResponsivePolicy.Rect[]{stock[0], stock[1], modeRegion()};
+            if (MobileResponsivePolicy.free(button.cx, button.cy, button.radius, reserved)) continue;
+            java.util.ArrayList<MobileResponsivePolicy.Rect> occupied = new java.util.ArrayList<>();
+            java.util.Collections.addAll(occupied, reserved);
+            occupied.add(new MobileResponsivePolicy.Rect(mJoyHomeX - mJoyRadius, mJoyHomeY - mJoyRadius,
+                    mJoyHomeX + mJoyRadius, mJoyHomeY + mJoyRadius));
+            for (TouchButton other : mButtons) {
+                if (other != button) occupied.add(new MobileResponsivePolicy.Rect(
+                        other.bounds.left, other.bounds.top, other.bounds.right, other.bounds.bottom));
+            }
+            float[] point = MobileResponsivePolicy.nearest(mSafeArea, button.cx, button.cy, button.radius,
+                    occupied.toArray(new MobileResponsivePolicy.Rect[0]));
+            button.setCenter(point[0], point[1]);
+        }
+    }
+
+    private void adaptDialogControls() {
+        // Smaller controls at the side edges leave more original inventory/PDA content exposed.
+        // Keep configured vertical positions and use the same hit radius as the drawn circle.
+        for (TouchButton button : mButtons) {
+            button.radius = MobileResponsivePolicy.dialogRadius(mSafeArea, button.radius);
+            button.setCenter(mSafeArea.fitX(button.cx, button.radius),
+                    mSafeArea.fitY(button.cy, button.radius));
+        }
     }
 
     private void initMenuButtons(TouchLayoutConfig.LayoutData layout) {

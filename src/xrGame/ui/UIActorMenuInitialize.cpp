@@ -1,5 +1,6 @@
 #include "StdAfx.h"
 #include "UIActorMenu.h"
+#include "MobileResponsive.h"
 #include "UIXmlInit.h"
 #include "xrUICore/XML/xrUIXmlParser.h"
 #include "UICharacterInfo.h"
@@ -145,6 +146,8 @@ void CUIActorMenu::Construct()
     DeInitTradeMode();
     DeInitUpgradeMode();
     DeInitDeadBodySearchMode();
+
+    MobileResponsive::FitClose(m_exit_button);
 
     // We have shortcuts both for keyboard and gamepad
     UI().Focus().UnregisterFocusable(m_exit_button);
