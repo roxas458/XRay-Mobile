@@ -31,13 +31,14 @@ void CDialogScriptHelper::LoadSequence(CUIXml* uiXml, XML_NODE phrase_node, LPCS
     for (int i = 0; i < tag_num; ++i)
     {
         LPCSTR tag_text = uiXml->Read(phrase_node, tag, i, NULL);
-        str_vector.push_back(tag_text);
+        if (tag_text && *tag_text)
+            str_vector.push_back(tag_text);
     }
 }
 
 bool CDialogScriptHelper::CheckInfo(const CInventoryOwner* pOwner) const
 {
-    THROW(pOwner);
+    if (!pOwner || !Actor()) return false;
 
     for (u32 i = 0; i < m_HasInfo.size(); ++i)
     {
@@ -67,7 +68,7 @@ bool CDialogScriptHelper::CheckInfo(const CInventoryOwner* pOwner) const
 
 void CDialogScriptHelper::TransferInfo(const CInventoryOwner* pOwner) const
 {
-    THROW(pOwner);
+    if (!pOwner || !Actor()) return;
 
     for (u32 i = 0; i < m_GiveInfo.size(); ++i)
         Actor()->TransferInfo(m_GiveInfo[i], true);
@@ -79,16 +80,20 @@ void CDialogScriptHelper::TransferInfo(const CInventoryOwner* pOwner) const
 LPCSTR CDialogScriptHelper::GetScriptText(LPCSTR str_to_translate, const CGameObject* pSpeakerGO1,
     const CGameObject* pSpeakerGO2, LPCSTR dialog_id, LPCSTR phrase_id)
 {
-    if (!m_sScriptTextFunc.size())
+    if (!m_sScriptTextFunc.size() || !pSpeakerGO1 || !pSpeakerGO2)
         return str_to_translate;
 
     luabind::functor<LPCSTR> lua_function;
     [[maybe_unused]] bool functor_exists = GEnv.ScriptEngine->functor(m_sScriptTextFunc.c_str(), lua_function);
-    THROW3(functor_exists, "Cannot find phrase script text ", m_sScriptTextFunc.c_str());
+    if (!functor_exists)
+    {
+        Msg("! Missing dialog text callback [%s] in [%s/%s]", m_sScriptTextFunc.c_str(), dialog_id, phrase_id);
+        return str_to_translate;
+    }
 
     LPCSTR res = lua_function(pSpeakerGO1->lua_game_object(), pSpeakerGO2->lua_game_object(), dialog_id, phrase_id);
 
-    return res;
+    return res ? res : str_to_translate;
 }
 
 bool CDialogScriptHelper::Precondition(const CGameObject* pSpeakerGO, LPCSTR dialog_id, LPCSTR phrase_id) const
@@ -186,6 +191,8 @@ void CDialogScriptHelper::Action(
         }
         catch (...)
         {
+            Msg("! Dialog action failed: [%s] in [%s/%s]", Actions()[i].c_str(), dialog_id, phrase_id);
+            throw;
         }
     }
 }
