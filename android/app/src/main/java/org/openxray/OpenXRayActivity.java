@@ -324,7 +324,15 @@ public class OpenXRayActivity extends SDLActivity {
 
     @Override public void onTrimMemory(int level) {
         super.onTrimMemory(level);
-        if (performanceLogEnabled()) logPerformance("trim=" + level);
+        if (performanceLogEnabled() || level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW
+                || level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
+                || level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND)
+            logPerformance("trim=" + level);
+    }
+
+    @Override public void onLowMemory() {
+        super.onLowMemory();
+        logPerformance("low-memory");
     }
 
     private void logPerformance(String reason) {
@@ -335,6 +343,7 @@ public class OpenXRayActivity extends SDLActivity {
             Runtime runtime = Runtime.getRuntime();
             long javaUsed = runtime.totalMemory() - runtime.freeMemory();
             long nativeAllocated = android.os.Debug.getNativeHeapAllocatedSize();
+            long processPssKiB = android.os.Debug.getPss();
             int thermal = -1;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
@@ -342,6 +351,7 @@ public class OpenXRayActivity extends SDLActivity {
             }
             AppLog.i("Performance", reason + " javaHeapMiB=" + PerformancePolicy.toMiB(javaUsed)
                     + " nativeHeapAllocatedMiB=" + PerformancePolicy.toMiB(nativeAllocated)
+                    + " processPssMiB=" + PerformancePolicy.toMiB(processPssKiB * 1024L)
                     + " systemAvailableMiB=" + PerformancePolicy.toMiB(info.availMem)
                     + " systemLowMemory=" + info.lowMemory + " thermalStatus=" + thermal);
         } catch (RuntimeException e) {
