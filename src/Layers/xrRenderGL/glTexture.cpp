@@ -405,6 +405,12 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
         glTexStorage2D(target, static_cast<GLint>(texture.levels()), format.Internal,
                        tex_extent.x, tex_extent.y);
         err = glGetError();
+        if (err == GL_OUT_OF_MEMORY)
+        {
+            Msg("! OpenGL: out of memory allocating texture [%s]", fn);
+            glDeleteTextures(1, &pTexture);
+            return 0;
+        }
         if (err != GL_NO_ERROR)
         {
             use_storage = false;
@@ -416,6 +422,12 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
         glTexStorage3D(target, static_cast<GLint>(texture.levels()), format.Internal,
                        tex_extent.x, tex_extent.y, tex_extent.z);
         err = glGetError();
+        if (err == GL_OUT_OF_MEMORY)
+        {
+            Msg("! OpenGL: out of memory allocating texture [%s]", fn);
+            glDeleteTextures(1, &pTexture);
+            return 0;
+        }
         if (err != GL_NO_ERROR)
         {
             use_storage = false;
@@ -428,11 +440,11 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
     }
 
     bool upload_failed = false;
-    for (size_t layer = 0; layer < texture.layers(); ++layer)
+    for (size_t layer = 0; layer < texture.layers() && !upload_failed; ++layer)
     {
-        for (size_t face = 0; face < texture.faces(); ++face)
+        for (size_t face = 0; face < texture.faces() && !upload_failed; ++face)
         {
-            for (size_t level = 0; level < texture.levels(); ++level)
+            for (size_t level = 0; level < texture.levels() && !upload_failed; ++level)
             {
                 glm::tvec3<GLsizei> const tex_level_extent(texture.extent(level));
                 GLenum sub_target = gli::is_target_cube(texture.target())
