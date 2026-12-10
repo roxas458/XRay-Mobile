@@ -385,6 +385,7 @@ bool CHudItem::TryPlayAnimIdle()
 //AVO: check if animation exists
 bool CHudItem::isHUDAnimationExist(pcstr anim_name, bool silent) const
 {
+    if (!anim_name || !*anim_name) return false;
     if (const auto* data = HudItemData()) // First person
     {
         const bool is_16x9 = UI().is_widescreen();
