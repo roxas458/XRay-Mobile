@@ -30,7 +30,7 @@ class NativeUiCompatibilityTests(unittest.TestCase):
         s = (ROOT / "src/xrGame/GamePersistent.cpp").read_text(encoding="utf-8")
         self.assertIn("SDL_AndroidGetJNIEnv()", s)
         self.assertIn("SDL_AndroidGetActivity()", s)
-        self.assertIn("onNativeMenuModeChanged\", \"(Z)V\"", s)
+        self.assertIn("onNativeTouchContextChanged\", \"(I)V\"", s)
         self.assertIn("game_ui && game_ui->TopInputReceiver()", s)
         self.assertIn("m_pMainMenu && m_pMainMenu->IsActive()", s)
         self.assertIn("env->DeleteLocalRef(activity);", s)
@@ -39,7 +39,7 @@ class NativeUiCompatibilityTests(unittest.TestCase):
         self.assertIn("public void onNativeMenuModeChanged(boolean menu)", s)
         self.assertIn("runOnUiThread(() -> {", s)
         self.assertIn("mTouchOverlay.setMenuMode(menu);", s)
-        self.assertIn("if (mNativeMenuMode != null) mTouchOverlay.setMenuMode(mNativeMenuMode);", s)
+        self.assertIn("if (mNativeTouchContext != null) mTouchOverlay.setNativeContext(mNativeTouchContext);", s)
     def test_manual_fallback(self):
         s = (ROOT / "android/app/src/main/java/org/openxray/TouchOverlayView.java").read_text(encoding="utf-8")
         self.assertIn("setMenuMode(!mMenuMode);", s)

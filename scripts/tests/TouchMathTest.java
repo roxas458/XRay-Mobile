@@ -26,6 +26,12 @@ public final class TouchMathTest {
         check(!TouchMath.insideCircle(15, 15, 10, 10, 5));
         check(!TouchMath.insideCircle(10, 10, 10, 10, 0));
         check(!TouchMath.insideCircle(Float.NaN, 10, 10, 10, 5));
+        check(TouchMath.context(0) == TouchMath.CONTEXT_GAME);
+        check(TouchMath.context(1) == TouchMath.CONTEXT_MAIN_MENU);
+        check(TouchMath.context(2) == TouchMath.CONTEXT_DIALOG);
+        check(TouchMath.context(-1) == TouchMath.CONTEXT_GAME);
+        check(TouchMath.distanceSquared(3, 4, 0, 0) == 25f);
+        check(TouchMath.distanceSquared(1, 1, 1, 1) == 0f);
         TouchMath.MotionAccumulator motion = new TouchMath.MotionAccumulator();
         motion.add(.5f, -.5f);
         check(motion.takeX() == 0 && motion.takeY() == 0);

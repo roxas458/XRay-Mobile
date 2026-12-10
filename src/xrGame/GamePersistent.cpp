@@ -496,11 +496,11 @@ extern CUISequencer* g_tutorial2;
 #if defined(XR_PLATFORM_ANDROID)
 namespace
 {
-void PublishMobileMenuMode(bool menu)
+void PublishMobileTouchContext(int context)
 {
     static int last_mode = -1;
     static u32 last_attempt = 0;
-    if (last_mode == int(menu)) return;
+    if (last_mode == context) return;
     // Avoid a JNI lookup every frame if the host Activity is not available yet.
     if (last_attempt && Device.dwTimeContinual - last_attempt < 250 && last_mode < 0) return;
     last_attempt = Device.dwTimeContinual;
@@ -509,12 +509,12 @@ void PublishMobileMenuMode(bool menu)
     auto activity = static_cast<jobject>(SDL_AndroidGetActivity());
     if (!activity) return;
     jclass cls = env->GetObjectClass(activity);
-    jmethodID method = cls ? env->GetMethodID(cls, "onNativeMenuModeChanged", "(Z)V") : nullptr;
-    if (method) env->CallVoidMethod(activity, method, jboolean(menu));
+    jmethodID method = cls ? env->GetMethodID(cls, "onNativeTouchContextChanged", "(I)V") : nullptr;
+    if (method) env->CallVoidMethod(activity, method, jint(context));
     if (env->ExceptionCheck())
         env->ExceptionClear();
     else if (method)
-        last_mode = int(menu);
+        last_mode = context;
     if (cls) env->DeleteLocalRef(cls);
     env->DeleteLocalRef(activity);
 }
@@ -528,9 +528,11 @@ void CGamePersistent::OnFrame()
     if (!GEnv.isDedicatedServer)
     {
         auto* game_ui = g_pGameLevel && g_pGameLevel->bReady ? CurrentGameUI() : nullptr;
-        PublishMobileMenuMode(!g_pGameLevel || !g_pGameLevel->bReady ||
-            (m_pMainMenu && m_pMainMenu->IsActive()) ||
-            (game_ui && game_ui->TopInputReceiver()));
+        // Match TouchMath context IDs. Native main menu/loading has priority.
+        const bool main_menu = !g_pGameLevel || !g_pGameLevel->bReady ||
+            (m_pMainMenu && m_pMainMenu->IsActive());
+        const bool dialog = game_ui && game_ui->TopInputReceiver();
+        PublishMobileTouchContext(main_menu ? 1 : (dialog ? 2 : 0));
     }
 #endif
 

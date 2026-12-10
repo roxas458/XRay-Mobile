@@ -1,5 +1,9 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.7.4 — Advanced Mobile Input & Contextual Controls
+
+- RC7.4 distinguishes gameplay, native main menu/loading and in-game dialogs through JNI; main menu hides inventory/PDA and alternate-click shortcuts while dialogs retain the existing controls. Manual menu/play switching remains available. Context changes rebuild layout and release held inputs. Overlapping circular controls select the nearest center, a second touch on a held button is consumed, menu drag ignores accumulated sub-threshold motion, haptics preference applies in menus, invalid scale/opacity values fall back safely. Existing layouts, bindings and RC7.3 skin retained. No true analog movement or object-specific interaction detection; Android/native validation pending.
+
 ## 1.0.1-rc.7.3 — Complete Touch Controls Redesign
 
 - RC7.3 replaces colored rounded-square controls with a shared lightweight circular Canvas skin, monochrome vector pictograms, muted warm highlights, transparent concentric movement stick and a pill-shaped menu switch. Round hit testing is shared by the editor and runtime; held inputs retain margin. Modern default positions leave the center and upper-right more open. Classic, Minimal, Full and mirrored layouts remain optional; saved custom positions, visibility, opacity, profiles, key bindings and gesture handling are preserved. No new context-sensitive gameplay actions or true analog movement; native Android visual/input validation pending.

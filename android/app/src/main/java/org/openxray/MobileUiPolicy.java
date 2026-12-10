@@ -41,7 +41,7 @@ final class MobileUiPolicy {
         private boolean active, dragged;
         void begin(float x, float y, long time, float threshold) {
             startX = x; startY = y; startTime = time;
-            slop = Math.max(1f, threshold);
+            slop = Float.isFinite(threshold) ? Math.max(1f, threshold) : 1f;
             active = true; dragged = false;
         }
         boolean move(float x, float y) {

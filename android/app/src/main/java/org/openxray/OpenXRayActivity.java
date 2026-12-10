@@ -26,14 +26,18 @@ import java.util.Arrays;
 public class OpenXRayActivity extends SDLActivity {
 
     private TouchOverlayView mTouchOverlay;
-    private Boolean mNativeMenuMode;
+    private Integer mNativeTouchContext;
 
     // Called from the SDL game thread. All view changes stay on the Android UI thread.
     public void onNativeMenuModeChanged(boolean menu) {
+        onNativeTouchContextChanged(menu ? TouchMath.CONTEXT_DIALOG : TouchMath.CONTEXT_GAME);
+    }
+
+    public void onNativeTouchContextChanged(int context) {
         runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) return;
-            mNativeMenuMode = menu;
-            if (mTouchOverlay != null) mTouchOverlay.setMenuMode(menu);
+            mNativeTouchContext = TouchMath.context(context);
+            if (mTouchOverlay != null) mTouchOverlay.setNativeContext(mNativeTouchContext);
         });
     }
     private final android.os.Handler mPerformanceHandler = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -948,7 +952,7 @@ public class OpenXRayActivity extends SDLActivity {
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT
         );
-        if (mNativeMenuMode != null) mTouchOverlay.setMenuMode(mNativeMenuMode);
+        if (mNativeTouchContext != null) mTouchOverlay.setNativeContext(mNativeTouchContext);
         mLayout.addView(mTouchOverlay, params);
         AppLog.i("TouchControls", "Touch overlay added to layout.");
     }

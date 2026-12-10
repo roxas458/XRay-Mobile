@@ -123,6 +123,7 @@ public class TouchOverlayView extends View {
     private MobileUiPolicy.SafeArea mSafeArea = new MobileUiPolicy.SafeArea(1, 1, 0, 0, 0, 0);
     private int mInsetLeft, mInsetTop, mInsetRight, mInsetBottom;
     private boolean mMenuMode;
+    private int mNativeContext = TouchMath.CONTEXT_GAME;
     private int mModePointerId = -1;
 
     // Mouse button bitmask currently active
@@ -137,11 +138,20 @@ public class TouchOverlayView extends View {
     // Artifact detector button (CoP/Clear Sky only — SoC has no detector slot).
     private boolean mDetectorEnabled = false;
 
-    /** Explicit user-selected mode; no assumption about native menu visibility. */
+    /** Manual escape route stays available even if a mod does not report its UI. */
     public void setMenuMode(boolean menu) {
         if (mMenuMode == menu) return;
         mMenuMode = menu;
         reloadLayout();
+    }
+
+    public void setNativeContext(int context) {
+        int next = TouchMath.context(context);
+        boolean changed = next != mNativeContext;
+        mNativeContext = next;
+        boolean menu = next != TouchMath.CONTEXT_GAME;
+        if (mMenuMode != menu) setMenuMode(menu);
+        else if (changed) reloadLayout();
     }
 
     @Override
@@ -203,7 +213,7 @@ public class TouchOverlayView extends View {
     }
 
     public void setControlsScale(float scale) {
-        this.mButtonScale = Math.max(0.6f, Math.min(2.0f, scale));
+        this.mButtonScale = TouchMath.clamp(scale, 0.6f, 2.0f, 1.0f);
         if (getWidth() > 0 && getHeight() > 0) {
             initLayout(getWidth(), getHeight());
             invalidate();
@@ -211,7 +221,7 @@ public class TouchOverlayView extends View {
     }
 
     public void setOverlayAlpha(float alpha) {
-        this.mOverlayAlpha = Math.max(0.1f, Math.min(1.0f, alpha));
+        this.mOverlayAlpha = TouchMath.clamp(alpha, 0.1f, 1.0f, 0.6f);
         invalidate();
     }
 
@@ -233,13 +243,13 @@ public class TouchOverlayView extends View {
         float chipX = mSafeArea.x(0.20f);
         float chipY = mSafeArea.top + chipH * 0.7f;
         mModeBounds.set(chipX - chipW / 2, chipY - chipH / 2, chipX + chipW / 2, chipY + chipH / 2);
+        TouchLayoutConfig.LayoutData layout = TouchLayoutConfig.loadLayout(getContext(), mGameMode);
+        mHaptics = layout.haptics;
         if (mMenuMode) {
-            initMenuButtons(dp);
+            initMenuButtons(layout);
             mInitialized = true;
             return;
         }
-
-        TouchLayoutConfig.LayoutData layout = TouchLayoutConfig.loadLayout(getContext(), mGameMode);
 
         mJoyBaseX = mSafeArea.x(layout.joyRelX);
         mJoyBaseY = mSafeArea.y(layout.joyRelY);
@@ -313,12 +323,13 @@ public class TouchOverlayView extends View {
         mInitialized = true;
     }
 
-    private void initMenuButtons(float dp) {
-        TouchLayoutConfig.LayoutData layout = TouchLayoutConfig.loadLayout(getContext(), mGameMode);
+    private void initMenuButtons(TouchLayoutConfig.LayoutData layout) {
         addButtonFromConfig(layout, "menu_back", "BACK", KeyEvent.KEYCODE_ESCAPE, TYPE_DEFAULT);
-        addButtonFromConfig(layout, "menu_inv", "INV", KeyEvent.KEYCODE_I, TYPE_DEFAULT);
-        addButtonFromConfig(layout, "menu_pda", "PDA", KeyEvent.KEYCODE_P, TYPE_DEFAULT);
-        addButtonFromConfig(layout, "menu_alt", "ALT", false);
+        if (mNativeContext != TouchMath.CONTEXT_MAIN_MENU) {
+            addButtonFromConfig(layout, "menu_inv", "INV", KeyEvent.KEYCODE_I, TYPE_DEFAULT);
+            addButtonFromConfig(layout, "menu_pda", "PDA", KeyEvent.KEYCODE_P, TYPE_DEFAULT);
+            addButtonFromConfig(layout, "menu_alt", "ALT", false);
+        }
         addButtonFromConfig(layout, "menu_select", "SELECT", true);
         addButtonFromConfig(layout, "menu_scroll_up", "UP", KeyEvent.KEYCODE_UNKNOWN, TYPE_DEFAULT);
         addButtonFromConfig(layout, "menu_scroll_down", "DOWN", KeyEvent.KEYCODE_UNKNOWN, TYPE_DEFAULT);
@@ -368,21 +379,26 @@ public class TouchOverlayView extends View {
                     break;
                 }
                 // 1. Check Buttons first
-                boolean hitButton = false;
+                TouchButton closest = null;
+                float bestDistance = Float.POSITIVE_INFINITY;
                 for (int i = mButtons.size() - 1; i >= 0; --i) {
                     TouchButton btn = mButtons.get(i);
-                    if (btn.contains(x, y) && btn.pointerId == -1) {
-                        btn.isPressed = true;
-                        btn.pointerId = pointerId;
-                        try {
-                            if (mHaptics) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-                        } catch (Exception ignored) {}
-                        sendButtonEvent(btn, true);
-                        hitButton = true;
-                        break;
+                    if (!btn.contains(x, y)) continue;
+                    float distance = TouchMath.distanceSquared(x, y, btn.cx, btn.cy);
+                    if (distance < bestDistance) {
+                        bestDistance = distance;
+                        closest = btn;
                     }
                 }
-                if (hitButton) {
+                if (closest != null) {
+                    // A second finger on a held control must not become a camera drag.
+                    if (closest.pointerId != -1) break;
+                    closest.isPressed = true;
+                    closest.pointerId = pointerId;
+                    try {
+                        if (mHaptics) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                    } catch (Exception ignored) {}
+                    sendButtonEvent(closest, true);
                     invalidate();
                     break;
                 }
@@ -436,7 +452,11 @@ public class TouchOverlayView extends View {
                     // Update camera look / relative mouse motion
                     if (pId == mLookPointerId) {
                         // Suppress tiny menu tap jitter until a deliberate drag.
-                        if (mMenuMode && !mMenuGesture.move(x, y)) continue;
+                        if (mMenuMode && !mMenuGesture.move(x, y)) {
+                            mLastLookX = x;
+                            mLastLookY = y;
+                            continue;
+                        }
                         float scale = mLookSensitivity * 720f / Math.max(1, getHeight());
                         mLookMotion.add((x - mLastLookX) * scale, (y - mLastLookY) * scale * (!mMenuMode && mInvertLookY ? -1f : 1f));
                         mLastLookX = x;

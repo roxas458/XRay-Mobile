@@ -130,6 +130,8 @@ jobs:
         run: python3 scripts/test_mobile_prebuild_audit.py
       - name: Test modern touch HUD source policies
         run: python3 scripts/test_mobile_touch_redesign.py
+      - name: Test contextual mobile input policies
+        run: python3 scripts/test_mobile_contextual_input.py
       - name: Install Android toolchain
         run: |
           set -euo pipefail
@@ -179,7 +181,7 @@ jobs:
           retention-days: 30
 
   publish-prerelease:
-    # RC7.3 is a tester build; publish only after explicit release approval.
+    # RC7.4 is a tester build; publish only after explicit release approval.
     if: ${{ false }}
     needs: arm64-debug
     runs-on: ubuntu-24.04

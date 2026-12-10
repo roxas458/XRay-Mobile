@@ -4,6 +4,17 @@ package org.openxray;
 final class TouchMath {
     private TouchMath() {}
 
+    static final int CONTEXT_GAME = 0, CONTEXT_MAIN_MENU = 1, CONTEXT_DIALOG = 2;
+
+    static int context(int value) {
+        return value == CONTEXT_MAIN_MENU || value == CONTEXT_DIALOG ? value : CONTEXT_GAME;
+    }
+
+    static float distanceSquared(float x, float y, float cx, float cy) {
+        float dx = x - cx, dy = y - cy;
+        return dx * dx + dy * dy;
+    }
+
     static String mode(String value) {
         return "cs".equals(value) || "cop".equals(value) ? value : "soc";
     }
