@@ -1,5 +1,13 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.6.4 — Inventory, HUD & Native UI Compatibility
+
+- Initialize the original SoC outfit silhouette even when the outfit slot is empty; check atlas entries and use the original default icon if an equipped outfit icon is unavailable.
+- Publish native menu state from the game thread to Android through SDL/JNI; switch the overlay on the Android UI thread, retain manual MENU/PLAY fallback and release held inputs during layout reload.
+- Avoid updating the same top dialog twice per frame.
+- Preserve original armor HUD behavior: show outfit condition only while an outfit is equipped.
+- Source checks only. Native callback, rendered silhouette, equipped armor indicator, all menu transitions and performance require Android validation. No automatic APK build or publication.
+
 ## 1.0.1-rc.6.3 — Advanced Memory Management & Streaming Optimization
 
 - Prevent repeated deferred uploads of already loaded sequences and placeholder textures; avoid duplicating sequence resources and keep explicit unload/reload behavior.
