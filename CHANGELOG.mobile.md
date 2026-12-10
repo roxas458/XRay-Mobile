@@ -1,5 +1,14 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.6.3 — Advanced Memory Management & Streaming Optimization
+
+- Prevent repeated deferred uploads of already loaded sequences and placeholder textures; avoid duplicating sequence resources and keep explicit unload/reload behavior.
+- Guard empty sequences and saturate the existing 28-bit texture memory counter. Reset cached dimensions and timing on unload.
+- Stop failed texture uploads early, and avoid retrying immutable allocation through a second allocation path after GL_OUT_OF_MEMORY.
+- Cap inactive model clones per asset to eight on Android; discard excess at the existing safe deletion point, never evict active objects. Clear stale deferred-delete queue on destruction.
+- Report tracked texture memory and process PSS, including Android low-memory callbacks. These are diagnostic metrics, not exact GPU residency.
+- No forced mip reduction, asynchronous GL upload, active resource eviction, or global memory budget. Native compilation and actual memory/FPS improvements remain unverified. Manual build and publication policy unchanged.
+
 ## 1.0.1-rc.6.2 — Original Assets & Animation Compatibility
 
 - Prefer exact widescreen HUD motion aliases, then use the same original alias without the aspect suffix. Use one resolver for playback and existence checks.
