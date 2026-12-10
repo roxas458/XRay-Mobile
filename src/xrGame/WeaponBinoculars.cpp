@@ -23,7 +23,7 @@ void CWeaponBinoculars::Load(LPCSTR section)
     // Sounds
     m_sounds.LoadSound(section, "snd_zoomin", "sndZoomIn", false, SOUND_TYPE_ITEM_USING);
     m_sounds.LoadSound(section, "snd_zoomout", "sndZoomOut", false, SOUND_TYPE_ITEM_USING);
-    m_bVision = !!pSettings->r_bool(section, "vision_present");
+    m_bVision = pSettings->read_if_exists<bool>(section, "vision_present", false);
 }
 
 bool CWeaponBinoculars::Action(u16 cmd, u32 flags)
@@ -59,17 +59,16 @@ void CWeaponBinoculars::OnZoomOut()
         m_sounds.StopSound("sndZoomIn");
         bool b_hud_mode = (Level().CurrentEntity() == H_Parent());
         m_sounds.PlaySound("sndZoomOut", H_Parent()->Position(), H_Parent(), b_hud_mode);
-        VERIFY(m_binoc_vision);
-        xr_delete(m_binoc_vision);
     }
+    xr_delete(m_binoc_vision);
 
     inherited::OnZoomOut();
 }
 
 bool CWeaponBinoculars::net_Spawn(CSE_Abstract* DC)
 {
-    inherited::net_Spawn(DC);
-    return TRUE;
+    xr_delete(m_binoc_vision);
+    return inherited::net_Spawn(DC);
 }
 
 void CWeaponBinoculars::net_Destroy()
@@ -82,19 +81,27 @@ void CWeaponBinoculars::UpdateCL()
 {
     inherited::UpdateCL();
     // manage visible entities here...
-    if (H_Parent() && IsZoomed() && !IsRotatingToZoom() && m_binoc_vision)
+    if (!H_Parent() || !IsZoomed())
+    {
+        xr_delete(m_binoc_vision);
+        return;
+    }
+    if (m_bVision && !m_binoc_vision && m_pInventory && m_pInventory->ActiveItem() == this)
+        m_binoc_vision = xr_new<CBinocularsVision>(cNameSect());
+    if (!IsRotatingToZoom() && m_binoc_vision)
         m_binoc_vision->Update();
 }
 
 bool CWeaponBinoculars::render_item_ui_query()
 {
-    bool b_is_active_item = m_pInventory->ActiveItem() == this;
+    bool b_is_active_item = m_pInventory && m_pInventory->ActiveItem() == this;
     return b_is_active_item && H_Parent() && IsZoomed() && !IsRotatingToZoom() && m_binoc_vision;
 }
 
 void CWeaponBinoculars::render_item_ui()
 {
-    m_binoc_vision->Draw();
+    if (render_item_ui_query())
+        m_binoc_vision->Draw();
     inherited::render_item_ui();
 }
 
@@ -111,20 +118,24 @@ void GetZoomData(const float scope_factor, float& delta, float& min_zoom_factor)
 
 void CWeaponBinoculars::ZoomInc()
 {
+    if (!(m_zoom_params.m_fScopeZoomFactor > 0.f && m_zoom_params.m_fScopeZoomFactor < float(g_fov)))
+        return;
     float delta, min_zoom_factor;
     GetZoomData(m_zoom_params.m_fScopeZoomFactor, delta, min_zoom_factor);
 
-    float f = GetZoomFactor() + delta;
+    float f = GetZoomFactor() - delta;
     clamp(f, m_zoom_params.m_fScopeZoomFactor, min_zoom_factor);
     SetZoomFactor(f);
 }
 
 void CWeaponBinoculars::ZoomDec()
 {
+    if (!(m_zoom_params.m_fScopeZoomFactor > 0.f && m_zoom_params.m_fScopeZoomFactor < float(g_fov)))
+        return;
     float delta, min_zoom_factor;
     GetZoomData(m_zoom_params.m_fScopeZoomFactor, delta, min_zoom_factor);
 
-    float f = GetZoomFactor() - delta;
+    float f = GetZoomFactor() + delta;
     clamp(f, m_zoom_params.m_fScopeZoomFactor, min_zoom_factor);
     SetZoomFactor(f);
 }
