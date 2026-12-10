@@ -768,7 +768,7 @@ void CScriptEngine::lua_hook_call(lua_State* L, lua_Debug* dbg)
 
 int CScriptEngine::auto_load(lua_State* L)
 {
-    if (lua_gettop(L) < 2 || !lua_istable(L, 1) || !lua_isstring(L, 2))
+    if (lua_gettop(L) < 2 || !lua_istable(L, 1) || lua_type(L, 2) != LUA_TSTRING)
     {
         lua_pushnil(L);
         return 1;
@@ -776,6 +776,7 @@ int CScriptEngine::auto_load(lua_State* L)
     CScriptEngine* scriptEngine = GetInstance(L);
     VERIFY(scriptEngine);
     scriptEngine->process_file_if_exists(lua_tostring(L, 2), false);
+    lua_pushvalue(L, 2);
     lua_rawget(L, 1);
     return 1;
 }
