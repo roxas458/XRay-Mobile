@@ -1,4 +1,4 @@
-name: Android ARM64 RC9.8 Validation
+name: Android ARM64 RC9.8.1 Validation
 
 on:
   push:
@@ -9,6 +9,8 @@ on:
       - 'scripts/test_mobile_frame_pacing.py'
       - 'scripts/test_mobile_visual_fidelity.py'
       - 'src/xrCore/_rect.h'
+      - 'src/xrGame/MainMenu.cpp'
+      - 'android/app/build.gradle'
 
 permissions:
   contents: read
