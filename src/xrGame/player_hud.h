@@ -30,6 +30,9 @@ struct player_hud_motion_container
     [[nodiscard]]
     const player_hud_motion* find_motion(const shared_str& name) const;
 
+    [[nodiscard]]
+    const player_hud_motion* resolve_motion(const shared_str& name, bool widescreen) const;
+
     void load(IKinematicsAnimated* model, const shared_str& sect);
 };
 
