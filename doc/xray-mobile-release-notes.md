@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC9.8 — Final Performance Validation candidate
+# XRay-Mobile 1.0.1 RC9.8.1 — Runtime Crash Fix candidate
 
 Unofficial native Android development fork of Eternal-Entropia/openxray-android, based on OpenXRay; credit to the upstream developers. Not affiliated with GSC Game World.
 
@@ -88,3 +88,5 @@ RC9.6 adds Android same-directory temporary saves with checked writes, flush, fs
 
 
 RC9.7 targeted fixes: recover lost touch pointer ownership and cancel rejected two-finger wheel dispatch. RC9.8 reports actual frame cadence alongside work timings, excluding partial windows interrupted by non-gameplay states or long gaps. Existing frame cap and graphics quality are unchanged. VersionCode 61; RC9.7 was not packaged separately. Standalone frame metrics test passed locally; full engine compilation, APK and device results remain pending. This is not a validated stable release.
+
+RC9.8.1 targets the repeated SoC startup segmentation fault in CUIWndCallback::NewCallback / CMainMenu constructor: preserve enum-indexed optional message box slots, guard missing dialogs, and log missing templates. VersionCode 62. No assertion suppression or game data changes. Retest on the affected device; compile and runtime confirmation pending.
