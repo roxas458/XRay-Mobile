@@ -12,6 +12,7 @@
 #include "UICellCustomItems.h"
 #include "UIItemInfo.h"
 #include "UIOutfitInfo.h"
+#include "UIOutfitSlot.h"
 #include "xrUICore/Windows/UIFrameLineWnd.h"
 #include "xrUICore/PropertiesBox/UIPropertiesBox.h"
 #include "xrUICore/ListBox/UIListBoxItem.h"
@@ -395,6 +396,11 @@ void CUIActorMenu::InitCellForSlot(u16 slot_idx)
     PIItem item = m_pActorInvOwner->inventory().ItemFromSlot(slot_idx);
     if (!item)
     {
+        if (slot_idx == OUTFIT_SLOT && ShadowOfChernobylMode && m_currMenuMode == mmInventory)
+        {
+            if (auto* outfit = smart_cast<CUIOutfitDragDropList*>(GetSlotList(slot_idx)))
+                outfit->SetItem(nullptr);
+        }
         return;
     }
 
