@@ -81,6 +81,8 @@ jobs:
         run: python3 scripts/test_mobile_warning_cleanup.py
       - name: Test frame pacing and diagnostic throttling
         run: python3 scripts/test_mobile_frame_pacing.py
+      - name: Test runtime compatibility and log export
+        run: python3 scripts/test_mobile_runtime_compatibility.py
       - name: Install Android toolchain
         run: |
           set -euo pipefail
