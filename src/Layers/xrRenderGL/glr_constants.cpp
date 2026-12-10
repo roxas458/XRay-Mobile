@@ -32,6 +32,8 @@ BOOL R_constant_table::parse(void* _desc, u32 destination)
     // Get the maximum length of the constant name and allocate a buffer for it
     GLint maxLength;
     CHK_GL(glGetProgramiv(program, GL_ACTIVE_UNIFORM_MAX_LENGTH, &maxLength));
+    if (maxLength <= 0)
+        return TRUE; // program has no active uniforms
     GLchar* name = xr_alloc<GLchar>(maxLength + 1); // Null terminator
 
     // Iterate all uniforms and parse the entries for the constant table.
@@ -171,6 +173,7 @@ BOOL R_constant_table::parse(void* _desc, u32 destination)
             L.cls = r_type;
             L.location = r_location;
             L.program = program;
+            L.array_size = size;
         }
         else
         {
@@ -181,6 +184,7 @@ BOOL R_constant_table::parse(void* _desc, u32 destination)
             L.cls = r_type;
             L.location = r_location;
             L.program = program;
+            L.array_size = size;
         }
     }
     sort(table.begin(), table.end(), [](const ref_constant& C1, const ref_constant& C2)

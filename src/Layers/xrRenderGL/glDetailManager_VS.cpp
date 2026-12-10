@@ -103,6 +103,7 @@ void CDetailManager::hw_Render_dump(CBackend& cmd_list, const Fvector4& consts, 
     static shared_str strWave("wave");
     static shared_str strDir2D("dir2D");
     static shared_str strArray("array");
+    static shared_str strArrayZero("array[0]");
     static shared_str strXForm("xform");
 
     RImplementation.BasicStats.DetailCount = 0;
@@ -113,12 +114,8 @@ void CDetailManager::hw_Render_dump(CBackend& cmd_list, const Fvector4& consts, 
 
     vis_list& list = m_visibles [var_id];
 
-    const auto& desc = g_pGamePersistent->Environment().CurrentEnv;
-    Fvector c_sun, c_ambient, c_hemi;
-    c_sun.set(desc.sun_color.x, desc.sun_color.y, desc.sun_color.z);
-    c_sun.mul(.5f);
-    c_ambient.set(desc.ambient.x, desc.ambient.y, desc.ambient.z);
-    c_hemi.set(desc.hemi_color.x, desc.hemi_color.y, desc.hemi_color.z);
+    // Allocate once per dump, not per model/pass or draw.
+    xr_vector<Fvector4> batchConstants(hw_BatchSize * 4);
 
     // Iterate
     for (u32 O = 0; O < objects.size(); O++)
@@ -143,7 +140,8 @@ void CDetailManager::hw_Render_dump(CBackend& cmd_list, const Fvector4& consts, 
 
                 ref_constant constArray = cmd_list.get_c(strArray);
                 if (!constArray)
-                    constArray = cmd_list.get_c("array[0]");
+                    constArray = cmd_list.get_c(strArrayZero);
+                const bool activeArray = !!constArray;
                 if (!constArray)
                     constArray = (lod_id == 0) ? hwc_array : hwc_s_array;
 
@@ -166,6 +164,17 @@ void CDetailManager::hw_Render_dump(CBackend& cmd_list, const Fvector4& consts, 
                 VERIFY(c_storage);*/
 
                 u32 dwBatch = 0;
+                const auto uploadBatch = [&]()
+                {
+                    const size_t count = size_t(dwBatch) * 4;
+                    if (activeArray && cmd_list.set_ca_vec4_batch(array_ptr, batchConstants.data(), count))
+                        return;
+                    for (size_t i = 0; i < count; ++i)
+                    {
+                        const auto& v = batchConstants[i];
+                        cmd_list.set_ca(array_ptr, static_cast<u32>(i), v.x, v.y, v.z, v.w);
+                    }
+                };
 
                 for (auto items : vis)
                 {
@@ -176,19 +185,20 @@ void CDetailManager::hw_Render_dump(CBackend& cmd_list, const Fvector4& consts, 
                         // Build matrix ( 3x4 matrix, last row - color )
                         float scale = instance->scale_calculated;
                         Fmatrix& M = instance->mRotY;
-                        cmd_list.set_ca(array_ptr, base + 0, M._11 * scale, M._21 * scale, M._31 * scale, M._41);
-                        cmd_list.set_ca(array_ptr, base + 1, M._12 * scale, M._22 * scale, M._32 * scale, M._42);
-                        cmd_list.set_ca(array_ptr, base + 2, M._13 * scale, M._23 * scale, M._33 * scale, M._43);
+                        batchConstants[base + 0].set(M._11 * scale, M._21 * scale, M._31 * scale, M._41);
+                        batchConstants[base + 1].set(M._12 * scale, M._22 * scale, M._32 * scale, M._42);
+                        batchConstants[base + 2].set(M._13 * scale, M._23 * scale, M._33 * scale, M._43);
 
                         // Build color
                         // R2 only needs hemisphere
                         float h = instance->c_hemi;
                         float s = instance->c_sun;
-                        cmd_list.set_ca(array_ptr, base + 3, s, s, s, h);
+                        batchConstants[base + 3].set(s, s, s, h);
                         dwBatch ++;
                         if (dwBatch == hw_BatchSize)
                         {
-                            // flush
+                            // flush the exact same instance data in one uniform-array call.
+                            uploadBatch();
                             RImplementation.BasicStats.DetailCount += dwBatch;
                             u32 dwCNT_verts = dwBatch * Object.number_vertices;
                             u32 dwCNT_prims = dwBatch * Object.number_indices / 3;
@@ -215,6 +225,7 @@ void CDetailManager::hw_Render_dump(CBackend& cmd_list, const Fvector4& consts, 
                 // flush if nessecary
                 if (dwBatch)
                 {
+                    uploadBatch();
                     RImplementation.BasicStats.DetailCount += dwBatch;
                     u32 dwCNT_verts = dwBatch * Object.number_vertices;
                     u32 dwCNT_prims = dwBatch * Object.number_indices / 3;

@@ -1,5 +1,10 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.6.12 — Advanced CPU & GPU Optimization
+
+- RC6.12 batches OpenGL vegetation instance vec4 uniforms per existing draw batch instead of four scalar uploads per instance, preserving exact instance transforms, scale and lighting. Uses reflected uniform capacity, stage, type, program and location checks; retains scalar fallback for incompatible shader layouts and fallback uniforms. Supports both monolithic programs and separate vertex programs. Retains uniform capacity in reflection/equality/merge, sizes temporary merge storage by incoming table, avoids unused per-dump lighting computations and guards vegetation distance/fade divisions. No automatic graphics selection, changes to grass density, geometry, draw count, physics, or shader assets. Native compilation and GPU validation pending; no measured FPS gain, new shader binary cache or threading changes.
+- Manual-only build and disabled publication retained.
+
 ## 1.0.1-rc.6.11 — Extreme Engine Optimization
 
 - RC6.11 removes automatic Ultra Low selection on low-RAM devices: new/unrecognized graphics preferences resolve to None, and existing saved selections remain intact (RC6.10 did not distinguish auto-selected and manual saved values). The existing performance-profile preference/default is unchanged. Ultra Low still requires selection or an explicit custom launch argument. Moves selected world-texture mip trimming ahead of fast DXT decoding: allocate and decode only retained levels, rebase once on successful decode; unsupported formats or disabled fast decoder retain the full CPU decode fallback. In Ultra Low, limits inactive model instances to two per asset and skips optional model prefetch; normal modes retain the previous budget and warm-up. Possible trade-off: more on-demand loading stalls. No gameplay or AI rules changed, no adaptive runtime resolution, GLES2 or ARMv7 implementation, no native build or measured performance improvement.

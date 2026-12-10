@@ -81,8 +81,9 @@ struct ECORE_API R_constant_load
 #elif defined(USE_OGL)
     GLuint location;
     GLuint program;
+    GLint array_size;
 
-    R_constant_load() : index(u16(-1)), cls(u16(-1)), location(0), program(0) {};
+    R_constant_load() : index(u16(-1)), cls(u16(-1)), location(0), program(0), array_size(0) {};
 #else
 #   error No graphics API selected or enabled!
 #endif
@@ -92,7 +93,7 @@ struct ECORE_API R_constant_load
 #if defined(USE_DX11)
         return (index == C.index) && (cls == C.cls);
 #elif defined(USE_OGL)
-        return (index == C.index) && (cls == C.cls) && (location == C.location) && (program == C.program);
+        return (index == C.index) && (cls == C.cls) && (location == C.location) && (program == C.program) && (array_size == C.array_size);
 #else
 #   error No graphics API selected or enabled!
 #endif

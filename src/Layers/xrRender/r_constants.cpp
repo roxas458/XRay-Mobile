@@ -78,7 +78,7 @@ void R_constant_table::merge(R_constant_table* T)
 
     // Real merge
     xr_vector<ref_constant> table_tmp;
-    table_tmp.reserve(table.size());
+    table_tmp.reserve(T->table.size());
     for (u32 it = 0; it < T->table.size(); it++)
     {
         ref_constant src = T->table[it];
@@ -114,6 +114,7 @@ void R_constant_table::merge(R_constant_table* T)
 #ifdef USE_OGL
             dL.location = sL.location;
             dL.program = sL.program;
+            dL.array_size = sL.array_size;
 #endif // USE_OGL
         }
     }

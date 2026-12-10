@@ -494,6 +494,36 @@ public:
         constants.seta(C, std::forward<Args>(args)...);
     }
 
+#ifdef USE_OGL
+    // Batch vec4 array upload for a reflected single-stage uniform. A mod
+    // with an unexpected layout retains the existing scalar upload path.
+    ICF bool set_ca_vec4_batch(R_constant* C, const Fvector4* values, size_t count)
+    {
+        if (!C || !values || !count || C->type != RC_float)
+            return false;
+        const bool separate = GLAD_GL_ARB_separate_shader_objects;
+        const u32 expected = separate ? RC_dest_vertex : RC_dest_all;
+        if (C->destination != expected)
+            return false;
+        const auto& L = separate ? C->vs : C->pp;
+        if (!L.program || L.location == GLuint(-1) || L.cls != RC_1x4 ||
+            L.array_size <= 0 || count > static_cast<size_t>(L.array_size))
+            return false;
+        if (!separate && L.program != pp)
+            return false;
+        static_assert(sizeof(Fvector4) == 4 * sizeof(float), "vec4 must be tightly packed");
+        if (separate)
+        {
+            CHK_GL(glProgramUniform4fv(L.program, L.location, static_cast<GLsizei>(count), &values[0].x));
+        }
+        else
+        {
+            CHK_GL(glUniform4fv(L.location, static_cast<GLsizei>(count), &values[0].x));
+        }
+        return true;
+    }
+#endif
+
     // constants - raw string (slow)
     template<typename... Args>
     ICF void set_c(cpcstr name, Args&&... args)

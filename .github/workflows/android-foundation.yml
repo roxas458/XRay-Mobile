@@ -107,6 +107,8 @@ jobs:
         run: python3 scripts/test_mobile_low_end.py
       - name: Test opt-in optimization and reduced DXT decoding
         run: python3 scripts/test_mobile_extreme_optimization.py
+      - name: Test detail uniform batching source policies
+        run: python3 scripts/test_mobile_cpu_gpu.py
       - name: Install Android toolchain
         run: |
           set -euo pipefail
@@ -132,10 +134,10 @@ jobs:
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$apk" > apk-signature.txt
           "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$apk" > apk-badging.txt
           grep -F "package: name='org.openxray'" apk-badging.txt
-          grep -F "versionName='1.0.1-rc.6.11'" apk-badging.txt
+          grep -F "versionName='1.0.1-rc.6.12'" apk-badging.txt
           grep -F "versionCode='33'" apk-badging.txt
           mkdir -p mobile-artifact
-          cp "$apk" mobile-artifact/XRay-Mobile-1.0.1-rc.6.11-arm64-debug.apk
+          cp "$apk" mobile-artifact/XRay-Mobile-1.0.1-rc.6.12-arm64-debug.apk
           mv apk-badging.txt apk-signature.txt mobile-artifact/
           cp LICENSE mobile-artifact/LICENSE.txt
           cp doc/xray-mobile-release-install.md mobile-artifact/INSTALL.md
@@ -145,13 +147,13 @@ jobs:
           sha256sum *.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: XRay-Mobile-1.0.1-rc.6.11-arm64-debug
+          name: XRay-Mobile-1.0.1-rc.6.12-arm64-debug
           path: mobile-artifact/
           if-no-files-found: error
           retention-days: 30
 
   publish-prerelease:
-    # RC6.11 is a tester build; publish only after explicit release approval.
+    # RC6.12 is a tester build; publish only after explicit release approval.
     if: ${{ false }}
     needs: arm64-debug
     runs-on: ubuntu-24.04
@@ -161,7 +163,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: XRay-Mobile-1.0.1-rc.6.11-arm64-debug
+          name: XRay-Mobile-1.0.1-rc.6.12-arm64-debug
           path: mobile-artifact
       - name: Publish verified release candidate
         env:
@@ -172,14 +174,14 @@ jobs:
           cd mobile-artifact
           test "$(cat commit.txt)" = "$GITHUB_SHA"
           sha256sum --check SHA256SUMS
-          tag=v1.0.1-rc.6.11
+          tag=v1.0.1-rc.6.12
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release already exists; refusing to overwrite its files." >&2
             exit 1
           fi
           gh release create "$tag" --target "$GITHUB_SHA" --draft --prerelease \
-            --title "XRay-Mobile 1.0.1 RC6.11 - Extreme Engine Optimization" \
+            --title "XRay-Mobile 1.0.1 RC6.12 - Advanced CPU and GPU Optimization" \
             --notes-file RELEASE-NOTES.md \
-            XRay-Mobile-1.0.1-rc.6.11-arm64-debug.apk SHA256SUMS commit.txt \
+            XRay-Mobile-1.0.1-rc.6.12-arm64-debug.apk SHA256SUMS commit.txt \
             apk-badging.txt apk-signature.txt INSTALL.md LICENSE.txt RELEASE-NOTES.md
           gh release edit "$tag" --draft=false --prerelease

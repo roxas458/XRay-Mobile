@@ -268,7 +268,7 @@ void CDetailManager::UpdateVisibleM()
     fade_limit = fade_limit * fade_limit;
     float fade_start = 1.f;
     fade_start = fade_start * fade_start;
-    float fade_range = fade_limit - fade_start;
+    float fade_range = std::max(fade_limit - fade_start, EPS_S);
     float r_ssaCHEAP = 16 * r_ssaDISCARD;
 
     // Initialize 'vis' and 'cache'
@@ -332,7 +332,7 @@ void CDetailManager::UpdateVisibleM()
                         continue;
                     float alpha = (dist_sq < fade_start) ? 0.f : (dist_sq - fade_start) / fade_range;
                     float alpha_i = 1.f - alpha;
-                    float dist_sq_rcp = 1.f / dist_sq;
+                    float dist_sq_rcp = 1.f / std::max(dist_sq, EPS_S);
 
                     S.frame = Device.dwFrame + Random.randI(15, 30);
                     for (int sp_id = 0; sp_id < dm_obj_in_slot; sp_id++)
