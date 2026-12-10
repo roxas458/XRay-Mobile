@@ -13,3 +13,7 @@ Device acceptance: compare 30/45/60 targets at identical quality and resolution;
 ## CI recovery
 
 The first 0.9.0 attempt passed all 157 host checks and installed the Android toolchain, but Maven Central returned HTTP 429 before compilation. Gradle dependency caching is enabled using setup-java with Android Gradle files as the cache inputs. Build retries at most twice after 90/180 seconds, only when output reports a 429 rate limit. Other failures exit immediately. The first run may still have a cold cache; external rate limits cannot be guaranteed to disappear. No engine code is changed by this CI fix.
+
+## RC9 stability baseline
+
+RC9 begins engine stability work: nonblocking watchdog checkpoints, bounded work/cadence percentiles, invalid Android surface size guard, direct-touch generation invalidation on input focus changes, adjacent hover coalescing, drag start/drop guards, and redundant drag destination callback removal. Fast drops with stale destinations are cancelled rather than applied to the wrong list. No intentional change to graphics quality, FPS caps, A-Life budgets, physics, save format or Lua. Full Android/native compilation, actual FPS/RAM comparisons and device validation pending.

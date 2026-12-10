@@ -1,5 +1,9 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.9 — Engine Stability & Performance Overhaul
+
+- RC9 begins engine stability work: nonblocking watchdog checkpoints, bounded work/cadence percentiles, invalid Android surface size guard, direct-touch generation invalidation on input focus changes, adjacent hover coalescing, drag start/drop guards, and redundant drag destination callback removal. Fast drops with stale destinations are cancelled rather than applied to the wrong list. No intentional change to graphics quality, FPS caps, A-Life budgets, physics, save format or Lua. Full Android/native compilation, actual FPS/RAM comparisons and device validation pending.
+
 ## 1.0.1-rc.8.5 — Native Mobile Interface Polish
 
 - RC8.5 hides only the cursor artwork after direct touch, preserving logical cursor visibility, hints and native hit testing. Hardware/relative mouse movement and ordinary mouse clicks/wheel restore it. Native Mobile Experience adds one-finger vertical list scrolling in the main menu, generic dialogs and inventory, using a density-aware threshold, stable starting anchor and bounded wheel steps. PDA retains two-finger pinch and inventory drag retains the 400 ms hold. Direct taps and holds use system haptic feedback when the existing haptics preference is enabled; a subtle touch ring follows the finger and fades for 180 ms on release. Cancelling and changing layouts clears feedback and scroll state, and failed direct event submissions attempt cancellation. Standard mode, saved layouts and graphics remain unchanged. Actual list behavior depends on native widgets supporting wheel input. Full Android/native compilation and physical-device validation pending.

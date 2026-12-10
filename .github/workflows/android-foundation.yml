@@ -161,6 +161,11 @@ jobs:
           mkdir -p /tmp/xray-interface-polish-tests
           javac -d /tmp/xray-interface-polish-tests android/app/src/main/java/org/openxray/TouchMath.java android/app/src/main/java/org/openxray/DirectTouchPolishPolicy.java scripts/tests/DirectTouchPolishPolicyTest.java
           java -cp /tmp/xray-interface-polish-tests org.openxray.DirectTouchPolishPolicyTest
+      - name: Test engine frame metrics
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I. scripts/tests/MobileFrameMetricsTest.cpp -o /tmp/xray-frame-metrics-test
+          /tmp/xray-frame-metrics-test
+          python3 scripts/test_mobile_rc9.py
       - name: Install Android toolchain
         run: |
           set -euo pipefail
@@ -210,7 +215,7 @@ jobs:
           retention-days: 30
 
   publish-prerelease:
-    # RC8.5 is a tester build; publish only after explicit release approval.
+    # RC9 is a tester build; publish only after explicit release approval.
     if: ${{ false }}
     needs: arm64-debug
     runs-on: ubuntu-24.04

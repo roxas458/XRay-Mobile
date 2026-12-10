@@ -410,6 +410,7 @@ void CUIDragItem::Draw()
 
 void CUIDragItem::SetBackList(CUIDragDropListEx* l)
 {
+    if (m_back_list == l) return;
     if (m_back_list)
         m_back_list->OnDragEvent(this, false);
 

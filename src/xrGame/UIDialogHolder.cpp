@@ -535,6 +535,18 @@ void CDialogHolder::IR_UIOnMobileDirectTouch(int action, float x, float y)
             CancelMobileDirectTouch();
             break;
         }
+        // The destination is updated by list Update(), not synchronously by cursor motion.
+        if (auto* drag = CUIDragDropListEx::m_drag_item)
+        {
+            auto* destination = drag->BackList();
+            Frect destinationRect;
+            if (destination) destination->GetAbsoluteRect(destinationRect);
+            if (!destination || !destination->IsShown() || !destinationRect.in(pos))
+            {
+                CancelMobileDirectTouch();
+                break;
+            }
+        }
         const bool pressed = m_mobileTouchPressed;
         m_mobileTouchPressed = false;
         m_mobileTouchTarget = nullptr;

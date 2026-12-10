@@ -7,6 +7,7 @@
 #if defined(XR_PLATFORM_ANDROID)
 #include <jni.h>
 #include <cstdlib>
+#include <atomic>
 #endif
 #include "GameFont.h"
 #include "XR_IOConsole.h"
@@ -17,17 +18,34 @@
 CInput* pInput = nullptr;
 
 #if defined(XR_PLATFORM_ANDROID)
+namespace {
+std::atomic<Uint32> mobileTouchGeneration{1};
+std::atomic<bool> mobileTouchAccepting{true};
+void InvalidateMobileTouch(IInputReceiver* receiver)
+{
+    mobileTouchGeneration.fetch_add(1, std::memory_order_acq_rel);
+    SDL_FilterEvents([](void*,SDL_Event* e)->int {
+        return !(e->type == SDL_MOUSEMOTION && MobileDirectTouch::IsTagged(e->motion.which));
+    },nullptr);
+    if(receiver)
+        for(int context=1;context<=4;++context)
+            receiver->IR_OnMobileDirectTouch(context,MobileDirectTouch::Cancel,0.f,0.f);
+}
+}
 // SDL's thread-safe event queue preserves touch coordinates and action order.
 // A private marker distinguishes these events from real SDL mouse motion.
 extern "C" JNIEXPORT jboolean JNICALL
 Java_org_openxray_TouchOverlayView_nativeDirectTouch(JNIEnv*, jclass, jint context, jint action, jfloat x, jfloat y)
 {
+    const Uint32 generation = mobileTouchGeneration.load(std::memory_order_acquire);
+    if (!mobileTouchAccepting.load(std::memory_order_acquire)) return JNI_FALSE;
     const char* mode = std::getenv("XRAY_NATIVE_MOBILE_UI");
     if (!mode || mode[0] != '1' || mode[1] != '\0' ||
         !MobileDirectTouch::Valid(context, action, x, y)) return JNI_FALSE;
     SDL_Event event{};
     event.type = SDL_MOUSEMOTION;
     event.motion.which = MobileDirectTouch::Tag | static_cast<Uint32>(context);
+    event.motion.windowID = generation; // private tagged event generation
     event.motion.state = static_cast<Uint32>(action);
     event.motion.x = static_cast<int>(x * MobileDirectTouch::Units);
     event.motion.y = static_cast<int>(y * MobileDirectTouch::Units);
@@ -221,8 +239,18 @@ void CInput::MouseUpdate()
 #if defined(XR_PLATFORM_ANDROID)
         if (event.type == SDL_MOUSEMOTION && MobileDirectTouch::IsTagged(event.motion.which))
         {
+            if (event.motion.windowID != mobileTouchGeneration.load(std::memory_order_acquire) ||
+                !mobileTouchAccepting.load(std::memory_order_acquire)) continue;
             const int context = static_cast<int>(event.motion.which & 0xfu);
             const int action = static_cast<int>(event.motion.state);
+            // Coalesce only adjacent hover moves; retain all drag/button transitions.
+            if (action == MobileDirectTouch::Move && i + 1 < count)
+            {
+                const auto& next = events[i+1];
+                if (next.type == SDL_MOUSEMOTION && next.motion.which == event.motion.which &&
+                    next.motion.windowID == event.motion.windowID &&
+                    next.motion.state == MobileDirectTouch::Move) continue;
+            }
             const float x = float(event.motion.x) / MobileDirectTouch::Units;
             const float y = float(event.motion.y) / MobileDirectTouch::Units;
             if (MobileDirectTouch::Valid(context, action, x, y))
@@ -782,6 +810,9 @@ void CInput::iCapture(IInputReceiver* p)
     VERIFY(p);
 
     // change focus
+#if defined(XR_PLATFORM_ANDROID)
+    InvalidateMobileTouch(CurrentIR());
+#endif
     if (!cbStack.empty())
         cbStack.back()->IR_OnDeactivate();
     cbStack.push_back(p);
@@ -798,6 +829,9 @@ void CInput::iRelease(IInputReceiver* p)
 
     if (p == cbStack.back())
     {
+#if defined(XR_PLATFORM_ANDROID)
+        InvalidateMobileTouch(CurrentIR());
+#endif
         cbStack.back()->IR_OnDeactivate();
         cbStack.pop_back();
         if (!cbStack.empty())
@@ -819,6 +853,10 @@ void CInput::iRelease(IInputReceiver* p)
 
 void CInput::OnAppActivate(void)
 {
+#if defined(XR_PLATFORM_ANDROID)
+    InvalidateMobileTouch(CurrentIR());
+    mobileTouchAccepting.store(true, std::memory_order_release);
+#endif
     if (CurrentIR())
         CurrentIR()->IR_OnActivate();
 
@@ -829,6 +867,10 @@ void CInput::OnAppActivate(void)
 
 void CInput::OnAppDeactivate(void)
 {
+#if defined(XR_PLATFORM_ANDROID)
+    mobileTouchAccepting.store(false, std::memory_order_release);
+    InvalidateMobileTouch(CurrentIR());
+#endif
     if (CurrentIR())
         CurrentIR()->IR_OnDeactivate();
 

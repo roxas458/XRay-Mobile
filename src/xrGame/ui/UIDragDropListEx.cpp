@@ -253,8 +253,8 @@ void CUIDragDropListEx::DestroyDragItem()
 {
     if (m_selected_item && m_drag_item && m_drag_item->ParentItem() == m_selected_item)
     {
-        VERIFY(GetParent()->GetMouseCapturer() == m_drag_item);
-        GetParent()->SetCapture(NULL, false);
+        if (GetParent() && GetParent()->GetMouseCapturer() == m_drag_item)
+            GetParent()->SetCapture(NULL, false);
 
         delete_data(m_drag_item);
     }
@@ -269,10 +269,11 @@ void CUIDragDropListEx::OnDragEvent(CUIDragItem* drag_item, bool b_receive)
 
 void CUIDragDropListEx::OnItemStartDragging(CUIWindow* w, void* pData)
 {
+    if (!w || m_drag_item) return;
     OnItemSelected(w, pData);
     CUICellItem* itm = smart_cast<CUICellItem*>(w);
 
-    if (itm != m_selected_item)
+    if (!itm || itm != m_selected_item || itm->OwnerList() != this)
         return;
 
     if (m_f_item_start_drag && m_f_item_start_drag(itm))
@@ -283,9 +284,11 @@ void CUIDragDropListEx::OnItemStartDragging(CUIWindow* w, void* pData)
 
 void CUIDragDropListEx::OnItemDrop(CUIWindow* w, void* pData)
 {
-    OnItemSelected(w, pData);
     CUICellItem* itm = smart_cast<CUICellItem*>(w);
-    VERIFY(itm->OwnerList() == itm->OwnerList());
+    if (!itm || !m_drag_item || m_drag_item->ParentItem() != itm || itm->OwnerList() != this)
+        return;
+    OnItemSelected(w, pData);
+    if (!m_drag_item || m_drag_item->ParentItem() != itm) return;
 
     if (m_f_item_drop && m_f_item_drop(itm))
     {
