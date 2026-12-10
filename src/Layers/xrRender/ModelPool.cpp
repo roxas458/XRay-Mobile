@@ -187,6 +187,8 @@ void CModelPool::Destroy()
 {
     // Pool
     Pool.clear();
+    // Registry owns the queued instances as well; do not keep stale pointers.
+    ModelsToDelete.clear();
 
     // Registry
     while (!Registry.empty())
@@ -332,7 +334,15 @@ void CModelPool::DeleteInternal(dxRender_Visual*& V, BOOL bDiscard)
         if (it != Registry.end())
         {
             // Registry entry found - move it to pool
-            Pool.emplace(it->second, V);
+#if defined(XR_PLATFORM_ANDROID)
+            // Bound redundant inactive clones per asset, retaining useful warm
+            // copies. Active instances never enter this pool.
+            constexpr size_t max_inactive_per_model = 8;
+            if (Pool.count(it->second) >= max_inactive_per_model)
+                Discard(V, TRUE);
+            else
+#endif
+                Pool.emplace(it->second, V);
         }
         else
         {
