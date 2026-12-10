@@ -1321,6 +1321,12 @@ public class LauncherActivity extends AppCompatActivity {
             if (!hasWpn5) lines.add("bind wpn_5 k5");
             if (!hasWpn6) lines.add("bind wpn_6 k6");
 
+            ensureMobileBinding(lines, "wpn_zoom_inc", "kADD");
+            ensureMobileBinding(lines, "wpn_zoom_dec", "kSUBTRACT");
+            ensureMobileBinding(lines, "map", "kM");
+            ensureMobileBinding(lines, "contacts", "kH");
+            ensureMobileBinding(lines, "night_vision", "kN");
+
             android.util.AtomicFile atomic = new android.util.AtomicFile(targetFile);
             java.io.FileOutputStream output = atomic.startWrite();
             try {
@@ -1341,6 +1347,27 @@ public class LauncherActivity extends AppCompatActivity {
             AppLog.e("Launcher", "Graphics settings not saved", e);
             return false;
         }
+    }
+
+    // Add a free binding slot only; do not overwrite existing user bindings.
+    static void ensureMobileBinding(java.util.List<String> lines, String action, String key) {
+        boolean primary = false, secondary = false, occupied = false;
+        for (String line : lines) {
+            String[] tokens = line.trim().split("\\s+");
+            if (tokens.length < 3 || (!"bind".equals(tokens[0]) && !"bind_sec".equals(tokens[0]))) continue;
+            boolean sameAction = action.equalsIgnoreCase(tokens[1]);
+            if (key.equalsIgnoreCase(tokens[2])) {
+                if (sameAction) return;
+                occupied = true;
+            }
+            if (sameAction) {
+                if ("bind".equals(tokens[0])) primary = true;
+                else secondary = true;
+            }
+        }
+        if (!occupied && (!primary || !secondary))
+            lines.add((primary ? "bind_sec " : "bind ") + action + " " + key);
+        else AppLog.w("Launcher", "Mobile binding unavailable: " + action + " / " + key + "; keeping user configuration");
     }
 
     private void openFolderPicker() {
