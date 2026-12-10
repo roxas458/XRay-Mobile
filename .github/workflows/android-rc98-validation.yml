@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/android-rc98-validation.yml'
       - 'scripts/test_mobile_frame_pacing.py'
+      - 'scripts/test_mobile_visual_fidelity.py'
 
 permissions:
   contents: read
