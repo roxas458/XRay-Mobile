@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC6.3 — Installation and testing
+# XRay-Mobile 1.0.1 RC6.4 — Installation and testing
 
 ## Requirements
 - Android 7.0+ (API 24+), ARM64 Android OS, OpenGL ES 3.0+.
@@ -51,3 +51,5 @@ RC6.1: test dialogue branching and scripted text, repeat conversations, quest ac
 RC6.2: test HUD animation transitions on both native and 720p resolutions, inspect animation and audio playback, equip/unequip items, open inventory/PDA/menu, start a new game and load existing saves in each campaign. Export logs with exact section/alias and resource names if a required resource is missing. Compare frame timing with identical settings; no automatic publication.
 
 RC6.3: compare processPssMiB and tracked texture memory in the same scene after repeated level changes and save loads; check animated textures, video menus, model reappearance, frame timing and Android low-memory events. Test at identical graphics settings for at least 30 minutes per campaign. No automatic APK publication.
+
+RC6.4: start a new SoC game, open inventory without an outfit, equip and remove an outfit, check its silhouette and HUD condition bar. Open/close inventory, PDA, trade, dialogue, pause and main menu; verify touch layout switches and no held input persists. Compare menu frame times at identical settings. Test the same UI transitions in CS and CoP. Manual MENU/PLAY remains available. No automatic APK publication.
