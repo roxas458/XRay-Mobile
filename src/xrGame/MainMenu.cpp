@@ -118,20 +118,26 @@ CMainMenu::CMainMenu()
     GetCDKeyFromRegistry();
     m_demo_info_loader = NULL;
 
+    // Error-dialog IDs are stable even when a game has no matching XML template.
+    static_assert(sizeof(ErrMsgBoxTemplate) / sizeof(ErrMsgBoxTemplate[0]) == ErrMax);
+    m_pMB_ErrDlgs.resize(ErrMax, nullptr);
     if (!GEnv.isDedicatedServer)
     {
         g_btnHint = xr_new<CUIButtonHint>();
         g_statHint = xr_new<CUIButtonHint>();
         m_pGameSpyFull = xr_new<CGameSpy_Full>();
 
-        for (cpcstr name : ErrMsgBoxTemplate)
+        for (size_t index = 0; index < m_pMB_ErrDlgs.size(); ++index)
         {
-            CUIMessageBoxEx* msgBox = m_pMB_ErrDlgs.emplace_back(xr_new<CUIMessageBoxEx>());
+            const auto name = ErrMsgBoxTemplate[index];
+            CUIMessageBoxEx* msgBox = xr_new<CUIMessageBoxEx>();
             if (!msgBox->InitMessageBox(name))
             {
-                m_pMB_ErrDlgs.pop_back();
+                Msg("! Optional main menu dialog unavailable: %s", name);
                 xr_delete(msgBox);
+                continue;
             }
+            m_pMB_ErrDlgs[index] = msgBox;
         }
 
         CUIMessageBoxEx* downloadMsg = m_pMB_ErrDlgs[DownloadMPMap];
@@ -705,8 +711,12 @@ void CMainMenu::CheckForErrorDlg()
 {
     if (m_NeedErrDialog == ErrNoError)
         return;
-    m_pMB_ErrDlgs[m_NeedErrDialog]->ShowDialog(false);
+    const auto index = static_cast<size_t>(m_NeedErrDialog);
     m_NeedErrDialog = ErrNoError;
+    if (index < m_pMB_ErrDlgs.size() && m_pMB_ErrDlgs[index])
+        m_pMB_ErrDlgs[index]->ShowDialog(false);
+    else
+        Msg("! Main menu error dialog unavailable: %zu", index);
 };
 
 bool CMainMenu::FillDebugTree(const CUIDebugState& debugState)
@@ -764,7 +774,8 @@ void CMainMenu::OnPatchCheck(bool success)
 {
     if (!success)
     {
-        m_pMB_ErrDlgs[NoNewPatch]->ShowDialog(false);
+        if (auto* dialog = m_pMB_ErrDlgs[NoNewPatch])
+            dialog->ShowDialog(false);
         return;
     }
     if (m_sPDProgress.IsInProgress)
@@ -789,7 +800,10 @@ void CMainMenu::OnSessionTerminate(LPCSTR reason)
         STRCONCAT(text, str, " ", reason);
     }
 
-    m_pMB_ErrDlgs[SessionTerminate]->SetText(StringTable().translate(text).c_str());
+    if (auto* dialog = m_pMB_ErrDlgs[SessionTerminate])
+        dialog->SetText(StringTable().translate(text).c_str());
+    else
+        Msg("! Session terminated: %s", text);
     SetErrorDialog(CMainMenu::SessionTerminate);
 }
 
@@ -799,7 +813,10 @@ void CMainMenu::OnLoadError(LPCSTR module)
     string1024 Text;
     strconcat(sizeof(Text), Text, str, " ");
     xr_strcat(Text, sizeof(Text), module);
-    m_pMB_ErrDlgs[LoadingError]->SetText(Text);
+    if (auto* dialog = m_pMB_ErrDlgs[LoadingError])
+        dialog->SetText(Text);
+    else
+        Msg("! Loading error: %s", Text);
     SetErrorDialog(CMainMenu::LoadingError);
 }
 
