@@ -1,5 +1,10 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.6.7 — Advanced NPC AI & A-Life Compatibility
+
+- RC6.7 validates cached offline routes against the current graph vertex, clears failed/obsolete paths and partial travel state, resets elapsed-time tracking on online/offline transitions or clock rollback, guards zero movement speed and time factor, initializes path speed, and avoids normalizing coincident positions. Patrol navigation stops or reverses without selecting an empty branch; empty/invalid patrol targets are not passed to detail navigation, and first/last point selection uses actual vertex IDs. Existing original AI tasks, spawn rules, update budgets, navigation restrictions and Lua bindings remain unchanged. No native build, device testing, NPC performance measurement or campaign AI parity claim.
+- Manual-only build and disabled publication retained.
+
 ## 1.0.1-rc.6.6 — Lighting, Weather & Atmospheric Effects Compatibility
 
 - RC6.6 wraps game time across multiple days, uses actual game time for dynamic sun calculations, handles cyclic weather-effect lead-ins and degenerate keyframes before division, guards incomplete weather-effect descriptors, prevents invalid thunderbolt scheduling and stops expired flashes before sampling animation, clears stale rain items/splashes in dry weather and skips splash generation for missed or invalidated drops. Original weather assets, colors, rain density and quality settings are unchanged. No claim of lighting, fog, water or atmospheric visual parity; native compilation and comparative device tests pending.

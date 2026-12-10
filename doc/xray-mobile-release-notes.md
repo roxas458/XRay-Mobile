@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC6.6 — Lighting, Weather & Atmospheric Effects Compatibility
+# XRay-Mobile 1.0.1 RC6.7 — Advanced NPC AI & A-Life Compatibility
 
 Unofficial native Android development fork of Eternal-Entropia/openxray-android, based on OpenXRay; credit to the upstream developers. Not affiliated with GSC Game World.
 
@@ -31,3 +31,5 @@ RC6.4 initializes the original SoC no-outfit silhouette, guards missing outfit i
 RC6.5 corrects normalized D3D border colors for GL/GLES sampler objects, maps D3D MAXMIPLEVEL to sampler minimum LOD instead of the invalid sampler MAX_LEVEL parameter, preserves LOD limits when global mip bias changes, and clamps anisotropy to the reported GPU limit. Older GLES edge-clamp fallback remains. No forced graphics-quality changes. Lighting, shadows, particles, weather, transparency and texture fidelity need comparative device testing; this does not establish parity or FPS gains. Manual APK build and disabled publication remain unchanged.
 
 RC6.6 wraps game time across multiple days, uses actual game time for dynamic sun calculations, handles cyclic weather-effect lead-ins and degenerate keyframes before division, guards incomplete weather-effect descriptors, prevents invalid thunderbolt scheduling and stops expired flashes before sampling animation, clears stale rain items/splashes in dry weather and skips splash generation for missed or invalidated drops. Original weather assets, colors, rain density and quality settings are unchanged. No claim of lighting, fog, water or atmospheric visual parity; native compilation and comparative device tests pending.
+
+RC6.7 validates cached offline routes against the current graph vertex, clears failed/obsolete paths and partial travel state, resets elapsed-time tracking on online/offline transitions or clock rollback, guards zero movement speed and time factor, initializes path speed, and avoids normalizing coincident positions. Patrol navigation stops or reverses without selecting an empty branch; empty/invalid patrol targets are not passed to detail navigation, and first/last point selection uses actual vertex IDs. Existing original AI tasks, spawn rules, update budgets, navigation restrictions and Lua bindings remain unchanged. No native build, device testing, NPC performance measurement or campaign AI parity claim.

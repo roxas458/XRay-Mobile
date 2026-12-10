@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC6.6 — Installation and testing
+# XRay-Mobile 1.0.1 RC6.7 — Installation and testing
 
 ## Requirements
 - Android 7.0+ (API 24+), ARM64 Android OS, OpenGL ES 3.0+.
@@ -57,3 +57,5 @@ RC6.4: start a new SoC game, open inventory without an outfit, equip and remove 
 RC6.5: compare the same save/scene, graphics settings, resolution, time of day and weather on the Android device and original PC release. Inspect texture mip transitions, terrain, foliage, shadow edges, sky, fog, transparent surfaces, water and particles; test anisotropy at minimum and maximum supported settings. Record GPU/driver, GL errors and screenshots. Test all three campaigns and the prior RC6.4 menu/inventory fixes. Do not infer visual parity or FPS improvement from source checks.
 
 RC6.6: compare sunrise, sunset, midnight transitions, weather effects at exact keyframes and across midnight, repeated rain/dry transitions and lightning in each title. Check sky, clouds, fog, dynamic sun, shadow edges, water reflections, indoor/outdoor rain and particle behavior at identical settings. Record device/GPU, logs and screenshots; include prior RC6.4 and RC6.5 regressions. No visual parity or FPS measurement is claimed.
+
+RC6.7: for each campaign, observe NPC and creature patrols (including dead ends, single-point and returning patrols), inactive/active transitions as the player travels, stationary offline objects, save/reload and level transitions. Compare original task progression and frame timing with identical settings; report exact location, route and logs for any stalled NPC. No confirmed FPS or AI parity improvement. Prior RC6.4–RC6.6 regressions remain in scope.

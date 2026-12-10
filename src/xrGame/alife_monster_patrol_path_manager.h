@@ -45,6 +45,7 @@ private:
 public:
     CALifeMonsterPatrolPathManager(object_type* object);
     void update();
+    bool has_target() const;
     void path(const shared_str& path_name);
 
 public:

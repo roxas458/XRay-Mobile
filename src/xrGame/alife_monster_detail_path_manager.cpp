@@ -29,6 +29,7 @@ CALifeMonsterDetailPathManager::CALifeMonsterDetailPathManager(object_type* obje
     m_destination.m_level_vertex_id = this->object().get_object().m_tNodeID;
     m_destination.m_position = this->object().get_object().o_Position;
     m_walked_distance = 0.f;
+    m_speed = 0.f;
 }
 
 void CALifeMonsterDetailPathManager::target(
@@ -85,6 +86,9 @@ bool CALifeMonsterDetailPathManager::actual() const
     if (failed())
         return (false);
 
+    if (m_path.back() != object().get_object().m_tGraphID)
+        return false;
+
     if (m_destination.m_game_vertex_id != m_path.front())
         return (false);
 
@@ -96,7 +100,15 @@ void CALifeMonsterDetailPathManager::update()
 {
     ALife::_TIME_ID current_time = ai().alife().time_manager().game_time();
     if (current_time <= m_last_update_time)
+    {
+        if (current_time < m_last_update_time)
+        {
+            // A restored or reset game clock must not stall this object.
+            make_inactual();
+            m_last_update_time = current_time;
+        }
         return;
+    }
 
     //	if (ai().game_graph().vertex(object().m_tGraphID)->level_id() == ai().level_graph().level_id())
     //		Msg							("[detail::update][%6d][%s]",Device.dwTimeGlobal,object().name_replace());
@@ -107,10 +119,14 @@ void CALifeMonsterDetailPathManager::update()
     m_last_update_time = ai().alife().time_manager().game_time();
 }
 
-void CALifeMonsterDetailPathManager::make_inactual() { m_path.clear(); }
-void CALifeMonsterDetailPathManager::actualize()
+void CALifeMonsterDetailPathManager::make_inactual()
 {
     m_path.clear();
+    m_walked_distance = 0.f;
+}
+void CALifeMonsterDetailPathManager::actualize()
+{
+    make_inactual();
 
     typedef GraphEngineSpace::CGameVertexParams CGameVertexParams;
     CGameVertexParams temp = CGameVertexParams(object().m_tpaTerrain);
@@ -145,10 +161,11 @@ void CALifeMonsterDetailPathManager::actualize()
         };
     }
 #endif
-    if (failed)
+    if (failed || m_path.empty())
+    {
+        make_inactual();
         return;
-
-    VERIFY(!m_path.empty());
+    }
 
     if (m_path.size() == 1)
     {
@@ -193,12 +210,12 @@ void CALifeMonsterDetailPathManager::follow_path(const ALife::_TIME_ID& time_del
 {
     VERIFY(!completed());
     VERIFY(!failed());
-    VERIFY(actual());
-    VERIFY(!m_path.empty());
-    if (m_path.back() != object().get_object().m_tGraphID)
+    if (!actual())
     {
         make_inactual();
+        return;
     }
+    VERIFY(!m_path.empty());
 
     if (m_path.size() == 1)
     {
@@ -218,7 +235,10 @@ void CALifeMonsterDetailPathManager::follow_path(const ALife::_TIME_ID& time_del
     for (; m_path.size() > 1;)
     {
         setup_current_speed();
-        float update_distance = (last_time_delta / ai().alife().time_manager().normal_time_factor()) * speed();
+        const float time_factor = ai().alife().time_manager().normal_time_factor();
+        if (!_valid(time_factor) || time_factor <= 0.f || !_valid(m_speed) || m_speed <= 0.f)
+            return;
+        float update_distance = (last_time_delta / time_factor) * m_speed;
 
         float distance_between = ai().game_graph().distance(
             object().get_object().m_tGraphID, (GameGraph::_GRAPH_ID)m_path[m_path.size() - 2]);
@@ -236,7 +256,7 @@ void CALifeMonsterDetailPathManager::follow_path(const ALife::_TIME_ID& time_del
         update_distance += m_walked_distance;
         update_distance -= distance_between;
 
-        last_time_delta = update_distance * ai().alife().time_manager().normal_time_factor() / speed();
+        last_time_delta = update_distance * time_factor / m_speed;
 
         m_walked_distance = 0.f;
         m_path.pop_back();
@@ -251,8 +271,16 @@ void CALifeMonsterDetailPathManager::follow_path(const ALife::_TIME_ID& time_del
     }
 }
 
-void CALifeMonsterDetailPathManager::on_switch_online() { m_path.clear(); }
-void CALifeMonsterDetailPathManager::on_switch_offline() { m_path.clear(); }
+void CALifeMonsterDetailPathManager::on_switch_online()
+{
+    make_inactual();
+    m_last_update_time = 0;
+}
+void CALifeMonsterDetailPathManager::on_switch_offline()
+{
+    make_inactual();
+    m_last_update_time = 0;
+}
 Fvector CALifeMonsterDetailPathManager::draw_level_position() const
 {
     if (path().empty())
@@ -262,7 +290,8 @@ Fvector CALifeMonsterDetailPathManager::draw_level_position() const
     if (path_size == 1)
         return (object().get_object().Position());
 
-    VERIFY(m_path.back() == object().get_object().m_tGraphID);
+    if (m_path.back() != object().get_object().m_tGraphID)
+        return object().get_object().Position();
 
     const GameGraph::CGameVertex* current = ai().game_graph().vertex(object().get_object().m_tGraphID);
     const GameGraph::CGameVertex* next = ai().game_graph().vertex(m_path[path_size - 2]);
@@ -272,6 +301,8 @@ Fvector CALifeMonsterDetailPathManager::draw_level_position() const
     Fvector current_vertex = current->level_point();
     Fvector next_vertex = next->level_point();
     Fvector direction = Fvector().sub(next_vertex, current_vertex);
+    if (direction.square_magnitude() <= EPS_S * EPS_S)
+        return current_vertex;
     direction.normalize();
     return (current_vertex.mad(direction, walked_distance()));
 }

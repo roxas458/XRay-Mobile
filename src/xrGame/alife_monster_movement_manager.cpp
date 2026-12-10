@@ -42,6 +42,8 @@ void CALifeMonsterMovementManager::update()
     case MovementManager::ePathTypePatrolPath:
     {
         patrol().update();
+        if (!patrol().has_target())
+            break;
 
         detail().target(
             patrol().target_game_vertex_id(), patrol().target_level_vertex_id(), patrol().target_position());

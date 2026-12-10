@@ -75,7 +75,13 @@ void CALifeMonsterPatrolPathManager::select_nearest()
         m_current_vertex_index = (*I).second->vertex_id();
     }
 
-    VERIFY(m_current_vertex_index < path().vertices().size());
+    VERIFY(has_target());
+}
+
+bool CALifeMonsterPatrolPathManager::has_target() const
+{
+    return m_path && m_current_vertex_index != u32(-1) &&
+        m_path->vertex(m_current_vertex_index) != nullptr;
 }
 
 void CALifeMonsterPatrolPathManager::actualize()
@@ -85,16 +91,22 @@ void CALifeMonsterPatrolPathManager::actualize()
     m_actual = true;
     m_completed = false;
 
+    if (!m_path || path().vertices().empty())
+    {
+        m_completed = true;
+        return;
+    }
+
     switch (start_type())
     {
     case ePatrolStartTypeFirst:
     {
-        m_current_vertex_index = 0;
+        m_current_vertex_index = path().vertices().begin()->first;
         break;
     }
     case ePatrolStartTypeLast:
     {
-        m_current_vertex_index = path().vertices().size() - 1;
+        m_current_vertex_index = path().vertices().rbegin()->first;
         break;
     }
     case ePatrolStartTypeNearest:
@@ -112,7 +124,8 @@ void CALifeMonsterPatrolPathManager::actualize()
     default: NODEFAULT;
     };
 
-    VERIFY(path().vertices().size() > m_current_vertex_index);
+    if (!has_target())
+        m_completed = true;
 }
 
 bool CALifeMonsterPatrolPathManager::location_reached() const
@@ -169,6 +182,9 @@ void CALifeMonsterPatrolPathManager::navigate()
         };
         default: NODEFAULT;
         };
+        // Stop or reverse has already selected the next state. There is
+        // no eligible outgoing branch left to randomly select.
+        return;
     }
 
     u32 chosen = use_randomness() ? object().get_object().randI(branching_factor) : 0;
@@ -200,7 +216,7 @@ void CALifeMonsterPatrolPathManager::update()
     if (!actual())
         actualize();
 
-    if (!location_reached())
+    if (completed() || !has_target() || !location_reached())
         return;
 
     navigate();
