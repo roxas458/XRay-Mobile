@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC6.3 — Advanced Memory Management & Streaming Optimization
+# XRay-Mobile 1.0.1 RC6.4 — Inventory, HUD & Native UI Compatibility
 
 Unofficial native Android development fork of Eternal-Entropia/openxray-android, based on OpenXRay; credit to the upstream developers. Not affiliated with GSC Game World.
 
@@ -25,3 +25,5 @@ RC6.1 hardens Lua namespace/callback lookup, dialog lifetime, task transitions a
 RC6.2 shares widescreen/normal animation lookup between playback and existence checks, recognizes cyclic animations, validates duration and sound handles, skips missing optional prefetch models and rejects malformed UI atlas rectangles. Missing required original resources remain diagnostic failures rather than fabricated assets. Full compilation and Android testing are pending.
 
 RC6.3 prevents redundant texture sequence uploads, stops failed allocations early, bounds inactive model clones, resets texture state and adds memory telemetry. Asynchronous streaming, a total memory budget and runtime leak measurements remain future work; no device result is claimed.
+
+RC6.4 initializes the original SoC no-outfit silhouette, guards missing outfit icons, synchronizes mobile menu mode with native dialogs, and avoids duplicate top-dialog updates. Original armor visibility is unchanged. Android build and device validation are pending; no measured FPS gain is claimed.
