@@ -137,6 +137,7 @@ void TaskManager::SpawnThreads()
 TaskManager::~TaskManager()
 {
     ZoneScoped;
+    shutdownExpected = workerThreads.size() + 1; // includes the main worker
     shouldStop.store(true, std::memory_order_release);
 
     newWorkArrived.notify(true);
@@ -147,6 +148,7 @@ TaskManager::~TaskManager()
         ExecuteTask(*t);
     }
 
+    WaitForShutdownDrain();
     UnregisterThisThreadAsWorker();
     while (GetWorkersCount() != 0)
     {
@@ -224,8 +226,22 @@ void TaskManager::TaskWorkerStart()
         ExecuteTask(*t);
     }
 
-    // Prepare to exit
+    // A stolen task may still live in this thread's local allocator.
+    WaitForShutdownDrain();
     UnregisterThisThreadAsWorker();
+}
+
+void TaskManager::WaitForShutdownDrain()
+{
+    shutdownDrained.fetch_add(1, std::memory_order_acq_rel);
+    newWorkArrived.notify(true);
+    for (;;) {
+        const auto generation = newWorkArrived.snapshot();
+        if (shutdownDrained.load(std::memory_order_acquire) >= shutdownExpected) return;
+        newWorkArrived.wait(generation, [this] {
+            return shutdownDrained.load(std::memory_order_acquire) >= shutdownExpected;
+        });
+    }
 }
 
 Task* TaskManager::TryToSteal() const

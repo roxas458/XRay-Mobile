@@ -37,6 +37,9 @@ private:
 
     std::atomic_bool shouldPause{};
     std::atomic_bool shouldStop{};
+    std::atomic_size_t shutdownDrained{};
+    size_t shutdownExpected{};
+    void WaitForShutdownDrain();
 
 private:
     ICN void TaskWorkerStart();
