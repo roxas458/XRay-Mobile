@@ -334,6 +334,15 @@ bool CScriptEngine::parse_namespace(pcstr caNamespaceName, pstr b, size_t b_size
 bool CScriptEngine::load_buffer(
 lua_State* L, LPCSTR caBuffer, size_t tSize, LPCSTR caScriptName, LPCSTR caNameSpaceName)
 {
+    if (!L || (!caBuffer && tSize)) return false;
+    // luaL_loadbuffer does not remove a UTF-8 BOM, unlike file loading.
+    if (tSize >= 3 && static_cast<unsigned char>(caBuffer[0]) == 0xEF &&
+        static_cast<unsigned char>(caBuffer[1]) == 0xBB && static_cast<unsigned char>(caBuffer[2]) == 0xBF)
+    {
+        caBuffer += 3;
+        tSize -= 3;
+    }
+    if (!caBuffer) caBuffer = "";
     int l_iErrorCode;
     if (caNameSpaceName && xr_strcmp(GlobalNamespace, caNameSpaceName))
     {
@@ -457,93 +466,58 @@ bool CScriptEngine::load_buffer_into_namespace(LPCSTR caBuffer, size_t tSize, LP
 
 bool CScriptEngine::namespace_loaded(LPCSTR name, bool remove_from_stack)
 {
-    [[maybe_unused]] int start = lua_gettop(lua());
-
-    lua_pushstring(lua(), GlobalNamespace);
-    lua_rawget(lua(), LUA_GLOBALSINDEX);
-    string256 S2 = { 0 };
-    xr_strcpy(S2, name);
-    pstr S = S2;
+    if (!lua() || !name || !MobileLuaPolicy::namespaceFits(name, 256, 512, 512))
+        return false;
+    const int start = lua_gettop(lua());
+    lua_pushvalue(lua(), LUA_GLOBALSINDEX);
+    const char* segment = name;
     for (;;)
     {
-        if (!xr_strlen(S))
-        {
-            VERIFY(lua_gettop(lua()) >= 1);
-            lua_pop(lua(), 1);
-            VERIFY(start == lua_gettop(lua()));
-            return false;
-        }
-        pstr S1 = strchr(S, '.');
-        if (S1)
-            *S1 = 0;
-        lua_pushstring(lua(), S);
+        const char* dot = strchr(segment, '.');
+        lua_pushlstring(lua(), segment, dot ? size_t(dot - segment) : xr_strlen(segment));
         lua_rawget(lua(), -2);
-        if (lua_isnil(lua(), -1))
+        if (!lua_istable(lua(), -1))
         {
-            // lua_settop(lua(), 0);
-            VERIFY(lua_gettop(lua()) >= 2);
-            lua_pop(lua(), 2);
-            VERIFY(start == lua_gettop(lua()));
-            return false; // there is no namespace!
-        }
-        else if (!lua_istable(lua(), -1))
-        {
-            // lua_settop(lua(), 0);
-            VERIFY(lua_gettop(lua()) >= 1);
-            lua_pop(lua(), 1);
-            VERIFY(start == lua_gettop(lua()));
-            FATAL(" Error : the namespace name is already being used by the non-table object!\n");
+            // Missing namespaces and ordinary non-table globals are not VM failures.
+            lua_settop(lua(), start);
             return false;
         }
         lua_remove(lua(), -2);
-        if (S1)
-            S = ++S1;
-        else
-            break;
+        if (!dot) break;
+        segment = dot + 1;
     }
-    if (!remove_from_stack)
-        VERIFY(lua_gettop(lua()) == start + 1);
-    else
-    {
-        VERIFY(lua_gettop(lua()) >= 1);
-        lua_pop(lua(), 1);
-        VERIFY(lua_gettop(lua()) == start);
-    }
+    if (remove_from_stack)
+        lua_settop(lua(), start);
     return true;
 }
 
 bool CScriptEngine::object(LPCSTR identifier, int type)
 {
-    [[maybe_unused]] int start = lua_gettop(lua());
-
-    lua_pushnil(lua());
-    while (lua_next(lua(), -2))
+    if (!lua() || lua_gettop(lua()) < 1)
+        return false;
+    if (!lua_istable(lua(), -1) || !identifier || !*identifier)
     {
-        if (lua_type(lua(), -1) == type && !xr_strcmp(identifier, lua_tostring(lua(), -2)))
-        {
-            VERIFY(lua_gettop(lua()) >= 3);
-            lua_pop(lua(), 3);
-            VERIFY(lua_gettop(lua()) == start - 1);
-            return true;
-        }
         lua_pop(lua(), 1);
+        return false;
     }
-    VERIFY(lua_gettop(lua()) >= 1);
-    lua_pop(lua(), 1);
-    VERIFY(lua_gettop(lua()) == start - 1);
-    return false;
+    // A raw named lookup is O(1) and avoids converting numeric iteration keys
+    // to strings, which invalidates lua_next's current key.
+    lua_pushstring(lua(), identifier);
+    lua_rawget(lua(), -2);
+    const bool found = lua_type(lua(), -1) == type;
+    lua_pop(lua(), 2);
+    return found;
 }
 
 bool CScriptEngine::object(LPCSTR namespace_name, LPCSTR identifier, int type)
 {
-    [[maybe_unused]] int start = lua_gettop(lua());
-
-    if (xr_strlen(namespace_name) && !namespace_loaded(namespace_name, false))
-    {
-        VERIFY(lua_gettop(lua()) == start);
+    if (!lua()) return false;
+    const int start = lua_gettop(lua());
+    if (!namespace_name || !*namespace_name)
+        lua_pushvalue(lua(), LUA_GLOBALSINDEX);
+    else if (!namespace_loaded(namespace_name, false))
         return false;
-    }
-    bool result = object(identifier, type);
+    const bool result = object(identifier, type);
     VERIFY(lua_gettop(lua()) == start);
     return result;
 }
@@ -1077,7 +1051,7 @@ bool CScriptEngine::load_file(const char* scriptName, const char* namespaceName)
 
 bool CScriptEngine::process_file_if_exists(LPCSTR file_name, bool warn_if_not_exist)
 {
-    if (!file_name) return false;
+    if (!lua() || !file_name) return false;
     const size_t string_length = xr_strlen(file_name);
     if (string_length >= 256)
     {
@@ -1101,10 +1075,9 @@ bool CScriptEngine::process_file_if_exists(LPCSTR file_name, bool warn_if_not_ex
                 return load_buffer_into_namespace(embedded, xr_strlen(embedded), S1, *file_name ? file_name : GlobalNamespace);
             }
             if (!warn_if_not_exist)
-            {
                 add_no_file(file_name, string_length);
-                return false;
-            }
+            else
+                script_log(LuaMessageType::Error, "Required script not found: %s", S1);
             return false;
         }
         Msg("* Loading script: %s", S1);
@@ -1135,7 +1108,7 @@ bool CScriptEngine::process_file(LPCSTR file_name, bool reload_modules)
 
 bool CScriptEngine::function_object(LPCSTR function_to_call, luabind::object& object, int type)
 {
-    if (!xr_strlen(function_to_call))
+    if (!lua() || !function_to_call || !MobileLuaPolicy::callbackFits(function_to_call, 256))
         return false;
     string256 name_space = { 0 }, function = { 0 };
     parse_script_namespace(function_to_call, name_space, sizeof(name_space), function, sizeof(function));
@@ -1178,7 +1151,8 @@ void CScriptEngine::parse_script_namespace(pcstr name, pstr ns, size_t nsSize, p
     if (!p)
     {
         xr_strcpy(ns, nsSize, GlobalNamespace);
-        p = name - 1;
+        xr_strcpy(func, funcSize, name);
+        return;
     }
     else
     {
