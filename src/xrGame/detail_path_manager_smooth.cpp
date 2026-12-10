@@ -750,7 +750,7 @@ void CDetailPathManager::build_path_via_key_points(STrajectoryPoint& start, STra
         VERIFY(!fis_zero(s.direction.magnitude()));
     }
 
-    if ((B == E) &&
+    if ((B == E || m_key_points.size() == 1) &&
         !compute_path(
             s, dest, &m_path, m_start_params, finish_params, straight_line_index, straight_line_index_negative))
     {
@@ -782,8 +782,8 @@ void CDetailPathManager::postprocess_key_points(const xr_vector<u32>& level_path
         STravelPoint key_point1 =
             compute_better_key_point(m_key_points[i + 1], m_key_points[i], m_key_points[i - 1], true);
 
-        // Candidate selection already evaluates both routes; the old four
-        // standalone graph probes discarded their results.
+        // The old four standalone graph probes discarded their results.
+        // Preserve the existing candidate-selection and trajectory validation.
         if (better_key_point(m_key_points[i - 1], m_key_points[i + 1], key_point0, key_point1))
             m_key_points[i] = key_point0;
         else
@@ -825,7 +825,7 @@ void CDetailPathManager::build_smooth_path(const xr_vector<u32>& level_path, u32
     m_distance_to_target_actual = false;
 
     u32 straight_line_index, straight_line_index_negative;
-    STrajectoryPoint start, dest;
+    STrajectoryPoint start{}, dest{};
 
     if (!init_build(level_path, intermediate_index, start, dest, straight_line_index, straight_line_index_negative))
         return;
