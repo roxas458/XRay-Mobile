@@ -8,6 +8,8 @@
 #include "ActorEffector.h"
 #include "WeaponMagazinedWGrenade.h" // XXX: move somewhere
 #include "GamePersistent.h"
+#include <cmath>
+#include <limits>
 
 player_hud* g_player_hud = nullptr;
 extern ENGINE_API shared_str current_player_hud_sect;
@@ -36,11 +38,33 @@ float CalcMotionSpeed(const shared_str& anim_name, const float anim_speed)
 const player_hud_motion* player_hud_motion_container::find_motion(const shared_str& name) const
 {
     const auto it = m_anims.find(name);
-    return it != m_anims.end() ? &it->second : nullptr;
+    return it != m_anims.end() && !it->second.m_animations.empty() ? &it->second : nullptr;
+}
+
+const player_hud_motion* player_hud_motion_container::resolve_motion(const shared_str& name, bool widescreen) const
+{
+    if (!name.c_str() || !name.size() || name.size() > 240)
+        return nullptr;
+    string256 wide_name;
+    if (widescreen)
+    {
+        xr_sprintf(wide_name, "%s_16x9", name.c_str());
+        if (const auto* motion = find_motion(wide_name))
+            return motion;
+    }
+    // Older original HUDs often provide only the normal aspect alias.
+    // Never substitute an unrelated animation for a missing action.
+    return find_motion(name);
 }
 
 void player_hud_motion_container::load(IKinematicsAnimated* model, const shared_str& sect)
 {
+    m_anims.clear();
+    if (!model)
+    {
+        Msg("! HUD section [%s] has no animated model", sect.c_str());
+        return;
+    }
     const CInifile::Sect& _sect = pSettings->r_section(sect);
 
     for (const auto& [name, anm] : _sect.Data)
@@ -48,6 +72,11 @@ void player_hud_motion_container::load(IKinematicsAnimated* model, const shared_
         if (0 == strncmp(name.c_str(), "anm_",  sizeof("anm_")  - 1) ||
             0 == strncmp(name.c_str(), "anim_", sizeof("anim_") - 1))
         {
+            if (!anm.c_str() || !anm.size())
+            {
+                Msg("! Empty HUD motion alias [%s/%s]", sect.c_str(), name.c_str());
+                continue;
+            }
             player_hud_motion pm;
 
             if (_GetItemCount(anm.c_str()) == 1)
@@ -58,7 +87,11 @@ void player_hud_motion_container::load(IKinematicsAnimated* model, const shared_
             }
             else
             {
-                R_ASSERT2(_GetItemCount(anm.c_str()) <= 3, anm.c_str());
+                if (_GetItemCount(anm.c_str()) > 3)
+                {
+                    Msg("! Invalid HUD motion alias [%s/%s]", sect.c_str(), name.c_str());
+                    continue;
+                }
                 string512 str_item;
                 _GetItem(anm.c_str(), 0, str_item);
                 pm.m_base_name = str_item;
@@ -70,6 +103,16 @@ void player_hud_motion_container::load(IKinematicsAnimated* model, const shared_
                 pm.m_anim_speed = xr_strlen(str_item) > 0 ? atof(str_item) : 1.f;
             }
 
+            if (!pm.m_base_name.c_str() || !pm.m_base_name.size() || pm.m_base_name.size() > 500)
+            {
+                Msg("! Invalid motion name in [%s/%s]", sect.c_str(), name.c_str());
+                continue;
+            }
+            if (!(pm.m_anim_speed > 0.f) || !std::isfinite(pm.m_anim_speed))
+            {
+                Msg("! Invalid motion speed in [%s/%s]; using normal speed", sect.c_str(), name.c_str());
+                pm.m_anim_speed = 1.f;
+            }
             // and load all motions for it
             for (u32 i = 0; i <= 8; ++i)
             {
@@ -88,7 +131,11 @@ void player_hud_motion_container::load(IKinematicsAnimated* model, const shared_
 #endif // #ifdef DEBUG
                 }
             }
-            R_ASSERT2(!pm.m_animations.empty(), make_string("motion not found [%s]", pm.m_base_name.c_str()).c_str());
+            if (pm.m_animations.empty())
+            {
+                Msg("! HUD alias [%s/%s] refers to missing motion [%s]", sect.c_str(), name.c_str(), pm.m_base_name.c_str());
+                continue;
+            }
 
             m_anims.emplace(name, std::move(pm));
         }
@@ -423,7 +470,7 @@ u32 attachable_hud_item::anim_play(const shared_str& anm_name_b, BOOL bMixIn, co
     const bool is_16x9 = UICore::is_widescreen();
     xr_sprintf(anim_name_r, "%s%s", anm_name_b.c_str(), m_attach_place_idx == 1 && is_16x9 ? "_16x9" : "");
 
-    const player_hud_motion* anm = m_hand_motions.find_motion(anim_name_r);
+    const player_hud_motion* anm = m_hand_motions.resolve_motion(anm_name_b, m_attach_place_idx == 1 && is_16x9);
     R_ASSERT2(anm, make_string("model [%s] has no motion alias defined [%s]", m_sect_name.c_str(), anim_name_r).c_str());
     R_ASSERT2(anm->m_animations.size(), make_string("model [%s] has no motion defined in motion_alias [%s]",
                                             m_visual_name.c_str(), anim_name_r)
@@ -472,7 +519,8 @@ u32 attachable_hud_item::anim_play(const shared_str& anm_name_b, BOOL bMixIn, co
         m_model->CalculateBones_Invalidate();
     }
 
-    R_ASSERT2(m_parent_hud_item, "parent hud item is NULL");
+    if (!m_parent_hud_item)
+        return ret;
     CPhysicItem& parent_object = m_parent_hud_item->object();
     // R_ASSERT2		(parent_object, "object has no parent actor");
     // IGameObject*		parent_object = static_cast_checked<IGameObject*>(&m_parent_hud_item->object());
@@ -628,14 +676,13 @@ void player_hud::render_hud(u32 context_id, IRenderable* root)
 
 u32 player_hud::motion_length(const shared_str& anim_name, const shared_str& hud_name, const CMotionDef*& md)
 {
-    const float speed = CalcMotionSpeed(anim_name, 1.0f);
+    md = nullptr;
     attachable_hud_item* pi = create_hud_item(hud_name);
-    const player_hud_motion* pm = pi->m_hand_motions.find_motion(anim_name);
+    const player_hud_motion* pm = pi->m_hand_motions.resolve_motion(anim_name, pi->m_attach_place_idx == 1 && UICore::is_widescreen());
 
     if (!pm)
-        return 100; // ms TEMPORARY
-    R_ASSERT2(pm,
-        make_string("hudItem model [%s] has no motion with alias [%s]", hud_name.c_str(), anim_name.c_str()).c_str());
+        return 0;
+    const float speed = CalcMotionSpeed(pm->m_base_name, pm->m_anim_speed);
     IKinematicsAnimated* model = (pi->m_monolithic && pi->m_model) ? pi->m_model->dcast_PKinematicsAnimated() : nullptr;
     return motion_length(pm->m_animations[0].mid, md, speed, model);
 }
@@ -643,12 +690,26 @@ u32 player_hud::motion_length(const shared_str& anim_name, const shared_str& hud
 u32 player_hud::motion_length(const MotionID& M, const CMotionDef*& md, float speed, IKinematicsAnimated* itemModel) const
 {
     IKinematicsAnimated* model = itemModel ? itemModel : m_model;
+    md = nullptr;
+    if (!model || !M.valid()) return 0;
     md = model->LL_GetMotionDef(M);
-    VERIFY(md);
+    if (!md) return 0;
     if (md->flags & esmStopAtEnd)
     {
         CMotion* motion = model->LL_GetRootMotion(M);
-        return iFloor(0.5f + 1000.f * motion->GetLength() / (md->Dequantize(md->speed) * speed));
+        const float playback_speed = md->Dequantize(md->speed) * speed;
+        if (!motion || !(playback_speed > 0.f) || !std::isfinite(playback_speed))
+        {
+            md = nullptr;
+            return 0;
+        }
+        const double duration = 1000.0 * motion->GetLength() / playback_speed;
+        if (!std::isfinite(duration) || duration < 0.0 || duration >= (std::numeric_limits<s32>::max)())
+        {
+            md = nullptr;
+            return 0;
+        }
+        return static_cast<u32>(std::max(1.0, std::floor(duration + 0.5)));
     }
     return 0;
 }
