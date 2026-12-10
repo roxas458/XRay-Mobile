@@ -499,7 +499,11 @@ namespace
 void PublishMobileMenuMode(bool menu)
 {
     static int last_mode = -1;
+    static u32 last_attempt = 0;
     if (last_mode == int(menu)) return;
+    // Avoid a JNI lookup every frame if the host Activity is not available yet.
+    if (last_attempt && Device.dwTimeContinual - last_attempt < 250 && last_mode < 0) return;
+    last_attempt = Device.dwTimeContinual;
     auto* env = static_cast<JNIEnv*>(SDL_AndroidGetJNIEnv());
     if (!env || env->ExceptionCheck()) return;
     auto activity = static_cast<jobject>(SDL_AndroidGetActivity());
