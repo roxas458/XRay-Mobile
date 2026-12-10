@@ -180,7 +180,7 @@ void CActor::IR_OnKeyboardPress(int cmd)
         PIItem itm = nullptr;
         if (quickSlot)
         {
-            if (!CurrentGameUI()->GetActorMenu().m_pQuickSlot)
+            if (!CurrentGameUI() || !CurrentGameUI()->GetActorMenu().m_pQuickSlot)
                 break;
             const shared_str& item_name = g_quick_use_slots[cmd - kQUICK_USE_1];
             if (item_name.size())
@@ -191,18 +191,20 @@ void CActor::IR_OnKeyboardPress(int cmd)
 
         if (itm)
         {
+            const shared_str used_item_name = itm->NameItem();
             if (IsGameTypeSingle())
                 inventory().Eat(itm);
             else
                 inventory().ClientEat(itm);
 
+            if (!CurrentGameUI()) break;
             const bool compat = ClearSkyMode || ShadowOfChernobylMode;
             StaticDrawableWrapper* _s = CurrentGameUI()->AddCustomStatic("item_used", true, compat ? 3.0f : -1.0f);
 
             string1024 str;
-            strconcat(sizeof(str), str, StringTable().translate("st_item_used").c_str(), ": ", itm->NameItem());
-            _s->wnd()->SetText(str);
-            if (quickSlot)
+            strconcat(sizeof(str), str, StringTable().translate("st_item_used").c_str(), ": ", used_item_name.c_str());
+            if (_s && _s->wnd()) _s->wnd()->SetText(str);
+            if (quickSlot && CurrentGameUI()->GetActorMenu().m_pQuickSlot)
                 CurrentGameUI()->GetActorMenu().m_pQuickSlot->ReloadReferences(this);
         }
     }
@@ -660,7 +662,7 @@ void CActor::ActorUse()
     if (character_physics_support()->movement()->PHCapture())
         character_physics_support()->movement()->PHReleaseObject();
 
-    if (m_pUsableObject && NULL == m_pObjectWeLookingAt->cast_inventory_item())
+    if (m_pUsableObject && m_pObjectWeLookingAt && NULL == m_pObjectWeLookingAt->cast_inventory_item())
     {
         m_pUsableObject->use(this);
     }
@@ -684,9 +686,7 @@ void CActor::ActorUse()
         {
             CEntityAlive* pEntityAliveWeLookingAt = smart_cast<CEntityAlive*>(m_pPersonWeLookingAt);
 
-            VERIFY(pEntityAliveWeLookingAt);
-
-            if (IsGameTypeSingle())
+            if (pEntityAliveWeLookingAt && IsGameTypeSingle())
             {
                 if (pEntityAliveWeLookingAt->g_Alive())
                 {
