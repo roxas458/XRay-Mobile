@@ -1,6 +1,7 @@
 #include "StdAfx.h"
 
 #include "PHWorld.h"
+#include "MobilePhysicsPolicy.h"
 #include "tri-colliderknoopc/dTriList.h"
 #include "PhysicsCommon.h"
 
@@ -128,10 +129,10 @@ void CPHWorld::SetStep(float s)
         float frame_time = Device.fTimeDelta;
         if (!_valid(frame_time) || frame_time < 0.f)
             frame_time = 0.f;
-        u32 it_number = iFloor(frame_time / fixed_step);
-        frame_time -= it_number * fixed_step;
-        ph_world->m_previous_frame_time = frame_time;
-        ph_world->m_frame_time = frame_time;
+        // No integer conversion is needed when only the fractional phase matters.
+        const float remainder = std::fmod(frame_time, fixed_step);
+        ph_world->m_previous_frame_time = remainder;
+        ph_world->m_frame_time = remainder;
     }
 }
 void CPHWorld::Create(bool mt, CObjectSpace* os, CObjectList* lo)
@@ -215,6 +216,7 @@ void CPHWorld::Destroy()
 }
 void CPHWorld::SetGravity(float g)
 {
+    if (!_valid(g)) return;
     m_gravity = g;
     dWorldID phWorld = 0;
     dWorldSetGravity(phWorld, 0, -m_gravity, 0); //-2.f*9.81f
@@ -249,7 +251,7 @@ void CPHWorld::DumpStatistics(IGameFont& font, IPerformanceAlert* alert)
 {
     stats.FrameEnd();
     float engineTotal = Device.GetStats().EngineTotal.result;
-    float percentage = 100.0f * stats.MovCollision.result / engineTotal;
+    float percentage = _valid(engineTotal) && engineTotal > 0.f ? 100.0f * stats.MovCollision.result / engineTotal : 0.f;
     font.OutNext("Physics:      %2.2fms, %2.1f%%", stats.MovCollision.result, percentage);
     font.OutNext("- collider:   %2.2fms", stats.Collision.result);
     font.OutNext("- solver:     %2.2fms, %d", stats.Core.result, stats.Core.count);
@@ -449,10 +451,7 @@ u32 CPHWorld::CalcNumSteps(u32 dTime)
     if (!_valid(fixed_step) || fixed_step <= EPS_S || !_valid(m_frame_time) ||
         dTime < m_frame_time * 1000)
         return 0;
-    u32 res = iCeil((float(dTime) - m_frame_time * 1000) / (fixed_step * 1000));
-    //	if (dTime < fixed_step*1000) return 0;
-    //	u32 res = iFloor((float(dTime) / 1000 / fixed_step)+0.5f);
-    return res;
+    return MobilePhysicsPolicy::Estimate(dTime, m_frame_time, fixed_step);
 };
 
 void CPHWorld::FrameStep(dReal step)
@@ -472,9 +471,14 @@ void CPHWorld::FrameStep(dReal step)
 
     // const  dReal k_p=24000000.f;//550000.f;///1000000.f;
     // const dReal k_d=400000.f;
-    u32 it_number;
-    float frame_time = m_frame_time;
-    frame_time += step;
+    const auto plan = MobilePhysicsPolicy::Plan(m_frame_time, step, fixed_step, ph_console::ph_max_substeps);
+    if (!plan.valid)
+    {
+        if (!_valid(m_frame_time) || m_frame_time < 0.f)
+            m_previous_frame_time = m_frame_time = 0.f;
+        return;
+    }
+    const u32 it_number = plan.count;
 // m_frame_sum+=step;
 #ifdef DEBUG
     if (debug_output().ph_dbg_draw_mask().test(phDbgDrawObjectStatistics))
@@ -486,28 +490,19 @@ void CPHWorld::FrameStep(dReal step)
         b_processing = false;
     }
 #endif
-    if (!(frame_time < fixed_step))
+    // Preserve the configured catch-up limit and discard excess whole steps,
+    // just as before; only the fractional phase carries into the next frame.
+    if (it_number)
     {
-        it_number = iFloor(frame_time / fixed_step);
-        frame_time -= it_number * fixed_step;
         m_previous_frame_time = m_frame_time;
-        m_frame_time = frame_time;
+        m_frame_time = plan.remainder;
         b_frame_mark = !b_frame_mark;
     }
     else
     {
-        m_frame_time = frame_time;
+        m_frame_time = plan.remainder;
         return;
     }
-
-    // Clamp the catch-up. On a phone that renders at 3-5 fps a single frame can
-    // ask for ten or more substeps, and every one of them walks the whole
-    // object list five times -- a spiral where slow frames only make the next
-    // frame slower. Cap the count and let the simulation lag reality instead:
-    // physics runs in slow motion for a moment, but the frame rate can recover.
-    // The leftover is not carried over, so this cannot build up a backlog.
-    if (ph_console::ph_max_substeps > 0 && it_number > u32(ph_console::ph_max_substeps))
-        it_number = ph_console::ph_max_substeps;
 // for(UINT i=0;i<(m_reduce_delay+1);++i)
 #ifdef DEBUG
     debug_output().DBG_DrawFrameStart();

@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC9.4 — Installation and testing
+# XRay-Mobile 1.0.1 RC9.5 — Installation and testing
 
 ## Requirements
 - Android 7.0+ (API 24+), ARM64 Android OS, OpenGL ES 3.0+.
@@ -107,3 +107,5 @@ RC9.2: Compare RC9.1 and RC9.2 on identical renderer, save, quality, resolution,
 RC9.3: Compare RC9.2 and RC9.3 process PSS, native heap and texture estimates at startup, video playback/exit, repeated new/load/disconnect and a 30-minute session. Verify normal OGM, alpha OGM, malformed/truncated videos, animated textures and unchanged game visuals. PSS and resource estimates are not equivalent to actual GPU memory. Full device/engine testing pending.
 
 RC9.4: compare identical saves in all three campaigns, populated locations, NPC online/offline transitions, level travel, reload and Lua-heavy mods. Verify script startup order, round-robin fairness, default and custom script budgets, registry clear/repopulate, no additional script errors and unchanged A-Life behavior. GC policy is unchanged. Record CPU frame-update timings and memory; no measured improvement yet.
+
+RC9.5: compare identical saves at normal and low FPS, movement, doors, ladders, movable props, ragdoll, level transitions, pauses and resume. Verify contact forces, interpolation, normal collision behavior, no new physics errors, unchanged ODE settings and existing catch-up behavior. Record physics timings and frame metrics; no device benchmark or native compile claimed.

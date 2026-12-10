@@ -4,6 +4,7 @@
 
 #include "Physics.h"
 #include "PHObject.h"
+#include "MobilePhysicsPolicy.h"
 #include "PHWorld.h"
 #include "PHMoveStorage.h"
 #include "dRayMotions.h"
@@ -105,11 +106,13 @@ void CPHObject::Collide()
             const Fvector *from = 0, *to = 0;
             Fvector dir;
             I.Positions(from, to);
-            if (from->x == -dInfinity)
+            if (!from || !to || from->x == -dInfinity ||
+                !MobilePhysicsPolicy::Finite3(from->x, from->y, from->z) ||
+                !MobilePhysicsPolicy::Finite3(to->x, to->y, to->z))
                 continue;
             dir.sub(*to, *from);
             float magnitude = dir.magnitude();
-            if (magnitude < EPS)
+            if (!MobilePhysicsPolicy::ValidMagnitude(magnitude, EPS))
                 continue;
             dir.mul(1.f / magnitude);
             g_pGamePersistent->SpatialSpacePhysic.q_ray(
@@ -130,7 +133,7 @@ void CPHObject::Collide()
             {
                 CPHObject* obj2 = CastToCPHObject(*i);
                 VERIFY(obj2);
-                if (obj2 == this || !obj2->m_flags.test(st_dirty))
+                if (!obj2 || obj2 == this || !obj2->m_flags.test(st_dirty))
                     continue;
                 dGeomID motion_ray = ph_world->GetMotionRayGeom();
                 dGeomRayMotionSetGeom(motion_ray, I.dGeom());
@@ -147,6 +150,13 @@ void CPHObject::Collide()
 }
 void CPHObject::CollideDynamics()
 {
+    if (!MobilePhysicsPolicy::Finite3(spatial.sphere.P.x, spatial.sphere.P.y, spatial.sphere.P.z) ||
+        !MobilePhysicsPolicy::Finite3(AABB.x, AABB.y, AABB.z) ||
+        AABB.x < 0.f || AABB.y < 0.f || AABB.z < 0.f)
+    {
+        ph_world->r_spatial.clear();
+        return;
+    }
     g_pGamePersistent->SpatialSpacePhysic.q_box(ph_world->r_spatial, 0, STYPE_PHYSIC, spatial.sphere.P, AABB);
     qResultVec& result = ph_world->r_spatial;
     auto i = result.begin(), e = result.end();
@@ -154,7 +164,7 @@ void CPHObject::CollideDynamics()
     {
         CPHObject* obj2 = CastToCPHObject(*i);
         VERIFY(obj2);
-        if (obj2 == this || !obj2->m_flags.test(st_dirty))
+        if (!obj2 || obj2 == this || !obj2->m_flags.test(st_dirty))
             continue;
         if (CPHCollideValidator::DoCollide(*this, *obj2))
             NearCallback(this, obj2, dSpacedGeom(), obj2->dSpacedGeom());
@@ -169,7 +179,7 @@ void CPHObject::reinit_single()
     {
         CPHObject* obj = CastToCPHObject(*i);
         VERIFY(obj);
-        obj->IslandReinit();
+        if (obj) obj->IslandReinit();
     }
     result.clear();
     dJointGroupEmpty(ContactGroup);

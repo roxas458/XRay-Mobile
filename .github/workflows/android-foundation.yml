@@ -186,6 +186,11 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror -I. scripts/tests/MobileAlifeLuaPolicyTest.cpp -o /tmp/xray-alife-lua-test
           /tmp/xray-alife-lua-test
           python3 scripts/test_mobile_rc94.py
+      - name: Test physics timing policy
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I. scripts/tests/MobilePhysicsPolicyTest.cpp -o /tmp/xray-physics-policy-test
+          /tmp/xray-physics-policy-test
+          python3 scripts/test_mobile_rc95.py
       - name: Install Android toolchain
         run: |
           set -euo pipefail
@@ -235,7 +240,7 @@ jobs:
           retention-days: 30
 
   publish-prerelease:
-    # RC9.4 is a tester build; publish only after explicit release approval.
+    # RC9.5 is a tester build; publish only after explicit release approval.
     if: ${{ false }}
     needs: arm64-debug
     runs-on: ubuntu-24.04

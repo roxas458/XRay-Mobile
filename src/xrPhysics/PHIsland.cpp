@@ -35,7 +35,11 @@ void CPHIsland::Repair()
             dBodySetLinearVel(body, 0.f, 0.f, 0.f);
         if (!dV_valid(dBodyGetPosition(body)))
             dBodySetPosition(body, 0.f, 0.f, 0.f);
-        if (!dQ_valid(dBodyGetQuaternion(body)))
+        const auto* rotation = dBodyGetQuaternion(body);
+        const dReal norm = dQ_valid(rotation) ?
+            rotation[0] * rotation[0] + rotation[1] * rotation[1] +
+            rotation[2] * rotation[2] + rotation[3] * rotation[3] : 0.f;
+        if (!_valid(norm) || norm <= EPS_S * EPS_S)
         {
             dQuaternion q = {1.f, 0.f, 0.f, 0.f}; // dQSetIdentity(q);
             dBodySetQuaternion(body, q);
