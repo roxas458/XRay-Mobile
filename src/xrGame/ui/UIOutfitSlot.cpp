@@ -4,7 +4,7 @@
 #include "CustomOutfit.h"
 #include "Actor.h"
 #include "Level.h"
-//#include "UIInventoryUtilities.h"
+#include "xrUICore/XML/UITextureMaster.h"
 
 CUIOutfitDragDropList::CUIOutfitDragDropList()
 {
@@ -58,17 +58,35 @@ void CUIOutfitDragDropList::SetOutfit(CUICellItem* itm)
         {
             PIItem _iitem = (PIItem)itm->m_pData;
             CCustomOutfit* pOutfit = smart_cast<CCustomOutfit*>(_iitem);
-            VERIFY(pOutfit);
+            if (!pOutfit)
+            {
+                SetOutfit(nullptr);
+                return;
+            }
             /*
             r.lt			= pOutfit->GetIconPos();
             r.x1			*= ICON_GRID_WIDTH;
             r.y1			*= ICON_GRID_HEIGHT;
             */
-            m_background->InitTexture(pOutfit->GetFullIconName().c_str());
+            const auto icon = pOutfit->GetFullIconName();
+            if (icon.size() && CUITextureMaster::ItemExist(icon))
+                m_background->InitTexture(icon.c_str());
+            else if (CUITextureMaster::ItemExist(m_default_outfit))
+                m_background->InitTexture(m_default_outfit.c_str());
+            else
+            {
+                m_background->TextureOff();
+                return;
+            }
         }
         else
         {
-            m_background->InitTexture("npc_icon_without_outfit");
+            if (!CUITextureMaster::ItemExist(m_default_outfit))
+            {
+                m_background->TextureOff();
+                return;
+            }
+            m_background->InitTexture(m_default_outfit.c_str());
         }
         /*
         r.x2			= r.x1+CHAR_ICON_FULL_WIDTH*ICON_GRID_WIDTH;
