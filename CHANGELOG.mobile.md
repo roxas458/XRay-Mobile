@@ -1,5 +1,9 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.9.8.1 — Runtime Crash Fix
+
+- Fix a likely SoC startup crash identified from repeated device backtraces in CUIWndCallback::NewCallback during CMainMenu construction. Keep error-dialog slots aligned with their enum IDs even when optional XML templates are absent; skip unavailable dialogs safely and log missing templates. Preserve valid dialogs and callbacks. Add source regression coverage. VersionCode 62. Device confirmation and full Android build pending; UI atlas warnings are not addressed by this patch.
+
 ## 1.0.1-rc.9.8 — Final Performance Validation candidate
 
 - Report measured gameplay frame cadence (FPS, interval count and elapsed milliseconds) separately from CPU/render/wait work. Reset partial sampling windows during excluded gameplay states or long gaps; retain existing capped frame-time histograms. Extend host frame-metrics and source checks. No change to graphics quality, simulation budgets or FPS caps. Full engine build and physical-device benchmarks remain pending.
