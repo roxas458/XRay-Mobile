@@ -166,7 +166,7 @@ void CGameTaskManager::SetTaskState(CGameTask* task, ETaskState state, TASK_OBJE
     {
         g_active_task_id[type] = "";
     }
-    else if (!isRoot && isActiveObj && state == eTaskStateCompleted && objective_id < task->GetObjectivesCount(true))
+    else if (!isRoot && isActiveObj && objective_id < task->GetObjectivesCount(true))
     { // not last objective
         task->SetActiveObjective(objective_id + 1);
     }
