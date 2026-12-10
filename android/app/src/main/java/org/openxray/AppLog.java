@@ -233,7 +233,7 @@ public class AppLog {
 
         File engineLog = findEngineLog(logDir);
         sb.append("Engine Log:             ")
-          .append(engineLog != null ? "FOUND (" + engineLog.getName() + ", " + engineLog.length() + " bytes)" : "NOT FOUND (engine did not start)")
+          .append(engineLog != null ? "FOUND (" + engineLog.getName() + ", " + engineLog.length() + " bytes)" : "NOT FOUND (native log unavailable at report time)")
           .append("\n");
 
         File gamedata = new File(logDir, "gamedata");
@@ -278,18 +278,22 @@ public class AppLog {
      * written next to the game data.
      */
     public static File findEngineLog(File dir) {
-        if (dir == null || !dir.isDirectory()) {
-            return null;
-        }
-        File[] logs = dir.listFiles((d, name) ->
-                name.startsWith("OpenXRay") && name.toLowerCase(Locale.US).endsWith(".log"));
-        if (logs == null || logs.length == 0) {
-            return null;
-        }
-        File newest = logs[0];
-        for (File f : logs) {
-            if (f.lastModified() > newest.lastModified()) {
-                newest = f;
+        if (dir == null || !dir.isDirectory()) return null;
+        File newest = null;
+        // Default fsgame.ltx maps $logs$ to $app_data_root$/logs.
+        // Also support older layouts without recursively scanning game data.
+        for (File folder : new File[]{new File(dir, "_appdata_/logs"),
+                new File(dir, "appdata/logs"), new File(dir, "logs"), dir}) {
+            File[] files = folder.listFiles((d, name) -> {
+                String lower = name.toLowerCase(Locale.US);
+                return (lower.startsWith("openxray_") || lower.startsWith("xray_"))
+                        && lower.endsWith(".log") && !lower.equals(APP_LOG_NAME)
+                        && !lower.equals(LOGCAT_LOG_NAME);
+            });
+            if (files == null) continue;
+            for (File f : files) {
+                if (!f.isFile() || f.length() == 0) continue;
+                if (newest == null || f.lastModified() > newest.lastModified()) newest = f;
             }
         }
         return newest;
@@ -366,10 +370,19 @@ public class AppLog {
 
                 reader = new BufferedReader(new InputStreamReader(sLogcatProcess.getInputStream()));
                 String line;
+                int pendingLines = 0;
+                long lastFlush = android.os.SystemClock.elapsedRealtime();
                 while (sLogcatRunning && (line = reader.readLine()) != null) {
                     writer.write(line);
                     writer.newLine();
-                    writer.flush();
+                    long now = android.os.SystemClock.elapsedRealtime();
+                    boolean critical = line.contains("FATAL ERROR") || line.contains("Fatal signal")
+                            || line.contains("AndroidRuntime") || line.contains("SCRIPT ERROR") || line.contains("[error]");
+                    if (++pendingLines >= 32 || now - lastFlush >= 250L || critical) {
+                        writer.flush();
+                        pendingLines = 0;
+                        lastFlush = now;
+                    }
                 }
             } catch (Exception e) {
                 Log.w(TAG, "Logcat capture thread exited: " + e.getMessage());
