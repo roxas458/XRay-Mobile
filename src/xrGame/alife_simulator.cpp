@@ -113,10 +113,10 @@ IReader const* CALifeSimulator::get_config(shared_str config) const
         std::find_if(m_configs_lru.begin(), m_configs_lru.end(), string_prdicate(config));
     if (found != m_configs_lru.end())
     {
-        configs_type::value_type temp = *found;
-        m_configs_lru.erase(found);
-        m_configs_lru.insert(m_configs_lru.begin(), std::make_pair(temp.first, temp.second));
-        return temp.second;
+        // Promote the existing node, preserving reader lifetime and avoiding allocation.
+        if (found != m_configs_lru.begin())
+            m_configs_lru.splice(m_configs_lru.begin(), m_configs_lru, found);
+        return found->second;
     }
 
     string_path file_name;

@@ -2,9 +2,21 @@
 #include <cstddef>
 #include <limits>
 #include <string_view>
+#include <cstdint>
+#include <cmath>
 
 namespace MobileLuaPolicy
 {
+// Preserve all valid nonnegative budgets. Invalid settings fall back to the existing 2 ms default.
+inline std::uint64_t budgetTicks(float milliseconds, std::uint64_t frequency) noexcept
+{
+    if (!std::isfinite(milliseconds) || milliseconds < 0.f) milliseconds = 2.f;
+    const long double ticks = static_cast<long double>(milliseconds) * frequency / 1000.L;
+    const auto maximum = std::numeric_limits<std::uint64_t>::max();
+    if (ticks >= static_cast<long double>(maximum)) return maximum;
+    return static_cast<std::uint64_t>(ticks);
+}
+
 constexpr bool cacheable(std::size_t length, std::size_t capacity) noexcept
 {
     return length > 0 && length < capacity;

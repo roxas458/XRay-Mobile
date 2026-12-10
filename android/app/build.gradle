@@ -11,8 +11,8 @@ android {
         applicationId "org.openxray"
         minSdk 24
         targetSdk 34
-        versionCode 56
-        versionName "1.0.1-rc.9.3"
+        versionCode 57
+        versionName "1.0.1-rc.9.4"
         resValue "string", "mobile_version", versionName
 
         // Crash reporting to GitHub issues. Everything is opt-in at build time

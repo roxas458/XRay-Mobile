@@ -9,6 +9,7 @@
 #pragma once
 
 #include "xrScriptEngine.hpp"
+#include <utility>
 
 class CScriptThread;
 
@@ -44,6 +45,22 @@ private:
             m_script_name = xr_strdup(script.m_script_name);
             m_do_string = script.m_do_string;
             m_reload = script.m_reload;
+        }
+
+        CScriptToRun(CScriptToRun&& script) noexcept
+            : m_script_name(std::exchange(script.m_script_name, nullptr)),
+              m_do_string(script.m_do_string), m_reload(script.m_reload) {}
+        CScriptToRun& operator=(const CScriptToRun&) = delete;
+        CScriptToRun& operator=(CScriptToRun&& script) noexcept
+        {
+            if (this != &script)
+            {
+                xr_free(m_script_name);
+                m_script_name = std::exchange(script.m_script_name, nullptr);
+                m_do_string = script.m_do_string;
+                m_reload = script.m_reload;
+            }
+            return *this;
         }
 
         virtual ~CScriptToRun() { xr_free(m_script_name); }

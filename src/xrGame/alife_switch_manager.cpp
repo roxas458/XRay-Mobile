@@ -176,18 +176,21 @@ void CALifeSwitchManager::try_switch_online(CSE_ALifeDynamicObject* I)
 #ifdef DEBUG
         if (psAI_Flags.test(aiALife))
         {
+            auto* parent = objects().object(I->ID_Parent, true);
+            if (!parent) return;
             CSE_ALifeCreatureAbstract* l_tpALifeCreatureAbstract =
-                smart_cast<CSE_ALifeCreatureAbstract*>(objects().object(I->ID_Parent));
+                smart_cast<CSE_ALifeCreatureAbstract*>(parent);
             if (l_tpALifeCreatureAbstract && (l_tpALifeCreatureAbstract->get_health() < EPS_L))
                 Msg("! uncontrolled situation [%d][%d][%s][%f]", I->ID, I->ID_Parent,
                     l_tpALifeCreatureAbstract->name_replace(), l_tpALifeCreatureAbstract->get_health());
             VERIFY2(!l_tpALifeCreatureAbstract || (l_tpALifeCreatureAbstract->get_health() >= EPS_L),
                 "Parent online, item offline...");
-            if (objects().object(I->ID_Parent)->m_bOnline)
+            if (parent->m_bOnline)
                 Msg("! uncontrolled situation [%d][%d][%s][%f]", I->ID, I->ID_Parent,
-                    l_tpALifeCreatureAbstract->name_replace(), l_tpALifeCreatureAbstract->get_health());
+                    parent->name_replace(), l_tpALifeCreatureAbstract ? l_tpALifeCreatureAbstract->get_health() : 0.f);
         }
-        VERIFY2(!objects().object(I->ID_Parent)->m_bOnline, "Parent online, item offline...");
+        if (auto* parent = objects().object(I->ID_Parent, true))
+            VERIFY2(!parent->m_bOnline, "Parent online, item offline...");
 #endif
         return;
     }
@@ -213,21 +216,22 @@ void CALifeSwitchManager::try_switch_offline(CSE_ALifeDynamicObject* I)
     {
 #ifdef DEBUG
         // checking if parent is online too
+        auto* parent = objects().object(I->ID_Parent, true);
+        if (!parent) return;
         CSE_ALifeCreatureAbstract* l_tpALifeCreatureAbstract =
-            smart_cast<CSE_ALifeCreatureAbstract*>(objects().object(I->ID_Parent));
+            smart_cast<CSE_ALifeCreatureAbstract*>(parent);
         if (l_tpALifeCreatureAbstract && (l_tpALifeCreatureAbstract->get_health() < EPS_L))
             Msg("! uncontrolled situation [%d][%d][%s][%f]", I->ID, I->ID_Parent,
                 l_tpALifeCreatureAbstract->name_replace(), l_tpALifeCreatureAbstract->get_health());
 
-        VERIFY2(!smart_cast<CSE_ALifeCreatureAbstract*>(objects().object(I->ID_Parent)) ||
-                (smart_cast<CSE_ALifeCreatureAbstract*>(objects().object(I->ID_Parent))->get_health() >= EPS_L),
+        VERIFY2(!l_tpALifeCreatureAbstract || l_tpALifeCreatureAbstract->get_health() >= EPS_L,
             "Parent offline, item online...");
 
-        if (!objects().object(I->ID_Parent)->m_bOnline)
+        if (!parent->m_bOnline)
             Msg("! uncontrolled situation [%d][%d][%s][%f]", I->ID, I->ID_Parent,
-                l_tpALifeCreatureAbstract->name_replace(), l_tpALifeCreatureAbstract->get_health());
+                parent->name_replace(), l_tpALifeCreatureAbstract ? l_tpALifeCreatureAbstract->get_health() : 0.f);
 
-        VERIFY2(objects().object(I->ID_Parent)->m_bOnline, "Parent offline, item online...");
+        VERIFY2(parent->m_bOnline, "Parent offline, item online...");
 #endif
         return;
     }

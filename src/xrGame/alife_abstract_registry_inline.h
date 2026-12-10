@@ -28,13 +28,9 @@ IC const typename CSALifeAbstractRegistry::OBJECT_REGISTRY& CSALifeAbstractRegis
 TEMPLATE_SPECIALIZATION
 IC void CSALifeAbstractRegistry::add(const _index_type& index, _data_type& data, bool no_assert)
 {
-    const_iterator I = objects().find(index);
-    if (I != objects().end())
-    {
+    const auto inserted = m_objects.try_emplace(index, data);
+    if (!inserted.second)
         THROW2(no_assert, "Specified object has been already found in the specified registry!");
-        return;
-    }
-    m_objects.insert(std::make_pair(index, data));
 }
 
 TEMPLATE_SPECIALIZATION

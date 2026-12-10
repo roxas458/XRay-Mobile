@@ -10,6 +10,7 @@
 #include "script_engine.hpp"
 #include "script_process.hpp"
 #include "script_thread.hpp"
+#include "mobile_lua_policy.h"
 #include "Common/object_broker.h"
 
 float ps_script_budget_ms = 2.0f;
@@ -33,14 +34,12 @@ void CScriptProcess::run_scripts()
 {
     while (!m_scripts_to_run.empty())
     {
-        cpcstr I = m_scripts_to_run.back().m_script_name;
-        const bool do_string = m_scripts_to_run.back().m_do_string;
-        const bool reload = m_scripts_to_run.back().m_reload;
-        pstr S = xr_strdup(I);
+        // Move the owning request out before script startup can enqueue more work.
+        CScriptToRun request(std::move(m_scripts_to_run.back()));
         m_scripts_to_run.pop_back();
 
-        CScriptThread* script = scriptEngine->CreateScriptThread(S, do_string, reload);
-        xr_free(S);
+        CScriptThread* script = scriptEngine->CreateScriptThread(
+            request.m_script_name, request.m_do_string, request.m_reload);
 
         if (script && script->active())
             m_scripts.push_back(script);
@@ -73,7 +72,8 @@ void CScriptProcess::update()
     // update script
     g_ca_stdout[0] = 0;
 
-    const u64 deadline = CPU::QPC() + (u64)(ps_script_budget_ms * CPU::qpc_freq / 1000.0);
+    const u64 started = CPU::QPC();
+    const u64 budget = MobileLuaPolicy::budgetTicks(ps_script_budget_ms, CPU::qpc_freq);
     // Service every script that was alive when the frame started, resuming from
     // wherever the previous frame stopped so the sweep stays fair. When a
     // script dies it is erased in place and the next one shifts down into that
@@ -95,7 +95,7 @@ void CScriptProcess::update()
         }
         // Always service at least one script, then stop once this frame's share
         // of the script VM is spent.
-        if (CPU::QPC() >= deadline)
+        if (CPU::QPC() - started >= budget)
             break;
     }
     m_iterator = m_scripts.empty() ? 0 : (id % m_scripts.size());
@@ -121,5 +121,6 @@ void CScriptProcess::update()
 
 void CScriptProcess::add_script(LPCSTR script_name, bool do_string, bool reload)
 {
+    if (!script_name) return;
     m_scripts_to_run.emplace_back(script_name, do_string, reload);
 }
