@@ -473,6 +473,11 @@ public class TouchOverlayView extends View {
         addButtonFromConfig(layout, "inv", "INV", KeyEvent.KEYCODE_I, TYPE_DEFAULT);
         addButtonFromConfig(layout, "pda", "PDA", KeyEvent.KEYCODE_P, TYPE_DEFAULT);
         addButtonFromConfig(layout, "torch", "TORCH", KeyEvent.KEYCODE_L, TYPE_DEFAULT);
+        addButtonFromConfig(layout, "zoom_in", "ZOOM +", KeyEvent.KEYCODE_NUMPAD_ADD, TYPE_DEFAULT);
+        addButtonFromConfig(layout, "zoom_out", "ZOOM -", KeyEvent.KEYCODE_NUMPAD_SUBTRACT, TYPE_DEFAULT);
+        addButtonFromConfig(layout, "map", "MAP", KeyEvent.KEYCODE_M, TYPE_DEFAULT);
+        addButtonFromConfig(layout, "contacts", "CONTACTS", KeyEvent.KEYCODE_H, TYPE_DEFAULT);
+        addButtonFromConfig(layout, "night", "NIGHT", KeyEvent.KEYCODE_N, TYPE_DEFAULT);
         // Детектор артефактов (show_detector, клавиша O) — только CoP/CS.
         if (mDetectorEnabled) {
             addButtonFromConfig(layout, "detector", "DETECT", KeyEvent.KEYCODE_O, TYPE_DETECTOR);
@@ -490,6 +495,9 @@ public class TouchOverlayView extends View {
         addButtonFromConfig(layout, "menu_pda", "PDA", KeyEvent.KEYCODE_P, TYPE_DEFAULT);
         addButtonFromConfig(layout, "menu_alt", "ALT", false);
         addButtonFromConfig(layout, "menu_select", "SELECT", true);
+        addButtonFromConfig(layout, "menu_scroll_up", "UP", KeyEvent.KEYCODE_UNKNOWN, TYPE_DEFAULT);
+        addButtonFromConfig(layout, "menu_scroll_down", "DOWN", KeyEvent.KEYCODE_UNKNOWN, TYPE_DEFAULT);
+        addButtonFromConfig(layout, "menu_accept", "OK", KeyEvent.KEYCODE_ENTER, TYPE_DEFAULT);
     }
 
     private void addButtonFromConfig(TouchLayoutConfig.LayoutData layout, String id, String label, boolean isLeft) {
@@ -758,6 +766,11 @@ public class TouchOverlayView extends View {
     }
 
     private void sendButtonEvent(TouchButton btn, boolean pressed) {
+        if ("menu_scroll_up".equals(btn.id) || "menu_scroll_down".equals(btn.id)) {
+            if (pressed) SDLActivity.onNativeMouse(0, MotionEvent.ACTION_SCROLL, 0f,
+                    "menu_scroll_up".equals(btn.id) ? 1f : -1f, false);
+            return;
+        }
         if (btn.isMouseLeft || btn.isMouseRight) {
             int mask = btn.isMouseLeft ? MotionEvent.BUTTON_PRIMARY : MotionEvent.BUTTON_SECONDARY;
             boolean held = false;
