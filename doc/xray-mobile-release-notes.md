@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC6.2 — Original Assets & Animation Compatibility
+# XRay-Mobile 1.0.1 RC6.3 — Advanced Memory Management & Streaming Optimization
 
 Unofficial native Android development fork of Eternal-Entropia/openxray-android, based on OpenXRay; credit to the upstream developers. Not affiliated with GSC Game World.
 
@@ -23,3 +23,5 @@ RC6 fixes confirmed binocular state and UI lifetime issues, adds missing touch a
 RC6.1 hardens Lua namespace/callback lookup, dialog lifetime, task transitions and item-use UI. Missing or broken original script content is not reconstructed or treated as successful. Full campaign compatibility remains unverified; RC5.4–RC6.1 need native build and device validation.
 
 RC6.2 shares widescreen/normal animation lookup between playback and existence checks, recognizes cyclic animations, validates duration and sound handles, skips missing optional prefetch models and rejects malformed UI atlas rectangles. Missing required original resources remain diagnostic failures rather than fabricated assets. Full compilation and Android testing are pending.
+
+RC6.3 prevents redundant texture sequence uploads, stops failed allocations early, bounds inactive model clones, resets texture state and adds memory telemetry. Asynchronous streaming, a total memory budget and runtime leak measurements remain future work; no device result is claimed.
