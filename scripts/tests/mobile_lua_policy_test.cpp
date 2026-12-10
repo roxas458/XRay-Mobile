@@ -24,5 +24,14 @@ int main()
     assert(!namespaceFits(std::string(256, 'x'), 256, 512, 512));
     assert(!namespaceFits("a.b.c", 256, 6, 512));
     assert(!namespaceFits("a.b.c", 256, 512, 2));
-    std::cout << "Native Lua loading policy: 17 tests passed\n";
+    assert(callbackFits("main", 256));
+    assert(callbackFits("dialogs.actor.check", 256));
+    assert(callbackFits(std::string(255, 'x'), 256));
+    assert(!callbackFits(std::string(256, 'x'), 256));
+    assert(!callbackFits(std::string(256, 'x') + ".main", 256));
+    assert(!callbackFits("", 256));
+    assert(!callbackFits(".main", 256));
+    assert(!callbackFits("module.", 256));
+    assert(!callbackFits("module..main", 256));
+    std::cout << "Native Lua loading policy: 26 tests passed\n";
 }
