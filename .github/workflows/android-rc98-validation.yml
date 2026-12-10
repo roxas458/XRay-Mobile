@@ -8,6 +8,7 @@ on:
       - '.github/workflows/android-rc98-validation.yml'
       - 'scripts/test_mobile_frame_pacing.py'
       - 'scripts/test_mobile_visual_fidelity.py'
+      - 'src/xrCore/_rect.h'
 
 permissions:
   contents: read
