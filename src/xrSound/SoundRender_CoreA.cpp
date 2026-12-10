@@ -110,7 +110,12 @@ void CSoundRender_CoreA::_initialize()
 
     // Pre-create targets
     CSoundRender_Target* T = nullptr;
-    for (u32 tit = 0; tit < u32(psSoundTargets); tit++)
+    u32 targetLimit = u32(psSoundTargets);
+#if defined(XR_PLATFORM_ANDROID)
+    if (strstr(Core.Params, "-mobilelowend"))
+        targetLimit = std::min(targetLimit, u32(16));
+#endif
+    for (u32 tit = 0; tit < targetLimit; tit++)
     {
         T = xr_new<CSoundRender_TargetA>();
         if (T->_initialize())

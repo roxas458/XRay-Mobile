@@ -1,5 +1,10 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.6.10 — Low-End Device & Memory Optimization
+
+- RC6.10 introduces Ultra Low, a separate launcher preset recommended by default only when no graphics preference exists and Android reports low RAM or <=3 GiB total memory. Caps effective resolution to 480p (optional experimental 360p), frame cap to 30, uses static sun shadow mode, reduces shadow map to 512, geometry LOD and bone update frequency, disables optional effects and caps audio targets to 16 and visual rain budget to 750. On Android only, uploads up to two fewer high-resolution mip levels for selected world-texture families; GPU allocation and tracked bytes use the retained mip chain. CPU decode still loads the full original image. Other modes retain native texture upload/audio/rain behavior. Selecting another managed graphics preset rewrites its settings; None retains in-game settings. No new renderer, 32-bit ABI or GLES2 support; existing minimum Android 7+, ARM64 and GLES3 capabilities still apply, including deferred-renderer limitations. FPS and RAM gains, native compilation and device compatibility remain unverified.
+- Manual-only build and disabled publication retained.
+
 ## 1.0.1-rc.6.9 — Audio, Sound Environment & Music Compatibility
 
 - RC6.9 hardens shared Ogg Vorbis audio streaming: zero-fill unread tails, bound recovery attempts without subtracting error codes from output offsets, validate seeks and stream opens, reject incompatible channel/rate chains, oversized or empty PCM and truncated metadata, and align buffer sizes to sample frames. Fix duplicate concurrent source-cache insertion. Handle missing OpenAL devices and failed context activation, guard shutdown, initialize listener in right-handed coordinates and ignore invalid source/listener positions. Original music, voice, footsteps, ambient assets, attenuation rules and sound quality settings are unchanged. Actual 3D audio, Android backend behavior, audio memory and performance require native compilation and device tests.

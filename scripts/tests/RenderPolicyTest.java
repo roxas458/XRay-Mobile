@@ -21,6 +21,14 @@ public final class RenderPolicyTest {
         check(RenderPolicy.NATIVE.equals(RenderPolicy.resolve("angle_gles", false, false)));
         check(RenderPolicy.widthForHeight(1920, 1080, 480) == 854);
         check(RenderPolicy.widthForHeight(2400, 1080, 480) == 1066);
+        check(RenderPolicy.recommendLowEnd(true, 0));
+        check(RenderPolicy.recommendLowEnd(false, 3L * 1024 * 1024 * 1024));
+        check(!RenderPolicy.recommendLowEnd(false, 0));
+        check(!RenderPolicy.recommendLowEnd(false, 4L * 1024 * 1024 * 1024));
+        check(java.util.Arrays.equals(RenderPolicy.lowEndResolution(1920, 1080, 0, 0), new int[]{854, 480}));
+        check(java.util.Arrays.equals(RenderPolicy.lowEndResolution(1920, 1080, 640, 360), new int[]{640, 360}));
+        check(java.util.Arrays.equals(RenderPolicy.lowEndResolution(640, 360, 0, 0), new int[]{640, 360}));
+        check(java.util.Arrays.equals(RenderPolicy.lowEndResolution(2400, 1080, 1920, 1080), new int[]{1066, 480}));
         Path dir = Files.createTempDirectory("angle-test");
         Path egl = dir.resolve("libEGL_angle.so");
         Path gles = dir.resolve("libGLESv2_angle.so");

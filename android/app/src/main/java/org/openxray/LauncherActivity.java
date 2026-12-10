@@ -1,6 +1,7 @@
 package org.openxray;
 
 import android.Manifest;
+import android.app.ActivityManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -417,7 +418,11 @@ public class LauncherActivity extends AppCompatActivity {
         mSpinnerPerformance.setSelection(PerformancePolicy.profileIndex(mPrefs.getString("performance_profile", "smooth")));
         mCheckPerformanceLog.setChecked(mPrefs.getBoolean("performance_log", false));
         loadModForMode(selectedGameMode());
-        String savedPreset = mPrefs.getString("graphics_preset", "none");
+        ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
+        if (am != null) am.getMemoryInfo(memory);
+        boolean lowEnd = RenderPolicy.recommendLowEnd(am != null && am.isLowRamDevice(), memory.totalMem);
+        String savedPreset = mPrefs.getString("graphics_preset", lowEnd ? "ultra_low" : "none");
         int presetIndex = 0;
         for (int i = 0; i < mGraphicsPresetList.size(); i++) {
             if (mGraphicsPresetList.get(i).id.equals(savedPreset)) {
@@ -736,7 +741,19 @@ public class LauncherActivity extends AppCompatActivity {
             graphicsPreset = ((GraphicsPresetItem) mSpinnerGraphicsPreset.getSelectedItem()).id;
         }
 
-        updateUserLtxSettingsIfChanged(pathStr, gameMode, diff, mCheckNoShadows.isChecked(), mCheckDLights.isChecked(), noSun, mCheckFastDxt != null && mCheckFastDxt.isChecked(), graphicsPreset, resW, resH);
+        boolean ultraLow = "ultra_low".equals(graphicsPreset);
+        if (ultraLow) {
+            DisplayMetrics dm = new DisplayMetrics();
+            getWindowManager().getDefaultDisplay().getRealMetrics(dm);
+            int screenW = Math.max(dm.widthPixels, dm.heightPixels);
+            int screenH = Math.min(dm.widthPixels, dm.heightPixels);
+            int[] effective = RenderPolicy.lowEndResolution(screenW, screenH, resW, resH);
+            resW = effective[0];
+            resH = effective[1];
+            argsBuilder.append("-mobilelowend -sunstatic ");
+            AppLog.i("Launcher", "Ultra Low effective resolution: " + resW + "x" + resH + ", FPS cap 30");
+        }
+        updateUserLtxSettingsIfChanged(pathStr, gameMode, diff, mCheckNoShadows.isChecked(), !ultraLow && mCheckDLights.isChecked(), noSun, mCheckFastDxt != null && mCheckFastDxt.isChecked(), graphicsPreset, resW, resH);
 
         float sens = Math.max(5, mSeekLookSens.getProgress()) / 10.0f;
         float opacity = Math.max(20, mSeekTouchOpacity.getProgress()) / 100.0f;
@@ -968,7 +985,7 @@ public class LauncherActivity extends AppCompatActivity {
         if ("low".equals(presetId)) return "Low";
         if ("high".equals(presetId)) return "High";
         if ("extreme".equals(presetId)) return "Extreme";
-        if ("potato".equals(presetId)) return "Minimum";
+        if ("potato".equals(presetId) || "ultra_low".equals(presetId)) return "Minimum";
         return "Default";
     }
 
@@ -1061,6 +1078,13 @@ public class LauncherActivity extends AppCompatActivity {
             {"r__detail_density", "0.9"},
             {"r2_smap_size", "3072"}, {"r2_sun_far", "150"},
         };
+        String[][] ultraLow = {
+            {"r__tf_aniso", "1"}, {"r__geometry_lod", "0.25"},
+            {"rs_skeleton_update", "64"}, {"r2_ssa_lod_a", "16"},
+            {"r2_ssa_lod_b", "32"}, {"r2_smap_size", "512"},
+            {"r2_sun_far", "40"}, {"r2_sun_details", "off"},
+        };
+        m.put("ultra_low", ultraLow);
         m.put("potato", potato);
         m.put("minimum", minimum);
         m.put("low", low);
@@ -1090,7 +1114,8 @@ public class LauncherActivity extends AppCompatActivity {
             String graphicsPreset, int resW, int resH) {
         String sig = ("soc".equals(gameMode) ? "render-v7-soc|" : "cs".equals(gameMode) ? "render-v6-cs|" : "render-v5|") + new File(modePathStr).getAbsolutePath() + "|" + graphicsPreset + "|" + resW + "x" + resH + "|"
                 + noShadows + "|" + dLights + "|" + noSun + "|" + fastDxt + "|" + diff;
-        PerformancePolicy.Profile performance = selectedPerformanceProfile();
+        PerformancePolicy.Profile performance = "ultra_low".equals(graphicsPreset)
+                ? PerformancePolicy.profile(PerformancePolicy.profileIndex("battery")) : selectedPerformanceProfile();
         sig += "|fps:" + performance.id;
         String key = "applied_gfx_signature_" + gameMode;
         String prev = mPrefs.getString(key, null);
@@ -1196,7 +1221,7 @@ public class LauncherActivity extends AppCompatActivity {
                 settings.put("r2_volumetric_lights", "on");
                 settings.put("r2_slight_fade", "0.5");
             }
-            if ("potato".equals(graphicsPreset)) {
+            if ("potato".equals(graphicsPreset) || "ultra_low".equals(graphicsPreset)) {
                 for (String[] kv : POTATO_EXTRA_SETTINGS) {
                     // Don't stomp explicit sun/light choices made above.
                     if (!settings.containsKey(kv[0])) {
@@ -1465,6 +1490,9 @@ public class LauncherActivity extends AppCompatActivity {
         int w480 = RenderPolicy.widthForHeight(screenW, screenH, 480);
         mResolutionList.add(new ResolutionItem("480p Screen (" + w480 + "x480, low GPU load)", w480, 480));
 
+        int w360 = RenderPolicy.widthForHeight(screenW, screenH, 360);
+        mResolutionList.add(new ResolutionItem("360p Screen (" + w360 + "x360, experimental)", w360, 360));
+
         // 3. Standard fixed resolutions
         mResolutionList.add(new ResolutionItem("Full HD (1920x1080, 16:9)", 1920, 1080));
         mResolutionList.add(new ResolutionItem("720p (1280x720, 16:9)", 1280, 720));
@@ -1505,6 +1533,7 @@ public class LauncherActivity extends AppCompatActivity {
         mGraphicsPresetList.add(new GraphicsPresetItem("Balanced", "balanced"));
         mGraphicsPresetList.add(new GraphicsPresetItem("High", "high"));
         mGraphicsPresetList.add(new GraphicsPresetItem("Extreme", "extreme"));
+        mGraphicsPresetList.add(new GraphicsPresetItem("Ultra Low (480p max / 30 FPS / low memory)", "ultra_low"));
 
         mGraphicsPresetAdapter = new ArrayAdapter<>(
             this,

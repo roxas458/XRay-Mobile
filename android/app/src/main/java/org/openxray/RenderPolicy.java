@@ -30,6 +30,22 @@ final class RenderPolicy {
         return NATIVE;
     }
 
+    static boolean recommendLowEnd(boolean lowRam, long totalBytes) {
+        return lowRam || (totalBytes > 0 && totalBytes <= 3L * 1024 * 1024 * 1024);
+    }
+
+    /** Ultra Low never increases resolution above the display or chosen height. */
+    static int[] lowEndResolution(int screenW, int screenH, int selectedW, int selectedH) {
+        if (screenW <= 0 || screenH <= 0) { screenW = 854; screenH = 480; }
+        int height = Math.min(screenH, 480);
+        if (selectedW > 0 && selectedH > 0) {
+            if (selectedH <= height && selectedW <= screenW)
+                return new int[]{selectedW, selectedH};
+            height = Math.min(height, selectedH);
+        }
+        return new int[]{Math.min(screenW, widthForHeight(screenW, screenH, height)), height};
+    }
+
     static int widthForHeight(int width, int height, int targetHeight) {
         if (width <= 0 || height <= 0 || targetHeight <= 0) throw new IllegalArgumentException("Invalid display dimensions");
         return Math.max(2, 2 * (int)Math.round((double)width * targetHeight / height / 2.0));

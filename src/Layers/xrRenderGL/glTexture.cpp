@@ -365,6 +365,37 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
         Msg("! OpenGL: unsupported texture target or decode failure [%s]", fn);
         return 0;
     }
+    // Opt-in mobile budget: only known world-texture families, never HUD/UI,
+    // fonts, sky cubemaps, save thumbnails or textures without mipmaps.
+    size_t firstMip = 0;
+#if defined(XR_PLATFORM_ANDROID)
+    if (strstr(Core.Params, "-mobilelowend") && texture.target() == gli::TARGET_2D)
+    {
+        string_path normalized;
+        xr_strcpy(normalized, fRName);
+        xr_strlwr(normalized);
+        for (char* ch = normalized; *ch; ++ch)
+            if (*ch == '/') *ch = '\\';
+        const char* families[] = {"terrain\\", "detail\\", "trees\\", "ground\\", "brick\\",
+            "concrete\\", "metal\\", "wood\\", "stone\\"};
+        bool worldTexture = false;
+        for (const char* family : families)
+            if (strncmp(normalized, family, strlen(family)) == 0)
+                worldTexture = true;
+        if (worldTexture)
+        {
+            while (firstMip < 2 && firstMip + 1 < texture.levels())
+            {
+                const auto extent = texture.extent(firstMip);
+                const auto next = texture.extent(firstMip + 1);
+                if (std::max(extent.x, extent.y) <= 256 || std::min(next.x, next.y) < 64)
+                    break;
+                ++firstMip;
+            }
+        }
+    }
+#endif
+    const auto uploadLevels = texture.levels() - firstMip;
     gli::gl::format const format = GL.translate(texture.format(), texture.swizzles());
     GLenum target = GL.translate(texture.target());
     for (unsigned i = 0; i < 16 && glGetError() != GL_NO_ERROR; ++i) {}
@@ -374,8 +405,8 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
     glBindTexture(target, pTexture);
 
     glTexParameteri(target, GL_TEXTURE_BASE_LEVEL, 0);
-    glTexParameteri(target, GL_TEXTURE_MAX_LEVEL, static_cast<GLint>(texture.levels() - 1));
-    if (texture.levels() <= 1)
+    glTexParameteri(target, GL_TEXTURE_MAX_LEVEL, static_cast<GLint>(uploadLevels - 1));
+    if (uploadLevels <= 1)
         glTexParameteri(target, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     else
         glTexParameteri(target, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
@@ -394,7 +425,7 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
         glTexParameteriv(target, GL_TEXTURE_SWIZZLE_RGBA, &format.Swizzles[gli::SWIZZLE_RED]);
 #endif
 
-    glm::tvec3<GLsizei> const tex_extent(texture.extent());
+    glm::tvec3<GLsizei> const tex_extent(texture.extent(firstMip));
 
     GLenum err;
     bool use_storage = true;
@@ -402,7 +433,7 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
     {
     case gli::TARGET_2D:
     case gli::TARGET_CUBE:
-        glTexStorage2D(target, static_cast<GLint>(texture.levels()), format.Internal,
+        glTexStorage2D(target, static_cast<GLint>(uploadLevels), format.Internal,
                        tex_extent.x, tex_extent.y);
         err = glGetError();
         if (err == GL_OUT_OF_MEMORY)
@@ -419,7 +450,7 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
         break;
     case gli::TARGET_3D:
     case gli::TARGET_CUBE_ARRAY:
-        glTexStorage3D(target, static_cast<GLint>(texture.levels()), format.Internal,
+        glTexStorage3D(target, static_cast<GLint>(uploadLevels), format.Internal,
                        tex_extent.x, tex_extent.y, tex_extent.z);
         err = glGetError();
         if (err == GL_OUT_OF_MEMORY)
@@ -444,7 +475,7 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
     {
         for (size_t face = 0; face < texture.faces() && !upload_failed; ++face)
         {
-            for (size_t level = 0; level < texture.levels() && !upload_failed; ++level)
+            for (size_t level = firstMip; level < texture.levels() && !upload_failed; ++level)
             {
                 glm::tvec3<GLsizei> const tex_level_extent(texture.extent(level));
                 GLenum sub_target = gli::is_target_cube(texture.target())
@@ -460,14 +491,14 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
                     {
                         if (use_storage)
                         {
-                            glCompressedTexSubImage2D(sub_target, static_cast<GLint>(level),
+                            glCompressedTexSubImage2D(sub_target, static_cast<GLint>(level - firstMip),
                                         0, 0, tex_level_extent.x, tex_level_extent.y,
                                         format.Internal, static_cast<GLsizei>(texture.size(level)),
                                         texture.data(layer, face, level));
                         }
                         else
                         {
-                            glCompressedTexImage2D(sub_target, static_cast<GLint>(level),
+                            glCompressedTexImage2D(sub_target, static_cast<GLint>(level - firstMip),
                                         format.Internal, tex_level_extent.x, tex_level_extent.y,
                                         0, static_cast<GLsizei>(texture.size(level)),
                                         texture.data(layer, face, level));
@@ -483,14 +514,14 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
                     {
                         if (use_storage)
                         {
-                            glTexSubImage2D(sub_target, static_cast<GLint>(level),
+                            glTexSubImage2D(sub_target, static_cast<GLint>(level - firstMip),
                                         0, 0, tex_level_extent.x, tex_level_extent.y,
                                         format.External, format.Type,
                                         texture.data(layer, face, level));
                         }
                         else
                         {
-                            glTexImage2D(sub_target, static_cast<GLint>(level),
+                            glTexImage2D(sub_target, static_cast<GLint>(level - firstMip),
                                         format.Internal, tex_level_extent.x, tex_level_extent.y,
                                         0, format.External, format.Type,
                                         texture.data(layer, face, level));
@@ -512,14 +543,14 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
                     {
                         if (use_storage)
                         {
-                            glCompressedTexSubImage3D(target, static_cast<GLint>(level),
+                            glCompressedTexSubImage3D(target, static_cast<GLint>(level - firstMip),
                                         0, 0, 0, tex_level_extent.x, tex_level_extent.y, tex_level_extent.z,
                                         format.Internal, static_cast<GLsizei>(texture.size(level)),
                                         texture.data(layer, face, level));
                         }
                         else
                         {
-                            glCompressedTexImage3D(target, static_cast<GLint>(level),
+                            glCompressedTexImage3D(target, static_cast<GLint>(level - firstMip),
                                         format.Internal, tex_level_extent.x, tex_level_extent.y, tex_level_extent.z,
                                         0, static_cast<GLsizei>(texture.size(level)),
                                         texture.data(layer, face, level));
@@ -535,14 +566,14 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
                     {
                         if (use_storage)
                         {
-                            glTexSubImage3D(target, static_cast<GLint>(level),
+                            glTexSubImage3D(target, static_cast<GLint>(level - firstMip),
                                         0, 0, 0, tex_level_extent.x, tex_level_extent.y, tex_level_extent.z,
                                         format.External, format.Type,
                                         texture.data(layer, face, level));
                         }
                         else
                         {
-                            glTexImage3D(target, static_cast<GLint>(level),
+                            glTexImage3D(target, static_cast<GLint>(level - firstMip),
                                         format.Internal, tex_level_extent.x, tex_level_extent.y, tex_level_extent.z,
                                         0, format.External, format.Type,
                                         texture.data(layer, face, level));
@@ -571,7 +602,14 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
     }
     ret_desc = target;
     // Account for the actual uploaded mip chain, including CPU-decompressed data.
-    ret_msize = static_cast<u32>(std::min<size_t>(texture.size(), 0x0FFFFFFFu));
+    size_t uploadedBytes = texture.size();
+    if (firstMip)
+    {
+        uploadedBytes = 0;
+        for (size_t level = firstMip; level < texture.levels(); ++level)
+            uploadedBytes += texture.size(level);
+    }
+    ret_msize = static_cast<u32>(std::min<size_t>(uploadedBytes, 0x0FFFFFFFu));
     return pTexture;
 }
 } // namespace xray::render::RENDER_NAMESPACE

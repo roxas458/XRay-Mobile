@@ -55,7 +55,12 @@ void dxRainRender::Render(CEffect_Rain& owner)
         return;
     }
 
-    const u32 desired_items = iFloor(0.5f * (1.f + factor) * float(max_desired_items));
+    int visualBudget = max_desired_items;
+#if defined(XR_PLATFORM_ANDROID)
+    if (strstr(Core.Params, "-mobilelowend"))
+        visualBudget = 750; // visual rain only; preserve weather simulation and sound
+#endif
+    const u32 desired_items = iFloor(0.5f * (1.f + factor) * float(visualBudget));
 
     // born _new_ if needed
     if (owner.items.size() < desired_items)
