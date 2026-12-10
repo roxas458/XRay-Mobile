@@ -92,12 +92,9 @@ void HUD_SOUND_ITEM::PlaySound(
     if (looped)
         flags |= sm_Looped;
     //Alundaio: Sanity, don't allow PlaySound of index greater then the size, just play last index
-    if (index == u8(-1))
-        index = (u8)Random.randI(hud_snd.sounds.size());
-    else if (index >= (u8)hud_snd.sounds.size())
-        index = (u8)hud_snd.sounds.size()-1;
-
-    hud_snd.m_activeSnd = &hud_snd.sounds[index];
+    const size_t selected = index == u8(-1) ? Random.randI(hud_snd.sounds.size()) :
+        std::min<size_t>(index, hud_snd.sounds.size() - 1);
+    hud_snd.m_activeSnd = &hud_snd.sounds[selected];
 
     //if (hud_snd.m_b_exclusive)
     {
@@ -159,8 +156,8 @@ void HUD_SOUND_COLLECTION::PlaySound(
 
 void HUD_SOUND_COLLECTION::StopSound(LPCSTR alias)
 {
-    HUD_SOUND_ITEM* snd_item = FindSoundItem(alias, true);
-    HUD_SOUND_ITEM::StopSound(*snd_item);
+    if (HUD_SOUND_ITEM* snd_item = FindSoundItem(alias, false))
+        HUD_SOUND_ITEM::StopSound(*snd_item);
 }
 
 void HUD_SOUND_COLLECTION::SetPosition(LPCSTR alias, const Fvector& pos)
