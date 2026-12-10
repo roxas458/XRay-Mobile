@@ -441,7 +441,7 @@ void CModelPool::Prefetch()
         const CInifile::Item& item = *I;
         #if defined(XR_PLATFORM_ANDROID)
         string_path normalized;
-        if (item.first.size() < sizeof(normalized))
+        if (item.first.size() + sizeof(".ogf") <= sizeof(normalized))
         {
             xr_strcpy(normalized, item.first.c_str());
             xr_strlwr(normalized);
