@@ -48,6 +48,18 @@ class NativeUiCompatibilityTests(unittest.TestCase):
         overlay = (ROOT / "android/app/src/main/java/org/openxray/TouchOverlayView.java").read_text(encoding="utf-8")
         self.assertIn("if (mMenuMode != menu) setMenuMode(menu);", overlay)
         self.assertIn("if (mNativeTouchContext != null) mTouchOverlay.setNativeContext(mNativeTouchContext);", s)
+    def test_missing_main_menu_dialog_preserves_ids(self):
+        src = (ROOT / "src/xrGame/MainMenu.cpp").read_text(encoding="utf-8")
+        ctor = src.split("CMainMenu::CMainMenu()", 1)[1].split("CMainMenu::~CMainMenu()", 1)[0]
+        self.assertIn("m_pMB_ErrDlgs.resize(ErrMax, nullptr);", ctor)
+        self.assertIn("static_assert(sizeof(ErrMsgBoxTemplate) / sizeof(ErrMsgBoxTemplate[0]) == ErrMax);", ctor)
+        self.assertIn("m_pMB_ErrDlgs[index] = msgBox;", ctor)
+        self.assertNotIn("m_pMB_ErrDlgs.pop_back()", ctor)
+        self.assertLess(ctor.index("if (!msgBox->InitMessageBox(name))"), ctor.index("m_pMB_ErrDlgs[index] = msgBox;"))
+        self.assertIn("if (downloadMsg)", ctor)
+        self.assertIn("index < m_pMB_ErrDlgs.size() && m_pMB_ErrDlgs[index]", src)
+        for dialog in ("NoNewPatch", "SessionTerminate", "LoadingError"):
+            self.assertIn("if (auto* dialog = m_pMB_ErrDlgs[" + dialog + "])", src)
     def test_manual_fallback(self):
         s = (ROOT / "android/app/src/main/java/org/openxray/TouchOverlayView.java").read_text(encoding="utf-8")
         self.assertIn("setMenuMode(!mMenuMode);", s)
