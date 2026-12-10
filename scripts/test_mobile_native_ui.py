@@ -38,7 +38,15 @@ class NativeUiCompatibilityTests(unittest.TestCase):
         s = (ROOT / "android/app/src/main/java/org/openxray/OpenXRayActivity.java").read_text(encoding="utf-8")
         self.assertIn("public void onNativeMenuModeChanged(boolean menu)", s)
         self.assertIn("runOnUiThread(() -> {", s)
-        self.assertIn("mTouchOverlay.setMenuMode(menu);", s)
+        # Context-aware input replaced the old boolean-only menu callback.
+        self.assertIn("onNativeTouchContextChanged(menu ? TouchMath.CONTEXT_DIALOG : TouchMath.CONTEXT_GAME);", s)
+        callback = s.split("public void onNativeTouchContextChanged(int context)", 1)[1].split("private final android.os.Handler", 1)[0]
+        self.assertIn("runOnUiThread(() -> {", callback)
+        self.assertIn("if (isFinishing() || isDestroyed()) return;", callback)
+        self.assertIn("mNativeTouchContext = TouchMath.context(context);", callback)
+        self.assertIn("if (mTouchOverlay != null) mTouchOverlay.setNativeContext(mNativeTouchContext);", callback)
+        overlay = (ROOT / "android/app/src/main/java/org/openxray/TouchOverlayView.java").read_text(encoding="utf-8")
+        self.assertIn("if (mMenuMode != menu) setMenuMode(menu);", overlay)
         self.assertIn("if (mNativeTouchContext != null) mTouchOverlay.setNativeContext(mNativeTouchContext);", s)
     def test_manual_fallback(self):
         s = (ROOT / "android/app/src/main/java/org/openxray/TouchOverlayView.java").read_text(encoding="utf-8")
