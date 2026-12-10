@@ -1,5 +1,6 @@
 #include "StdAfx.h"
 #include "UIMainIngameWnd.h"
+#include "MobileTypography.h"
 #include "UIMessagesWindow.h"
 #include "UIZoneMap.h"
 #include "Actor.h"
@@ -113,6 +114,7 @@ void CUIMainIngameWnd::Init()
 
     // Подсказки, которые возникают при наведении прицела на объект
     UIStaticQuickHelp = UIHelper::CreateStatic(uiXml, "quick_info", this);
+    MobileTypography::AdaptPrompt(UIStaticQuickHelp);
 
     uiXml.SetLocalRoot(uiXml.GetRoot());
 

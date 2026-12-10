@@ -1,5 +1,6 @@
 #include "StdAfx.h"
 #include "UITalkDialogWnd.h"
+#include "MobileTypography.h"
 
 #include "xrUICore/XML/xrUIXmlParser.h"
 #include "UIXmlInit.h"
@@ -445,6 +446,9 @@ CUIQuestionItem::CUIQuestionItem(CUIXml* xml_doc, LPCSTR path)
 
     strconcat(sizeof(str), str, path, ":content_text");
     m_text = UIHelper::Create3tButton(*xml_doc, str, this);
+    MobileTypography::AdaptDialogueBody(m_text);
+    if (MobileTypography::Enabled())
+        m_min_height = MobileTypographyPolicy::QuestionHeight(m_min_height);
 
     Register(m_text);
     AddCallback(m_text, BUTTON_CLICKED, CUIWndCallback::void_function(this, &CUIQuestionItem::OnTextClicked));
@@ -458,6 +462,8 @@ void CUIQuestionItem::Init(LPCSTR val, LPCSTR text)
     m_s_value = val;
     m_text->TextItemControl()->SetText(text);
     m_text->AdjustHeightToText();
+    if (MobileTypography::Enabled())
+        m_text->SetHeight(MobileTypographyPolicy::QuestionHeight(m_text->GetHeight()));
     float new_h = _max(m_min_height, m_text->GetWndPos().y + m_text->GetHeight());
     SetHeight(new_h);
 }
@@ -479,6 +485,9 @@ CUIAnswerItem::CUIAnswerItem(CUIXml* xml_doc, LPCSTR path)
 
     strconcat(sizeof(str), str, path, ":content_text");
     m_text = UIHelper::CreateStatic(*xml_doc, str, this);
+    MobileTypography::AdaptDialogueBody(m_text);
+    if (MobileTypography::Enabled())
+        m_bottom_footer = std::max(m_bottom_footer, 8.f);
 
     strconcat(sizeof(str), str, path, ":name_caption");
     m_name = UIHelper::CreateStatic(*xml_doc, str, this);

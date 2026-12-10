@@ -175,6 +175,14 @@ public class OpenXRayActivity extends SDLActivity {
             : "native";
         AppLog.i("Activity", "Selected render backend: " + renderBackend);
         configureRenderBackend(renderBackend);
+        // Set before SDL starts native initialization; explicitly clear on a standard launch.
+        try {
+            boolean mobile = intent != null && intent.getBooleanExtra("extra_native_mobile_experience", false);
+            if (mobile) android.system.Os.setenv("XRAY_NATIVE_MOBILE_UI", "1", true);
+            else android.system.Os.unsetenv("XRAY_NATIVE_MOBILE_UI");
+        } catch (android.system.ErrnoException e) {
+            AppLog.w("MobileUI", "Unable to apply native typography preference: " + e.getMessage());
+        }
         try {
             android.system.Os.unsetenv("XRAY_MOBILE_MOD_ROOT");
             android.system.Os.unsetenv("XRAY_MOBILE_MOD_INDEX");

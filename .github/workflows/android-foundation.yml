@@ -136,6 +136,11 @@ jobs:
         run: python3 scripts/test_mobile_native_experience.py
       - name: Test inventory and PDA touch gestures
         run: python3 scripts/test_mobile_dialog_gestures.py
+      - name: Test native mobile typography policy
+        run: |
+          python3 scripts/test_mobile_typography.py
+          g++ -std=c++17 -Wall -Wextra -Werror -I. scripts/tests/MobileTypographyPolicyTest.cpp -o /tmp/xray-mobile-typography-test
+          /tmp/xray-mobile-typography-test
       - name: Install Android toolchain
         run: |
           set -euo pipefail
@@ -185,7 +190,7 @@ jobs:
           retention-days: 30
 
   publish-prerelease:
-    # RC8.1 is a tester build; publish only after explicit release approval.
+    # RC8.2 is a tester build; publish only after explicit release approval.
     if: ${{ false }}
     needs: arm64-debug
     runs-on: ubuntu-24.04
