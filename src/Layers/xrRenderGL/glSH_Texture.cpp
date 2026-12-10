@@ -18,9 +18,7 @@ namespace
 {
 void ClearGLErrors()
 {
-    while (glGetError() != GL_NO_ERROR)
-    {
-    }
+    for (unsigned i = 0; i < 16 && glGetError() != GL_NO_ERROR; ++i) {}
 }
 } // namespace
 
@@ -145,6 +143,12 @@ void CTexture::apply_avi(CBackend& cmd_list, u32 dwStage) const
 void CTexture::apply_seq(CBackend& cmd_list, u32 dwStage)
 {
     // SEQ
+    if (!seqMSPF || seqDATA.empty())
+    {
+        pSurface = 0;
+        apply_normal(cmd_list, dwStage);
+        return;
+    }
     u32 frame = Device.dwTimeContinual / seqMSPF; //Device.dwTimeGlobal
     u32 frame_data = seqDATA.size();
     if (flags.seqCycles)
@@ -177,6 +181,9 @@ void CTexture::Preload()
 
 void CTexture::Load()
 {
+#if defined(XR_PLATFORM_ANDROID)
+    if (flags.bLoaded) return;
+#endif
     flags.bLoaded = true;
     desc_cache = 0;
     if (pSurface) return;
@@ -256,6 +263,7 @@ void CTexture::Load()
                 xr_delete(pTheora);
                 glDeleteTextures(1, &pTexture);
                 pSurface = 0;
+                flags.MemoryUsage = 0;
             }
         }
     }
@@ -338,7 +346,7 @@ void CTexture::Load()
                 {
                     // pSurface->SetPriority	(PRIORITY_LOW);
                     seqDATA.push_back(pSurface);
-                    flags.MemoryUsage += mem;
+                    flags.MemoryUsage = static_cast<u32>(std::min<u64>(u64(flags.MemoryUsage) + mem, 0x0FFFFFFFu));
                 }
             }
         }
@@ -383,6 +391,9 @@ void CTexture::Unload()
     CHK_GL(glDeleteTextures(1, &pSurface));
     pSurface = 0;
     desc_cache = 0;
+    m_width = m_height = 0;
+    seqMSPF = 0;
+    flags.seqCycles = FALSE;
     flags.MemoryUsage = 0;
     if (pBuffer)
     {
