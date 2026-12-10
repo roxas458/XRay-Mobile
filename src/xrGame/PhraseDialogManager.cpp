@@ -62,14 +62,21 @@ void CPhraseDialogManager::AddDialog(DIALOG_SHARED_PTR& phrase_dialog)
 void CPhraseDialogManager::ReceivePhrase(DIALOG_SHARED_PTR& phrase_dialog) {}
 void CPhraseDialogManager::SayPhrase(DIALOG_SHARED_PTR& phrase_dialog, const shared_str& phrase_id)
 {
-    auto it = std::find(m_ActiveDialogs.begin(), m_ActiveDialogs.end(), phrase_dialog);
-    THROW(m_ActiveDialogs.end() != it);
+    if (!phrase_dialog || std::find(m_ActiveDialogs.begin(), m_ActiveDialogs.end(), phrase_dialog) == m_ActiveDialogs.end())
+        return;
+    if (!phrase_dialog->IsWeSpeaking(this) || phrase_dialog->IsFinished())
+        return;
 
-    THROW(phrase_dialog->IsWeSpeaking(this));
-    bool coninue_talking = CPhraseDialog::SayPhrase(phrase_dialog, phrase_id);
-
-    if (!coninue_talking)
-        m_ActiveDialogs.erase(it);
+    // Lua actions and synchronous NPC replies can modify the active-dialog vector.
+    // Keep an owning reference and find the entry again after callbacks.
+    const DIALOG_SHARED_PTR active = phrase_dialog;
+    const bool continue_talking = CPhraseDialog::SayPhrase(phrase_dialog, phrase_id);
+    if (!continue_talking || active->IsFinished())
+    {
+        const auto it = std::find(m_ActiveDialogs.begin(), m_ActiveDialogs.end(), active);
+        if (it != m_ActiveDialogs.end())
+            m_ActiveDialogs.erase(it);
+    }
 }
 
 static bool dialog_priority(DIALOG_SHARED_PTR dialog1, DIALOG_SHARED_PTR dialog2)
