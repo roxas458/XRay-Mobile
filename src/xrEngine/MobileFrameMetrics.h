@@ -17,5 +17,12 @@ struct Histogram {
     }
     void reset(){bins.fill(0);count=0;}
 };
+// Cadence uses intervals between completed gameplay frames, including frame pacing.
+struct CadenceRate {
+    std::uint64_t intervals{}, elapsedMs{};
+    void add(std::uint64_t ms) { ++intervals; elapsedMs += ms; }
+    double fps() const { return elapsedMs ? 1000.0 * double(intervals) / double(elapsedMs) : 0.0; }
+    void reset() { intervals = elapsedMs = 0; }
+};
 inline bool ValidSurface(int w,int h){return w>0&&h>0;}
 }
