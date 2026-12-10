@@ -26,5 +26,8 @@ class SchedulerTests(unittest.TestCase):
         self.assertIn("millisecondsTimeout / 1000",s)
         self.assertIn("ts.tv_nsec >= 1000000000L",s)
     def test_version(self):
-        self.assertIn('versionName "1.0.1-rc.9.1"',read("android/app/build.gradle"))
+        import re
+        m=re.search(r"\bversionCode\s+(\d+)",read("android/app/build.gradle"))
+        self.assertIsNotNone(m)
+        self.assertGreaterEqual(int(m.group(1)),54)
 if __name__=="__main__":unittest.main()

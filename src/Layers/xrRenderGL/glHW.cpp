@@ -5,6 +5,7 @@
 #pragma hdrstop
 
 #include "glHW.h"
+#include "MobileGpuPolicy.h"
 #include "xrEngine/XR_IOConsole.h"
 
 namespace xray::render::RENDER_NAMESPACE
@@ -113,6 +114,12 @@ void CHW::CreateDevice(SDL_Window* hWnd)
 {
     ZoneScoped;
 
+    MobileCapsReady = false;
+    MobileS3TC = false;
+    MobileMaxAnisotropy = 1.f;
+    MobileProgramBinaryFormats = 0;
+    MobileDriverKey = 0;
+    MobileCompressedFormats.clear();
     m_window = hWnd;
 
     R_ASSERT(m_window);
@@ -226,6 +233,37 @@ void CHW::CreateDevice(SDL_Window* hWnd)
     // (GLSL 4.00+), so no extension query is needed there.
 #if defined(XR_PLATFORM_ANDROID) || defined(XRAY_USE_GLES)
     ClipCullDistanceSupported = HasExtension("GL_EXT_clip_cull_distance");
+    // Capability queries belong to context initialization, not individual shaders/textures.
+    MobileS3TC = HasExtension("GL_EXT_texture_compression_s3tc") ||
+        HasExtension("GL_NV_texture_compression_s3tc");
+    GLint compressedCount = 0;
+    glGetIntegerv(GL_NUM_COMPRESSED_TEXTURE_FORMATS, &compressedCount);
+    if (MobileGpuPolicy::ValidFormatCount(compressedCount))
+    {
+        MobileCompressedFormats.resize(static_cast<size_t>(compressedCount));
+        glGetIntegerv(GL_COMPRESSED_TEXTURE_FORMATS, MobileCompressedFormats.data());
+        MobileGpuPolicy::NormalizeFormats(MobileCompressedFormats);
+    }
+    if (GLAD_GL_ARB_texture_filter_anisotropic || GLAD_GL_EXT_texture_filter_anisotropic)
+    {
+        GLfloat maximum = 1.f;
+        CHK_GL(glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY, &maximum));
+        MobileMaxAnisotropy = MobileGpuPolicy::Anisotropy(maximum, maximum);
+    }
+    if ((GLAD_GL_ARB_get_program_binary || GLAD_GL_ES_VERSION_3_0) &&
+        glProgramBinary && glGetProgramBinary && glProgramParameteri)
+        glGetIntegerv(GL_NUM_PROGRAM_BINARY_FORMATS, &MobileProgramBinaryFormats);
+    // Keep the existing binary-cache driver key byte-for-byte compatible.
+    MobileDriverKey = 0x58474302u;
+    for (GLenum field : {GL_VENDOR, GL_RENDERER, GL_VERSION, GL_SHADING_LANGUAGE_VERSION})
+    {
+        const auto* value = reinterpret_cast<const char*>(glGetString(field));
+        if (!value) value = "";
+        MobileDriverKey = crc32(value, strlen(value) + 1, MobileDriverKey);
+    }
+    MobileCapsReady = true;
+    Msg("* OpenGL: S3TC/DXT texture compression supported: %s; advertised compressed formats: %zu",
+        MobileS3TC ? "yes" : "no", MobileCompressedFormats.size());
 #else
     ClipCullDistanceSupported = true;
 #endif
@@ -269,8 +307,15 @@ void CHW::CreateDevice(SDL_Window* hWnd)
         UpdateViews();
 }
 
+bool CHW::HasMobileCaps() const
+{
+    return MobileCapsReady && m_context && SDL_GL_GetCurrentContext() == m_context;
+}
+
 void CHW::DestroyDevice()
 {
+    MobileCapsReady = false;
+    MobileCompressedFormats.clear();
     if (pFB && glDeleteFramebuffers)
     {
         CHK_GL(glDeleteFramebuffers(1, &pFB));
@@ -373,7 +418,7 @@ void CHW::Present()
     // to the full drawable so the picture is not stuck in a corner.
     int w = 0, h = 0;
     SDL_GL_GetDrawableSize(m_window, &w, &h);
-    if (!w || !h)
+    if (w <= 0 || h <= 0)
     {
         w = static_cast<int>(Device.dwWidth);
         h = static_cast<int>(Device.dwHeight);
@@ -386,6 +431,10 @@ void CHW::Present()
             Msg("* CHW::Present: FBO %ux%u, window %dx%d", Device.dwWidth, Device.dwHeight, w, h);
         }
     }
+
+    // A destroyed/minimized Android surface must not trigger an invalid blit.
+    if (!pFB || !Device.dwWidth || !Device.dwHeight || w <= 0 || h <= 0 || !BackBufferCount)
+        return;
 
     glBindFramebuffer(GL_READ_FRAMEBUFFER, pFB);
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);

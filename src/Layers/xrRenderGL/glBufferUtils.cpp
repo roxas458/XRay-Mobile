@@ -2,6 +2,7 @@
 #include "Layers/xrRender/BufferUtils.h"
 
 #include <FlexibleVertexFormat.h>
+#include "MobileGpuPolicy.h"
 
 namespace xray::render::RENDER_NAMESPACE
 {
@@ -213,7 +214,11 @@ void* VertexStagingBuffer::Map(
 {
     VERIFY2(m_HostBuffer, "Buffer wasn't created or already discarded");
     VERIFY2(!read || m_AllowReadBack, "Can't read from write only buffer");
-    VERIFY2((size + offset) <= m_Size, "Map region is too large");
+    if (!m_HostBuffer || !MobileGpuPolicy::ValidRange(offset, size, m_Size))
+    {
+        VERIFY2(false, "Map region is too large or buffer unavailable");
+        return nullptr;
+    }
 
     return static_cast<u8*>(m_HostBuffer) + offset;
 }
@@ -272,10 +277,12 @@ size_t VertexStagingBuffer::GetVideoMemoryUsage() const
     if (!m_DeviceBuffer)
         return 0;
 
-    GLint bufferSize;
-    glBindBuffer(GL_ARRAY_BUFFER, m_DeviceBuffer);
-    CHK_GL(glGetBufferParameteriv(GL_ARRAY_BUFFER, GL_BUFFER_SIZE, &bufferSize));
-    return bufferSize;
+    GLint previous = 0, bufferSize = 0;
+    CHK_GL(glGetIntegerv(GL_COPY_READ_BUFFER_BINDING, &previous));
+    CHK_GL(glBindBuffer(GL_COPY_READ_BUFFER, m_DeviceBuffer));
+    CHK_GL(glGetBufferParameteriv(GL_COPY_READ_BUFFER, GL_BUFFER_SIZE, &bufferSize));
+    CHK_GL(glBindBuffer(GL_COPY_READ_BUFFER, static_cast<GLuint>(previous)));
+    return bufferSize > 0 ? static_cast<size_t>(bufferSize) : 0;
 }
 
 //-----------------------------------------------------------------------------
@@ -305,7 +312,11 @@ void* IndexStagingBuffer::Map(
 {
     VERIFY2(m_HostBuffer, "Buffer wasn't created or already discarded");
     VERIFY2(!read || m_AllowReadBack, "Can't read from write only buffer");
-    VERIFY2((size + offset) <= m_Size, "Map region is too large");
+    if (!m_HostBuffer || !MobileGpuPolicy::ValidRange(offset, size, m_Size))
+    {
+        VERIFY2(false, "Map region is too large or buffer unavailable");
+        return nullptr;
+    }
 
     return static_cast<u8*>(m_HostBuffer) + offset;
 }
@@ -364,10 +375,12 @@ size_t IndexStagingBuffer::GetVideoMemoryUsage() const
     if (!m_DeviceBuffer)
         return 0;
 
-    GLint bufferSize;
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_DeviceBuffer);
-    CHK_GL(glGetBufferParameteriv(GL_ELEMENT_ARRAY_BUFFER, GL_BUFFER_SIZE, &bufferSize));
-    return bufferSize;
+    GLint previous = 0, bufferSize = 0;
+    CHK_GL(glGetIntegerv(GL_COPY_READ_BUFFER_BINDING, &previous));
+    CHK_GL(glBindBuffer(GL_COPY_READ_BUFFER, m_DeviceBuffer));
+    CHK_GL(glGetBufferParameteriv(GL_COPY_READ_BUFFER, GL_BUFFER_SIZE, &bufferSize));
+    CHK_GL(glBindBuffer(GL_COPY_READ_BUFFER, static_cast<GLuint>(previous)));
+    return bufferSize > 0 ? static_cast<size_t>(bufferSize) : 0;
 }
 
 //-----------------------------------------------------------------------------

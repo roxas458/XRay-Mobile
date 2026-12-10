@@ -3,6 +3,8 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "glHW.h"
+#include "MobileGpuPolicy.h"
 
 #include <gli/gli.hpp>
 #include <vector>
@@ -293,57 +295,33 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
 #endif
 
 #if defined(XR_PLATFORM_ANDROID) || defined(XRAY_USE_GLES)
-    static bool s_has_s3tc = false;
-    static std::vector<GLint> s_native_compressed_formats;
-    static bool s_s3tc_checked = false;
-    if (!s_s3tc_checked)
+    static const bool s_force_cpu = (strstr(Core.Params, "-forcecpudxt") != nullptr);
+    // Only compressed inputs need capability classification; translator is immutable.
+    bool native_compressed = false;
+    if (gli::is_compressed(texture.format()) && !s_force_cpu)
     {
-        s_s3tc_checked = true;
-        GLint num_extensions = 0;
-        glGetIntegerv(GL_NUM_EXTENSIONS, &num_extensions);
-        if (num_extensions > 0 && glGetStringi != nullptr)
-        {
-            for (GLint i = 0; i < num_extensions; ++i)
-            {
-                const char* ext = (const char*)glGetStringi(GL_EXTENSIONS, i);
-                if (ext && (!strcmp(ext, "GL_EXT_texture_compression_s3tc") || !strcmp(ext, "GL_NV_texture_compression_s3tc")))
-                {
-                    s_has_s3tc = true;
-                    break;
-                }
-            }
-        }
+        static const gli::gl capability_translator(gli::gl::PROFILE_ES30);
+        const auto internal_format = static_cast<GLint>(capability_translator.translate(texture.format(), texture.swizzles()).Internal);
+        if (HW.HasMobileCaps())
+            native_compressed = MobileGpuPolicy::NativeCompressed(internal_format,
+                HW.MobileS3TC, HW.MobileCompressedFormats);
         else
         {
-            const char* extensions = (const char*)glGetString(GL_EXTENSIONS);
-            if (extensions)
+            // Non-primary context: never reuse another context's advertised formats.
+            const bool s3tc = CHW::HasExtension("GL_EXT_texture_compression_s3tc") ||
+                CHW::HasExtension("GL_NV_texture_compression_s3tc");
+            std::vector<int> formats;
+            GLint count = 0;
+            glGetIntegerv(GL_NUM_COMPRESSED_TEXTURE_FORMATS, &count);
+            if (MobileGpuPolicy::ValidFormatCount(count))
             {
-                s_has_s3tc = (strstr(extensions, "GL_EXT_texture_compression_s3tc") != nullptr) ||
-                             (strstr(extensions, "GL_NV_texture_compression_s3tc") != nullptr);
+                formats.resize(static_cast<size_t>(count));
+                glGetIntegerv(GL_COMPRESSED_TEXTURE_FORMATS, formats.data());
+                MobileGpuPolicy::NormalizeFormats(formats);
             }
+            native_compressed = MobileGpuPolicy::NativeCompressed(internal_format, s3tc, formats);
         }
-        GLint count = 0;
-        glGetIntegerv(GL_NUM_COMPRESSED_TEXTURE_FORMATS, &count);
-        if (count > 0 && count <= 4096)
-        {
-            s_native_compressed_formats.resize(static_cast<size_t>(count));
-            glGetIntegerv(GL_COMPRESSED_TEXTURE_FORMATS, s_native_compressed_formats.data());
-        }
-        Msg("* OpenGL: S3TC/DXT texture compression supported: %s; advertised compressed formats: %zu",
-            s_has_s3tc ? "yes" : "no", s_native_compressed_formats.size());
     }
-
-    // TEMP DIAG: "-forcecpudxt" forces the software decode path to tell HW
-    // upload issues apart from data issues (remove after diagnosis).
-    static const bool s_force_cpu = (strstr(Core.Params, "-forcecpudxt") != nullptr);
-    // Do not decode native ETC2/EAC or supported individual DXT formats merely
-    // because the driver does not advertise the full S3TC extension.
-    const gli::gl capability_translator(gli::gl::PROFILE_ES30);
-    const auto internal_format = static_cast<GLint>(capability_translator.translate(texture.format(), texture.swizzles()).Internal);
-    const bool native_etc2 = internal_format >= 0x9270 && internal_format <= 0x9279; // GLES 3 core EAC/ETC2
-    const bool native_dxt = s_has_s3tc && internal_format >= 0x83F0 && internal_format <= 0x83F3;
-    const bool native_compressed = native_etc2 || native_dxt ||
-        std::find(s_native_compressed_formats.begin(), s_native_compressed_formats.end(), internal_format) != s_native_compressed_formats.end();
     if ((s_force_cpu || !native_compressed) && gli::is_compressed(texture.format()) && gli::has_decoder(texture.format()))
     {
 #ifdef DEBUG
@@ -392,9 +370,9 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
 #endif
 
 #if defined(XR_PLATFORM_ANDROID) || defined(XRAY_USE_GLES)
-    gli::gl GL(gli::gl::PROFILE_ES30);
+    static const gli::gl GL(gli::gl::PROFILE_ES30);
 #else
-    gli::gl GL(gli::gl::PROFILE_GL33);
+    static const gli::gl GL(gli::gl::PROFILE_GL33);
 #endif
 
     // Do not enter unsupported upload paths with partially initialized objects.

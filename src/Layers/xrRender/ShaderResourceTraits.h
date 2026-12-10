@@ -3,6 +3,7 @@
 #include "ResourceManager.h"
 #ifdef USE_OGL
 #include <vector>
+#include "../xrRenderGL/glHW.h"
 #endif
 
 namespace xray::render::RENDER_NAMESPACE
@@ -20,6 +21,7 @@ inline bool supported()
         !(GLAD_GL_ARB_get_program_binary || GLAD_GL_ES_VERSION_3_0) ||
         !glProgramBinary || !glGetProgramBinary || !glProgramParameteri)
         return false;
+    if (HW.HasMobileCaps()) return HW.MobileProgramBinaryFormats > 0;
     GLint formats = 0;
     glGetIntegerv(GL_NUM_PROGRAM_BINARY_FORMATS, &formats);
     return formats > 0;
@@ -31,6 +33,7 @@ inline u32 add_string(u32 crc, const char* text)
 }
 inline u32 driver_key()
 {
+    if (HW.HasMobileCaps()) return HW.MobileDriverKey;
     u32 key = magic;
     for (GLenum field : {GL_VENDOR, GL_RENDERER, GL_VERSION, GL_SHADING_LANGUAGE_VERSION})
         key = add_string(key, reinterpret_cast<const char*>(glGetString(field)));

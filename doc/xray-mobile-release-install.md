@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC9.1 — Installation and testing
+# XRay-Mobile 1.0.1 RC9.2 — Installation and testing
 
 ## Requirements
 - Android 7.0+ (API 24+), ARM64 Android OS, OpenGL ES 3.0+.
@@ -101,3 +101,5 @@ RC8.5: Compare both modes in all three campaigns. Verify hidden cursor artwork b
 RC9: compare RC8.5 and RC9 with same device, save, graphics, renderer and FPS cap. Three 60-second runs per scenario (standing, walking, populated location, inventory/PDA). Check background/resume, fast drops, repeated UI switches and all three campaigns. Record frame_trace.log and logcat. Work and cadence percentiles are capped at 256 ms, maxima are uncapped; cadence is not display presentation timing. No measured improvement yet.
 
 RC9.1: compare RC9 baseline on the same save/settings; inspect work/cadence percentiles and wait maxima, CPU usage, thermal state, startup and repeated new/load/exit cycles. Test 1-core emulation and many-core Android, pause/resume and device rotation. Host queue stress does not validate engine scheduling or thread-local task lifetime. No APK or benchmark claimed.
+
+RC9.2: Compare RC9.1 and RC9.2 on identical renderer, save, quality, resolution, VSync and FPS limit. Test cold/warm shader cache, DXT and ETC2 inputs, uncompressed UI textures, forced CPU decode, anisotropy, pause/resume, renderer reset and memory diagnostics during rendering. Test Mali/Adreno if available. Compare frame_trace.log render/work/cadence metrics and load times; no benchmark or APK claim yet.

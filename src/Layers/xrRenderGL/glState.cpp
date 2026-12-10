@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "glState.h"
+#include "glHW.h"
+#include "MobileGpuPolicy.h"
 
 namespace xray::render::RENDER_NAMESPACE
 {
@@ -276,12 +278,11 @@ void glState::UpdateSamplerState(u32 stage, u32 name, u32 value)
         if (GLAD_GL_ARB_texture_filter_anisotropic || GLAD_GL_EXT_texture_filter_anisotropic)
         {
             GLfloat maxAnisotropy = 1.0f;
-            CHK_GL(glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY, &maxAnisotropy));
-            GLfloat requested = static_cast<GLfloat>(value);
-            if (requested < 1.0f)
-                requested = 1.0f;
-            if (requested > maxAnisotropy)
-                requested = maxAnisotropy;
+            if (HW.HasMobileCaps())
+                maxAnisotropy = HW.MobileMaxAnisotropy;
+            else
+                CHK_GL(glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY, &maxAnisotropy));
+            const GLfloat requested = MobileGpuPolicy::Anisotropy(static_cast<GLfloat>(value), maxAnisotropy);
             CHK_GL(glSamplerParameterf(m_samplerArray[stage], GL_TEXTURE_MAX_ANISOTROPY, requested));
         }
         break;

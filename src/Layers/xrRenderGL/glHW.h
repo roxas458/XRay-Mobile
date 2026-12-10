@@ -2,6 +2,7 @@
 
 #include "Layers/xrRender/HWCaps.h"
 #include "xrCore/ModuleLookup.hpp"
+#include <vector>
 
 namespace xray::render::RENDER_NAMESPACE
 {
@@ -64,6 +65,15 @@ public:
     pcstr OpenGLVersionString;
     pcstr ShadingVersion;
     bool ComputeShadersSupported;
+
+    // Immutable capabilities of the successfully initialized GL context.
+    bool MobileCapsReady = false;
+    bool MobileS3TC = false;
+    float MobileMaxAnisotropy = 1.f;
+    int MobileProgramBinaryFormats = 0;
+    u32 MobileDriverKey = 0;
+    std::vector<int> MobileCompressedFormats;
+    bool HasMobileCaps() const;
 
     // Selected OpenGL ES version major*10+minor (e.g. 32, 31, 30).
     // Used to pick the matching GLSL ES #version for shaders.
