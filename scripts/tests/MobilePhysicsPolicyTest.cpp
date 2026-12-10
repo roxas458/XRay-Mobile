@@ -26,5 +26,8 @@ int main() {
     assert(!ValidMagnitude(std::numeric_limits<float>::infinity(),.001f));
     assert(Finite3(0.f,-1.f,1.f));
     assert(!Finite3(0.f,std::numeric_limits<float>::quiet_NaN(),1.f));
-    std::cout<<"Physics policy: 18 checks passed\n";
+    assert(Estimate(10,0.f,.01f)==1);
+    assert(Estimate(1000,0.f,.01f)==100);
+    assert(Plan(0.f,.03f,.01f,4).count==3);
+    std::cout<<"Physics policy: 21 checks passed\n";
 }
