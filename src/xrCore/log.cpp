@@ -2,6 +2,8 @@
 #pragma hdrstop
 
 #include <time.h>
+#include <chrono>
+#include <cstring>
 #include "resource.h"
 #include "log.h"
 #include "xrCore/Threading/Lock.hpp"
@@ -56,7 +58,18 @@ void AddOne(pcstr split)
         LogWriter->w_printf("%s\r\n", split);
 
 #ifdef __ANDROID__
-        LogWriter->flush();
+        // Bounded batching instead of synchronously flushing every ordinary log line.
+        static auto last_flush = std::chrono::steady_clock::now();
+        static unsigned pending_lines = 0;
+        const auto now = std::chrono::steady_clock::now();
+        const bool critical = strstr(split, "FATAL ERROR") || strstr(split, "Fatal signal") ||
+            strstr(split, "[error]") || strstr(split, "SCRIPT ERROR");
+        if (++pending_lines >= 64 || now - last_flush >= std::chrono::milliseconds(500) || ForceFlushLog || critical)
+        {
+            LogWriter->flush();
+            last_flush = now;
+            pending_lines = 0;
+        }
 #else
         if (ForceFlushLog)
             FlushLog();
@@ -264,7 +277,9 @@ void CreateLog(bool nl)
         LogWriter = w;
     }
 
-#if defined(DEBUG) || defined(__ANDROID__)
+#if defined(__ANDROID__)
+    ForceFlushLog = false; // -force_flushlog below remains available for crash investigation
+#elif defined(DEBUG)
     ForceFlushLog = true;
 #endif
 
