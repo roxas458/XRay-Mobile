@@ -992,6 +992,11 @@ class CCC_DefControls : public CCC_UnBindAll
         { kWPN_NEXT,                { SDL_SCANCODE_Y,       SDL_SCANCODE_UNKNOWN,       XR_CONTROLLER_BUTTON_INVALID } },
         { kWPN_FUNC,                { SDL_SCANCODE_V,       SDL_SCANCODE_UNKNOWN,       XR_CONTROLLER_BUTTON_INVALID } },
 
+        #if defined(XR_PLATFORM_ANDROID)
+        { kWPN_ZOOM_INC,            { SDL_SCANCODE_KP_PLUS, SDL_SCANCODE_UNKNOWN, XR_CONTROLLER_BUTTON_INVALID } },
+        { kWPN_ZOOM_DEC,            { SDL_SCANCODE_KP_MINUS, SDL_SCANCODE_UNKNOWN, XR_CONTROLLER_BUTTON_INVALID } },
+        { kNIGHT_VISION,            { SDL_SCANCODE_N, SDL_SCANCODE_UNKNOWN, XR_CONTROLLER_BUTTON_INVALID } },
+        #endif
         { kTORCH,                   { SDL_SCANCODE_L,       SDL_SCANCODE_UNKNOWN,       XR_CONTROLLER_BUTTON_RIGHTSTICK } },
         // Сенсорная кнопка детектора шлёт O. Fallback-бинд, чтобы show_detector
         // работал из коробки, даже если в default_controls.ltx / user.ltx
