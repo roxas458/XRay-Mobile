@@ -38,7 +38,7 @@ public:
 
     bool Decode(u32 tm_play);
 
-    yuv_buffer* CurrentFrame() { return &t_yuv_buffer; }
+    yuv_buffer* CurrentFrame() { return t_yuv_buffer.y && t_yuv_buffer.u && t_yuv_buffer.v ? &t_yuv_buffer : nullptr; }
 };
 
 #endif // xrTheora_StreamH

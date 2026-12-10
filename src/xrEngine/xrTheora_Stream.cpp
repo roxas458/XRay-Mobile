@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "xrTheora_Stream.h"
+#include "xrCore/Memory/MobileResourcePolicy.h"
 
 CTheoraStream::CTheoraStream()
 {
@@ -28,7 +29,7 @@ CTheoraStream::~CTheoraStream()
     theora_clear(&t_state);
     theora_comment_clear(&t_comment);
     theora_info_clear(&t_info);
-    FS.r_close(source);
+    if (source) FS.r_close(source);
 }
 
 void CTheoraStream::Reset()
@@ -38,11 +39,14 @@ void CTheoraStream::Reset()
     ogg_sync_reset(&o_sync_state);
     t_state.granulepos = -1;
     d_frame = -1;
+    memset(&t_yuv_buffer, 0, sizeof(t_yuv_buffer));
 }
 
 int CTheoraStream::ReadData()
 {
+    if (!source) return 0;
     char* buffer = ogg_sync_buffer(&o_sync_state, 4096);
+    if (!buffer) return 0;
     size_t bytes = 4096 > source->elapsed() ? source->elapsed() : 4096;
     source->r(buffer, bytes);
     ogg_sync_wrote(&o_sync_state, bytes);
@@ -109,12 +113,12 @@ bool CTheoraStream::ParseHeaders()
             if (ret < 0)
             {
                 fprintf(stderr, "Error parsing Theora stream headers; corrupt stream?\n");
-                exit(1);
+                return false;
             }
             if (theora_decode_header(&t_info, &t_comment, &o_packet))
             {
                 printf("Error parsing Theora stream headers; corrupt stream?\n");
-                exit(1);
+                return false;
             }
             header_count++;
             if (header_count == 3)
@@ -131,15 +135,20 @@ bool CTheoraStream::ParseHeaders()
         {
             ret = ReadData(); // someone needs more data
             if (ret == 0)
-                FATAL("End of file while searching for codec headers.");
+                return false;
         }
     }
 
     if (3 != header_count)
         return false;
 
-    // init decode
-    theora_decode_init(&t_state, &t_info);
+    // Reject malformed dimensions/rates before decoder allocation.
+    size_t frameBytes = 0;
+    if (!MobileResourcePolicy::RgbaBytes(t_info.frame_width, t_info.frame_height, frameBytes) ||
+        frameBytes > std::numeric_limits<u32>::max() || !t_info.fps_numerator || !t_info.fps_denominator ||
+        t_info.pixelformat != OC_PF_420)
+        return false;
+    if (theora_decode_init(&t_state, &t_info) != 0) return false;
     // calculate frame per ms
     fpms = ((float)t_info.fps_numerator / (float)t_info.fps_denominator) / 1000.f;
 
@@ -168,7 +177,11 @@ bool CTheoraStream::ParseHeaders()
         while (ogg_sync_pageout(&o_sync_state, &o_page) > 0)
             ogg_stream_pagein(&o_stream_state, &o_page);
     }
-    tm_total = iFloor(frame_count / fpms);
+    const double duration = double(frame_count) / fpms;
+    if (!std::isfinite(duration) || duration < 1.0 || duration >= double(std::numeric_limits<int>::max()))
+        return false;
+    tm_total = static_cast<u32>(duration);
+    if (!key_rate) key_rate = 1;
 
     // seek to 0
     Reset();
@@ -223,11 +236,9 @@ bool CTheoraStream::Decode(u32 in_tm_play)
             if (false == result)
             {
                 // no data yet for somebody. Grab another page
-                if (ReadData())
-                {
-                    while (ogg_sync_pageout(&o_sync_state, &o_page) > 0)
-                        ogg_stream_pagein(&o_stream_state, &o_page);
-                }
+                if (!ReadData()) return false;
+                while (ogg_sync_pageout(&o_sync_state, &o_page) > 0)
+                    ogg_stream_pagein(&o_stream_state, &o_page);
             }
         }
         // all right - get yuv buffer
@@ -244,11 +255,8 @@ bool CTheoraStream::Load(const char* fname)
 {
     VERIFY(0 == source);
     source = FS.rs_open(0, fname);
-    VERIFY(source);
+    if (!source) return false;
 
-    // parse headers
-    bool res = ParseHeaders();
-    // seek to start
-    Reset();
-    return res;
+    // ParseHeaders resets only on success. Never reset an incomplete decoder.
+    return ParseHeaders();
 }

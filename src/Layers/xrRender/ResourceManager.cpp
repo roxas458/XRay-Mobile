@@ -6,6 +6,7 @@
 #pragma hdrstop
 
 #include "xrCore/Threading/ParallelForEach.hpp"
+#include "xrCore/Memory/MobileResourcePolicy.h"
 
 #include "ResourceManager.h"
 #include "tss.h"
@@ -449,12 +450,12 @@ void CResourceManager::_GetMemoryUsage(u32& m_base, u32& c_base, u32& m_lmaps, u
         if (strstr(I->first, "lmap"))
         {
             c_lmaps++;
-            m_lmaps += m;
+            m_lmaps = MobileResourcePolicy::SaturatingAdd(m_lmaps, m);
         }
         else
         {
             c_base++;
-            m_base += m;
+            m_base = MobileResourcePolicy::SaturatingAdd(m_base, m);
         }
     }
 }

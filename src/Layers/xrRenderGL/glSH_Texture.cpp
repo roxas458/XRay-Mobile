@@ -7,6 +7,7 @@
 #include "xrEngine/tntQAVI.h"
 #endif
 #include "xrEngine/xrTheora_Surface.h"
+#include "xrCore/Memory/MobileResourcePolicy.h"
 
 #define PRIORITY_HIGH   12
 #define PRIORITY_NORMAL 8
@@ -16,6 +17,13 @@ namespace xray::render::RENDER_NAMESPACE
 {
 namespace
 {
+ #if defined(XR_PLATFORM_ANDROID) || defined(XRAY_USE_GLES)
+xr_vector<u32>& VideoScratch()
+{
+    static thread_local xr_vector<u32> buffer;
+    return buffer;
+}
+#endif
 void ClearGLErrors()
 {
     for (unsigned i = 0; i < 16 && glGetError() != GL_NO_ERROR; ++i) {}
@@ -95,9 +103,12 @@ void CTexture::apply_theora(CBackend& cmd_list, u32 dwStage)
 
 #if defined(XR_PLATFORM_ANDROID) || defined(XRAY_USE_GLES)
         // Direct CPU upload avoiding Adreno driver logcat spam ("CPU path taken to copy PBO ...") and extra copies
-        thread_local xr_vector<u32> s_theora_cpu_buffer;
-        if (s_theora_cpu_buffer.size() < _w * _h)
-            s_theora_cpu_buffer.resize(_w * _h);
+        size_t bytes = 0;
+        if (!MobileResourcePolicy::RgbaBytes(_w, _h, bytes)) return;
+        auto& s_theora_cpu_buffer = VideoScratch();
+        const size_t pixels = bytes / sizeof(u32);
+        if (s_theora_cpu_buffer.size() < pixels)
+            s_theora_cpu_buffer.resize(pixels);
 
         pTheora->DecompressFrame(s_theora_cpu_buffer.data(), 0, _pos);
         CHK_GL(glTexSubImage2D(desc, 0, 0, 0, _w, _h, GL_RGBA, GL_UNSIGNED_BYTE, s_theora_cpu_buffer.data()));
@@ -221,7 +232,15 @@ void CTexture::Load()
         }
         else
         {
-            flags.MemoryUsage = pTheora->Width(true) * pTheora->Height(true) * 4;
+            size_t bytes = 0;
+            if (!MobileResourcePolicy::RgbaBytes(pTheora->Width(true), pTheora->Height(true), bytes) ||
+                bytes > std::numeric_limits<u32>::max())
+            {
+                Msg("! Invalid video texture dimensions [%s]", fn);
+                xr_delete(pTheora);
+                return;
+            }
+            flags.MemoryUsage = static_cast<u32>(std::min<size_t>(bytes, 0x0FFFFFFFu));
             pTheora->Play(TRUE, Device.dwTimeContinual);
 
             // Now create texture
@@ -262,6 +281,7 @@ void CTexture::Load()
                 Msg("Invalid video stream: 0x%x", err);
                 xr_delete(pTheora);
                 glDeleteTextures(1, &pTexture);
+                if (pBuffer) { glDeleteBuffers(1, &pBuffer); pBuffer = 0; }
                 pSurface = 0;
                 flags.MemoryUsage = 0;
             }
@@ -384,7 +404,7 @@ void CTexture::Unload()
     if (!seqDATA.empty())
     {
         CHK_GL(glDeleteTextures(seqDATA.size(), seqDATA.data()));
-        seqDATA.clear();
+        xr_vector<GLuint>().swap(seqDATA);
         pSurface = 0;
     }
 
@@ -403,6 +423,10 @@ void CTexture::Unload()
 
 #ifdef XR_PLATFORM_WINDOWS
     xr_delete(pAVI);
+#endif
+ #if defined(XR_PLATFORM_ANDROID) || defined(XRAY_USE_GLES)
+    if (pTheora && MobileResourcePolicy::ReleaseVideoScratch(VideoScratch().capacity() * sizeof(u32)))
+        xr_vector<u32>().swap(VideoScratch());
 #endif
     xr_delete(pTheora);
 

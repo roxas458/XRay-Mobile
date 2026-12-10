@@ -176,5 +176,12 @@ void CResourceManager::StoreNecessaryTextures()
     }
 }
 
-void CResourceManager::DestroyNecessaryTextures() { m_necessary.clear(); }
+void CResourceManager::DestroyNecessaryTextures()
+{
+    m_necessary.clear();
+#if defined(XR_PLATFORM_ANDROID)
+    // Release retained pointer storage only at the explicit cache teardown boundary.
+    xr_vector<ref_texture>().swap(m_necessary);
+#endif
+}
 } // namespace xray::render::RENDER_NAMESPACE

@@ -1,5 +1,9 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.9.3 — Memory & Resource Management
+
+- RC9.3 corrects Theora alpha writes to use zero-based row/stride indexing, validates paired alpha streams and decoder dimensions, makes invalid/truncated video headers and missing streams return failure rather than terminate the process, and avoids zero keyframe divisors and EOF decoding loops. GLES video scratch above 4 MiB is released at video unload; sequence texture handles and necessary-texture pointer storage are released at explicit teardown. Texture memory totals saturate rather than wrap. No active texture eviction, quality/mip reduction or arbitrary A-Life reader invalidation. Full engine/Android build, actual memory and video regression measurements pending.
+
 ## 1.0.1-rc.9.2 — GPU & Rendering Optimization
 
 - RC9.2 caches compressed texture capabilities, anisotropy limits and shader binary driver identity per initialized GLES context; invalidates on destruction, keeps fallback queries for other contexts, reuses immutable format translators and skips compression classification for uncompressed inputs. Shader cache file format, source/driver keys, DXT/ETC fallback and requested filtering stay unchanged. Buffer memory diagnostics use a restored copy-read binding instead of mutating the active VAO index binding, and staging maps reject overflow/out-of-range regions. Present rejects invalid framebuffer/surface state. No forced resolution, mip, shader or effect changes. Draw-call reduction and hardware-specific performance have not been measured. Full native/Android build and device validation pending.

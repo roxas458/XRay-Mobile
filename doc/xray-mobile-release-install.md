@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC9.2 — Installation and testing
+# XRay-Mobile 1.0.1 RC9.3 — Installation and testing
 
 ## Requirements
 - Android 7.0+ (API 24+), ARM64 Android OS, OpenGL ES 3.0+.
@@ -103,3 +103,5 @@ RC9: compare RC8.5 and RC9 with same device, save, graphics, renderer and FPS ca
 RC9.1: compare RC9 baseline on the same save/settings; inspect work/cadence percentiles and wait maxima, CPU usage, thermal state, startup and repeated new/load/exit cycles. Test 1-core emulation and many-core Android, pause/resume and device rotation. Host queue stress does not validate engine scheduling or thread-local task lifetime. No APK or benchmark claimed.
 
 RC9.2: Compare RC9.1 and RC9.2 on identical renderer, save, quality, resolution, VSync and FPS limit. Test cold/warm shader cache, DXT and ETC2 inputs, uncompressed UI textures, forced CPU decode, anisotropy, pause/resume, renderer reset and memory diagnostics during rendering. Test Mali/Adreno if available. Compare frame_trace.log render/work/cadence metrics and load times; no benchmark or APK claim yet.
+
+RC9.3: Compare RC9.2 and RC9.3 process PSS, native heap and texture estimates at startup, video playback/exit, repeated new/load/disconnect and a 30-minute session. Verify normal OGM, alpha OGM, malformed/truncated videos, animated textures and unchanged game visuals. PSS and resource estimates are not equivalent to actual GPU memory. Full device/engine testing pending.

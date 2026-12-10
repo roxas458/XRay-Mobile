@@ -26,5 +26,8 @@ class GpuTests(unittest.TestCase):
     def test_present(self):
         self.assertIn("!pFB || !Device.dwWidth || !Device.dwHeight",read("src/Layers/xrRenderGL/glHW.cpp"))
     def test_version(self):
-        self.assertIn('versionName "1.0.1-rc.9.2"',read("android/app/build.gradle"))
+        import re
+        m=re.search(r"\bversionCode\s+(\d+)",read("android/app/build.gradle"))
+        self.assertIsNotNone(m)
+        self.assertGreaterEqual(int(m.group(1)),55)
 if __name__=="__main__":unittest.main()

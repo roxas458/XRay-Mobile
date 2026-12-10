@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "xrTheora_Surface.h"
 #include "xrTheora_Stream.h"
+#include "xrCore/Memory/MobileResourcePolicy.h"
 
 CTheoraSurface::CTheoraSurface()
 {
@@ -101,7 +102,7 @@ bool CTheoraSurface::Load(const char* fname)
     bool res = m_rgb->Load(fname);
     if (res)
     {
-        string_path alpha, ext;
+        string_path alpha, ext{};
         xr_strcpy(alpha, fname);
         pstr pext = strext(alpha);
         if (pext)
@@ -115,6 +116,17 @@ bool CTheoraSurface::Load(const char* fname)
             m_alpha = xr_new<CTheoraStream>();
             if (!m_alpha->Load(alpha))
                 res = false;
+        }
+    }
+    if (res && m_alpha)
+    {
+        if (m_rgb->tm_total != m_alpha->tm_total ||
+            m_rgb->t_info.frame_width != m_alpha->t_info.frame_width ||
+            m_rgb->t_info.frame_height != m_alpha->t_info.frame_height ||
+            m_rgb->t_info.pixelformat != m_alpha->t_info.pixelformat)
+        {
+            Msg("! Theora: incompatible alpha stream [%s]", fname);
+            res = false;
         }
     }
     if (res)
@@ -204,7 +216,7 @@ void CTheoraSurface::DecompressFrame(u32* data, u32 _width, int& _pos)
 
         u32 pos = 0;
 
-        if (!bShaderYUV2RGB)
+        if (!bShaderYUV2RGB || (width & 1u) || (height & 1u))
         {
             for (u32 h = 0; h < height; ++h)
             {
@@ -228,7 +240,7 @@ void CTheoraSurface::DecompressFrame(u32* data, u32 _width, int& _pos)
                     int G = clampr((298 * C - 100 * D - 208 * E + 128) >> 8, 0, 255);
                     int B = clampr((298 * C + 516 * D + 128) >> 8, 0, 255);
 
-                    data[pos] = color_rgba(R, G, B, 255);
+                    data[pos] = bShaderYUV2RGB ? (0xff000000u | (u32(y) << 16) | (u32(u) << 8) | u32(v)) : color_rgba(R, G, B, 255);
 
                     pos++;
                 }
@@ -280,14 +292,14 @@ void CTheoraSurface::DecompressFrame(u32* data, u32 _width, int& _pos)
     if (yuv_alpha)
     {
         yuv_buffer& yuv = *yuv_alpha;
-        u32 pos = 0;
+        const size_t stride = size_t(width) + _width;
         for (u32 h = 0; h < height; ++h)
         {
             u8* Y = yuv.y + yuv.y_stride * h;
             for (u32 w = 0; w < width; ++w)
             {
                 u8 y = Y[w];
-                u32& clr = data[++pos];
+                u32& clr = data[MobileResourcePolicy::PixelIndex(w, h, stride)];
                 clr = subst_alpha(clr, iFloor(float((y - 16)) / K));
             }
         }
