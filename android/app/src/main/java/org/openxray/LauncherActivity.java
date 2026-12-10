@@ -1,7 +1,6 @@
 package org.openxray;
 
 import android.Manifest;
-import android.app.ActivityManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -418,11 +417,8 @@ public class LauncherActivity extends AppCompatActivity {
         mSpinnerPerformance.setSelection(PerformancePolicy.profileIndex(mPrefs.getString("performance_profile", "smooth")));
         mCheckPerformanceLog.setChecked(mPrefs.getBoolean("performance_log", false));
         loadModForMode(selectedGameMode());
-        ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
-        ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
-        if (am != null) am.getMemoryInfo(memory);
-        boolean lowEnd = RenderPolicy.recommendLowEnd(am != null && am.isLowRamDevice(), memory.totalMem);
-        String savedPreset = mPrefs.getString("graphics_preset", lowEnd ? "ultra_low" : "none");
+        // Graphics quality is a user choice, never selected by RAM or GPU class.
+        String savedPreset = RenderPolicy.graphicsPresetOrDefault(mPrefs.getString("graphics_preset", null));
         int presetIndex = 0;
         for (int i = 0; i < mGraphicsPresetList.size(); i++) {
             if (mGraphicsPresetList.get(i).id.equals(savedPreset)) {

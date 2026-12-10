@@ -338,7 +338,11 @@ void CModelPool::DeleteInternal(dxRender_Visual*& V, BOOL bDiscard)
             // Bound redundant inactive clones per asset, retaining useful warm
             // copies. Active instances never enter this pool.
             constexpr size_t max_inactive_per_model = 8;
-            if (Pool.count(it->second) >= max_inactive_per_model)
+            // Ultra Low trades some later model creation work for lower memory.
+            // Normal quality keeps the established per-model warm-cache budget.
+            if (strstr(Core.Params, "-mobilelowend") && Pool.count(it->second) >= 2)
+                Discard(V, TRUE);
+            else if (Pool.count(it->second) >= max_inactive_per_model)
                 Discard(V, TRUE);
             else
 #endif
@@ -435,6 +439,14 @@ void CModelPool::Prefetch()
     string256 section;
     strconcat(sizeof(section), section, "prefetch_visuals_", g_pGamePersistent->m_game_params.m_game_type);
     #if defined(XR_PLATFORM_ANDROID)
+    // Optional warm-up only: actual model requests still use Create().
+    // Avoid warming every optional model on memory-constrained devices.
+    if (strstr(Core.Params, "-mobilelowend"))
+    {
+        Msg("* Android model prefetch: skipped optional warm-up in Ultra Low");
+        Logging(TRUE);
+        return;
+    }
     CTimer prefetch_timer;
     prefetch_timer.Start();
     size_t processed = 0, reused = 0;

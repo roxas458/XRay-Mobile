@@ -11,7 +11,7 @@ RAIN = source("src/Layers/xrRender/dxRainRender.cpp")
 class LowEndTests(unittest.TestCase):
     def test_explicit_mode(self):
         self.assertIn('argsBuilder.append("-mobilelowend -sunstatic ")', LAUNCH)
-        self.assertIn('mPrefs.getString("graphics_preset", lowEnd ? "ultra_low" : "none")', LAUNCH)
+        self.assertIn('RenderPolicy.graphicsPresetOrDefault(mPrefs.getString("graphics_preset", null))', LAUNCH)
     def test_render_budget(self):
         self.assertIn("RenderPolicy.lowEndResolution", LAUNCH)
         self.assertIn('{"r2_smap_size", "512"}', LAUNCH)

@@ -30,8 +30,14 @@ final class RenderPolicy {
         return NATIVE;
     }
 
-    static boolean recommendLowEnd(boolean lowRam, long totalBytes) {
-        return lowRam || (totalBytes > 0 && totalBytes <= 3L * 1024 * 1024 * 1024);
+    static String graphicsPresetOrDefault(String saved) {
+        if (saved == null) return "none";
+        switch (saved) {
+            case "none": case "potato": case "minimum": case "low":
+            case "balanced": case "high": case "extreme": case "ultra_low":
+                return saved;
+            default: return "none";
+        }
     }
 
     /** Ultra Low never increases resolution above the display or chosen height. */

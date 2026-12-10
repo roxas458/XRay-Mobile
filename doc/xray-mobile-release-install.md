@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC6.10 — Installation and testing
+# XRay-Mobile 1.0.1 RC6.11 — Installation and testing
 
 ## Requirements
 - Android 7.0+ (API 24+), ARM64 Android OS, OpenGL ES 3.0+.
@@ -65,3 +65,5 @@ RC6.8: compare movement, stairs, slopes, door collisions, movable props, animate
 RC6.9: test original music, NPC dialogue, footsteps, doors, indoor/outdoor ambient audio, directional mono sources, stereo music, looping sounds, volume controls, pause/resume and repeated level loads on each title. Compare audio glitches, memory and frame times at identical settings; test supported output routes and report OpenAL errors. Missing or malformed optional sounds should not corrupt audio buffers. No native build or measured audio parity claimed.
 
 RC6.10: select Ultra Low in Engine graphics presets, start at 480p or choose experimental 360p. Compare each campaign against Potato and normal settings on the same save, device, weather and scene for frame time, PSS and tracked texture bytes, audio channels, rain and menu readability. Verify UI textures and save thumbnails remain unchanged and changing to another managed preset restores its settings. Do not equate FPS cap with achieved FPS. No 32-bit/GLES2 support or universal device guarantee.
+
+RC6.11: on a fresh install verify None is selected even on low-RAM devices. An existing Ultra Low selection may have been stored by RC6.10; manually select another managed graphics preset to restore its quality settings, or None to retain in-game settings. Compare DXT CPU decoding, texture memory, startup time and first-use model stutter across all three games. Test fast decoder on/off and native compressed paths. No automatic hardware-based quality reduction.

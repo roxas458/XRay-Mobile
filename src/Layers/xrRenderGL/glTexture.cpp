@@ -95,7 +95,7 @@ void fast_dxt_level(FastDxtKind kind, const u8* src, u8* dst, u32 w, u32 h, size
     }
 }
 
-gli::texture fast_dxt_decode(const gli::texture& src)
+gli::texture fast_dxt_decode(const gli::texture& src, size_t firstMip)
 {
     const FastDxtKind kind = fast_dxt_kind(src.format());
     if (kind == FastDxtKind::None)
@@ -103,13 +103,17 @@ gli::texture fast_dxt_decode(const gli::texture& src)
     if (src.target() != gli::TARGET_2D && src.target() != gli::TARGET_CUBE)
         return gli::texture();
 
+    if (firstMip >= src.levels())
+        return gli::texture();
+    const auto levels = src.levels() - firstMip;
     const size_t blockBytes = (kind == FastDxtKind::BC1) ? 8 : 16;
-    const gli::texture2d::extent_type baseExtent((gli::texture::size_type)src.extent().x, (gli::texture::size_type)src.extent().y);
+    const auto extent = src.extent(firstMip);
+    const gli::texture2d::extent_type baseExtent((gli::texture::size_type)extent.x, (gli::texture::size_type)extent.y);
     gli::texture dst;
     if (src.target() == gli::TARGET_2D)
-        dst = gli::texture2d(gli::FORMAT_RGBA8_UNORM_PACK8, baseExtent, src.levels(), src.swizzles());
+        dst = gli::texture2d(gli::FORMAT_RGBA8_UNORM_PACK8, baseExtent, levels, src.swizzles());
     else
-        dst = gli::texture_cube(gli::FORMAT_RGBA8_UNORM_PACK8, baseExtent, src.levels(), src.swizzles());
+        dst = gli::texture_cube(gli::FORMAT_RGBA8_UNORM_PACK8, baseExtent, levels, src.swizzles());
 
     for (gli::texture::size_type face = 0; face < dst.faces(); ++face)
     {
@@ -119,7 +123,7 @@ gli::texture fast_dxt_decode(const gli::texture& src)
             const u32 h = (u32)dst.extent(level).y;
             const size_t dstPitch = size_t(w) * 4;
             const size_t srcRowBlocks = (size_t(w) + 3) / 4;
-            fast_dxt_level(kind, (const u8*)src.data(0, face, level), (u8*)dst.data(0, face, level),
+            fast_dxt_level(kind, (const u8*)src.data(0, face, level + firstMip), (u8*)dst.data(0, face, level),
                 w, h, srcRowBlocks, blockBytes, dstPitch);
         }
     }
@@ -257,6 +261,37 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
     }
 
 
+    // Opt-in mobile budget: only known world-texture families, never HUD/UI,
+    // fonts, sky cubemaps, save thumbnails or textures without mipmaps.
+    size_t firstMip = 0;
+#if defined(XR_PLATFORM_ANDROID)
+    if (strstr(Core.Params, "-mobilelowend") && texture.target() == gli::TARGET_2D)
+    {
+        string_path normalized;
+        xr_strcpy(normalized, fRName);
+        xr_strlwr(normalized);
+        for (char* ch = normalized; *ch; ++ch)
+            if (*ch == '/') *ch = '\\';
+        const char* families[] = {"terrain\\", "detail\\", "trees\\", "ground\\", "brick\\",
+            "concrete\\", "metal\\", "wood\\", "stone\\"};
+        bool worldTexture = false;
+        for (const char* family : families)
+            if (strncmp(normalized, family, strlen(family)) == 0)
+                worldTexture = true;
+        if (worldTexture)
+        {
+            while (firstMip < 2 && firstMip + 1 < texture.levels())
+            {
+                const auto extent = texture.extent(firstMip);
+                const auto next = texture.extent(firstMip + 1);
+                if (std::max(extent.x, extent.y) <= 256 || std::min(next.x, next.y) < 64)
+                    break;
+                ++firstMip;
+            }
+        }
+    }
+#endif
+
 #if defined(XR_PLATFORM_ANDROID) || defined(XRAY_USE_GLES)
     static bool s_has_s3tc = false;
     static std::vector<GLint> s_native_compressed_formats;
@@ -321,10 +356,13 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
         // faster than gli's per-texel convert. Toggle via r__fast_dxt.
         gli::texture fast;
         if (ps_r__fast_dxt)
-            fast = fast_dxt_decode(texture);
+            fast = fast_dxt_decode(texture, firstMip);
         if (!fast.empty())
         {
             texture = fast;
+            // The decoder already dropped the high-resolution levels.
+            // Rebase once; do not drop another pair at GPU upload.
+            firstMip = 0;
         }
         else
         {
@@ -365,36 +403,6 @@ GLuint CRender::texture_load(LPCSTR fRName, u32& ret_msize, GLenum& ret_desc)
         Msg("! OpenGL: unsupported texture target or decode failure [%s]", fn);
         return 0;
     }
-    // Opt-in mobile budget: only known world-texture families, never HUD/UI,
-    // fonts, sky cubemaps, save thumbnails or textures without mipmaps.
-    size_t firstMip = 0;
-#if defined(XR_PLATFORM_ANDROID)
-    if (strstr(Core.Params, "-mobilelowend") && texture.target() == gli::TARGET_2D)
-    {
-        string_path normalized;
-        xr_strcpy(normalized, fRName);
-        xr_strlwr(normalized);
-        for (char* ch = normalized; *ch; ++ch)
-            if (*ch == '/') *ch = '\\';
-        const char* families[] = {"terrain\\", "detail\\", "trees\\", "ground\\", "brick\\",
-            "concrete\\", "metal\\", "wood\\", "stone\\"};
-        bool worldTexture = false;
-        for (const char* family : families)
-            if (strncmp(normalized, family, strlen(family)) == 0)
-                worldTexture = true;
-        if (worldTexture)
-        {
-            while (firstMip < 2 && firstMip + 1 < texture.levels())
-            {
-                const auto extent = texture.extent(firstMip);
-                const auto next = texture.extent(firstMip + 1);
-                if (std::max(extent.x, extent.y) <= 256 || std::min(next.x, next.y) < 64)
-                    break;
-                ++firstMip;
-            }
-        }
-    }
-#endif
     const auto uploadLevels = texture.levels() - firstMip;
     gli::gl::format const format = GL.translate(texture.format(), texture.swizzles());
     GLenum target = GL.translate(texture.target());
