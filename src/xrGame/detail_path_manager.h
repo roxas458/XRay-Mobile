@@ -25,7 +25,7 @@ public:
         float angular_velocity;
         float real_angular_velocity;
 
-        STravelParams() {}
+        STravelParams() : linear_velocity(0.f), angular_velocity(0.f), real_angular_velocity(0.f) {}
         STravelParams(float l, float a) : linear_velocity(l), angular_velocity(a), real_angular_velocity(a) {}
         STravelParams(float l, float a, float ra) : linear_velocity(l), angular_velocity(a), real_angular_velocity(ra)
         {
@@ -36,7 +36,7 @@ public:
     {
         u32 index;
 
-        STravelParamsIndex() {}
+        STravelParamsIndex() : index(u32(-1)) {}
         STravelParamsIndex(float l, float a, u32 i) : STravelParams(l, a), index(i) {}
     };
 
