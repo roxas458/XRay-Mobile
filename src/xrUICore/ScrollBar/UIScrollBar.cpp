@@ -201,10 +201,8 @@ void CUIScrollBar::SetStepSize(int step)
 void CUIScrollBar::SetRange(int iMin, int iMax)
 {
     m_iMinPos = iMin;
-    m_iMaxPos = iMax;
     VERIFY(iMax >= iMin);
-    if (iMax < iMin)
-        iMax = iMin;
+    m_iMaxPos = _max(iMin, iMax);
     UpdateScrollBar();
 }
 void CUIScrollBar::Show(bool b)
