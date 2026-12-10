@@ -21,6 +21,7 @@
 #include "Crypto/trivial_encryptor.h"
 #include <mutex>
 #if defined(XR_PLATFORM_ANDROID)
+#include "Memory/MobileAtomicSave.h"
 #include <fstream>
 #include <cstdlib>
 #include <string>
@@ -1860,6 +1861,28 @@ IWriter* CLocatorAPI::w_open_ex(pcstr path, pcstr _fname)
 #endif
     return W;
 }
+
+#if defined(XR_PLATFORM_ANDROID)
+bool CLocatorAPI::write_mobile_save_atomic(pcstr path, const void* header, size_t header_size,
+    const void* payload, size_t payload_size)
+{
+    // Register() uses a string256 key. Reject overlong paths before any disk write.
+    if (!path || !path[0] || xr_strlen(path) >= sizeof(string256)) return false;
+    string_path filename;
+    xr_strcpy(filename, path);
+    xr_fs_strlwr(filename);
+    VerifyPath(filename);
+    string_path physical;
+    xr_strcpy(physical, filename);
+    convert_path_separators(physical);
+    if (!MobileAtomicSave::Write(physical, header, header_size, payload, payload_size))
+        return false;
+    // Update the virtual filesystem only after the actual rename succeeded.
+    if (!RegisterExternal(physical))
+        Msg("! Save written but VFS registration failed [%s]", filename);
+    return true;
+}
+#endif
 
 void CLocatorAPI::w_close(IWriter*& S)
 {

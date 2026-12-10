@@ -19,6 +19,9 @@
 #include "Level.h"
 #include "saved_game_wrapper.h"
 #include "xrCore/Compression/rt_compressor.h"
+#include "mobile_save_policy.h"
+#include "xrServerEntities/xrMessages.h"
+#include <limits>
 #include <memory>
 #include "xrEngine/IGame_Persistent.h"
 #include "autosave_manager.h"
@@ -79,11 +82,23 @@ void CALifeStorageManager::save(LPCSTR save_name_no_check, bool update_name)
         objects().save(stream);
         registry().save(stream);
 
-        source_count = stream.tell();
+        const size_t serialized_size = stream.tell();
+        if (!serialized_size || serialized_size > std::numeric_limits<u32>::max()
+#if defined(XR_PLATFORM_ANDROID)
+            || serialized_size > MobileSavePolicy::MaxMobileUnpackedBytes
+#endif
+        )
+        {
+            Msg("! Save exceeds supported serialized size");
+            xr_strcpy(m_save_name, saveBackup);
+            return;
+        }
+        source_count = static_cast<u32>(serialized_size);
         void* source_data = stream.pointer();
-        dest_count = rtc_csize(source_count);
-        dest_data = xr_malloc(dest_count);
-        dest_count = rtc_compress(dest_data, dest_count, source_data, source_count);
+        const u32 capacity = rtc_csize(source_count);
+        dest_data = capacity ? xr_malloc(capacity) : nullptr;
+        const size_t compressed = dest_data ? rtc_compress(dest_data, capacity, source_data, source_count) : 0;
+        dest_count = compressed <= capacity ? static_cast<u32>(compressed) : 0;
     }
 
     string_path temp;
@@ -95,6 +110,18 @@ void CALifeStorageManager::save(LPCSTR save_name_no_check, bool update_name)
         xr_strcpy(m_save_name, saveBackup);
         return;
     }
+#if defined(XR_PLATFORM_ANDROID)
+    // Keep the original three-word header and compressed payload byte-for-byte compatible.
+    const u32 save_header[] = {u32(-1), ALIFE_VERSION, source_count};
+    const bool saved = FS.write_mobile_save_atomic(temp, save_header, sizeof(save_header), dest_data, dest_count);
+    xr_free(dest_data);
+    if (!saved)
+    {
+        Msg("! Cannot commit saved game [%s]; previous file retained", temp);
+        xr_strcpy(m_save_name, saveBackup);
+        return;
+    }
+#else
     IWriter* writer = FS.w_open(temp);
     if (!writer || !writer->valid())
     {
@@ -111,6 +138,7 @@ void CALifeStorageManager::save(LPCSTR save_name_no_check, bool update_name)
     writer->w(dest_data, dest_count);
     xr_free(dest_data);
     FS.w_close(writer);
+#endif
     if (save_name[0])
         xr_strcpy(g_last_saved_game, save_name);
 #ifdef DEBUG
@@ -257,7 +285,7 @@ bool CALifeStorageManager::load(LPCSTR save_name_no_check)
     auto free_buffer = [](void* data) { xr_free(data); };
     std::unique_ptr<void, decltype(free_buffer)> source_data(xr_malloc(source_count), free_buffer);
     const size_t compressed_size = stream->length() - 3 * sizeof(u32);
-    const bool decoded = rtc_decompress_checked(source_data.get(), source_count, stream->pointer(), compressed_size);
+    const bool decoded = source_data && rtc_decompress_checked(source_data.get(), source_count, stream->pointer(), compressed_size);
     FS.r_close(stream);
     if (!decoded)
     {
@@ -265,6 +293,16 @@ bool CALifeStorageManager::load(LPCSTR save_name_no_check)
         xr_strcpy(m_save_name, saveBackup);
         return false;
     }
+#if defined(XR_PLATFORM_ANDROID)
+    // Framing validation must run before the existing world is unloaded.
+    if (!MobileSavePolicy::Structure({static_cast<const std::uint8_t*>(source_data.get()), source_count},
+        ALIFE_VERSION, sizeof(xrGUID), sizeof(NET_Packet().B.data), M_SPAWN, M_UPDATE, true))
+    {
+        Msg("! Invalid save chunk or object packet structure [%s]", file_name);
+        xr_strcpy(m_save_name, saveBackup);
+        return false;
+    }
+#endif
     xrDebug::SetBugReportFile(file_name);
 
     string512 temp;

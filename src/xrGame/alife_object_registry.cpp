@@ -134,15 +134,10 @@ void CALifeObjectRegistry::load(IReader& file_stream)
     m_objects.clear();
 
     u32 count = file_stream.r_u32();
-    CSE_ALifeDynamicObject** objects = (CSE_ALifeDynamicObject**)xr_alloca(count * sizeof(CSE_ALifeDynamicObject*));
-
-    CSE_ALifeDynamicObject** I = objects;
-    CSE_ALifeDynamicObject** E = objects + count;
-    for (; I != E; ++I)
-    {
-        *I = get_object(file_stream);
-        add(*I);
-    }
+    // Each entity is registered immediately; retaining all pointers on the
+    // stack serves no purpose and large mod saves could overflow the stack.
+    for (u32 i = 0; i < count; ++i)
+        add(get_object(file_stream));
 
     Msg("* %d objects are successfully loaded", count);
 }

@@ -237,6 +237,9 @@ public:
     IWriter* w_open_ex(pcstr initial, pcstr N);
     IWriter* w_open_ex(pcstr N) { return w_open_ex(nullptr, N); }
     void w_close(IWriter*& S);
+#if defined(XR_PLATFORM_ANDROID)
+    bool write_mobile_save_atomic(pcstr path, const void* header, size_t header_size, const void* payload, size_t payload_size);
+#endif
     // For registered files only
     const file* GetFileDesc(pcstr path);
 

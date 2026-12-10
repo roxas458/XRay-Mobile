@@ -17,6 +17,7 @@
 #include "alife_simulator.h"
 #include "alife_spawn_registry.h"
 #include "mobile_save_policy.h"
+#include "xrServerEntities/xrMessages.h"
 #include "xrCore/Compression/rt_compressor.h"
 #include <memory>
 
@@ -90,10 +91,16 @@ CSavedGameWrapper::CSavedGameWrapper(LPCSTR saved_game_name)
     auto free_buffer = [](void* data) { xr_free(data); };
     std::unique_ptr<void, decltype(free_buffer)> source_data(xr_malloc(source_count), free_buffer);
     const size_t compressed_size = stream->length() - 3 * sizeof(u32);
-    const bool decoded = rtc_decompress_checked(source_data.get(), source_count, stream->pointer(), compressed_size);
+    const bool decoded = source_data && rtc_decompress_checked(source_data.get(), source_count, stream->pointer(), compressed_size);
     FS.r_close(stream);
     if (!decoded) return;
 
+#if defined(XR_PLATFORM_ANDROID)
+    // Preview only parses the first object, so avoid scanning every object packet.
+    if (!MobileSavePolicy::Structure({static_cast<const std::uint8_t*>(source_data.get()), source_count},
+        ALIFE_VERSION, sizeof(xrGUID), sizeof(NET_Packet().B.data), M_SPAWN, M_UPDATE, false))
+        return;
+#endif
     IReader reader(source_data.get(), source_count);
 
     {

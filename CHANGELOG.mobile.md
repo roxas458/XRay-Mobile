@@ -1,5 +1,9 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.9.6 — Loading & Savegame Stability
+
+- RC9.6 adds Android same-directory temporary saves with checked writes, flush, fsync and atomic replacement before updating VFS metadata. Old saves are not truncated on a failed write or rename; existing headers, compression and extensions remain unchanged. Rejects oversized serialized saves before compression and validates outer chunk lengths, required chunks, spawn name/GUID framing and object packet sizes/IDs before world unload (preview checks the first object only). Removes unnecessary per-object stack allocation during load. Structural validation is not full semantic validation; original startup fallback behavior and spawn/GUID compatibility rules remain. Directory power-loss durability, full engine/Android compilation and real save regressions remain pending.
+
 ## 1.0.1-rc.9.5 — Physics & Collision Stability
 
 - RC9.5 calculates bounded fixed-step plans before converting the step count to an integer, protects remainder and prediction calculations against invalid input and overflow, preserves the configured catch-up limit, and rejects invalid gravity. Motion rays and broad-phase boxes reject nonfinite geometry, contact effectors validate mass/velocity/force and clear temporary body pointers on all exits, and the existing island repair handles zero or overflowing quaternion norms. No intentional changes to default step, solver iterations, collision filters for valid geometry, or gameplay physics. Full native/Android build, ragdoll and collision regression tests and measured performance remain pending.
