@@ -19,6 +19,18 @@ constexpr bool combinedSize(std::size_t prefix, std::size_t body, std::size_t& t
     return true;
 }
 
+constexpr bool callbackFits(std::string_view name, std::size_t capacity) noexcept
+{
+    if (name.empty() || name.front() == '.' || name.back() == '.') return false;
+    const auto dot = name.rfind('.');
+    const auto ns = dot == std::string_view::npos ? std::string_view{} : name.substr(0, dot);
+    const auto fn = dot == std::string_view::npos ? name : name.substr(dot + 1);
+    if (ns.size() >= capacity || fn.size() >= capacity) return false;
+    for (std::size_t i = 1; i < name.size(); ++i)
+        if (name[i] == '.' && name[i - 1] == '.') return false;
+    return true;
+}
+
 constexpr bool namespaceFits(std::string_view name, std::size_t nameCapacity,
     std::size_t openCapacity, std::size_t closeCapacity) noexcept
 {
