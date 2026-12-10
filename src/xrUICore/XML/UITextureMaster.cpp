@@ -99,7 +99,7 @@ void CUITextureMaster::ParseShTexInfo(CUIXml& xml, bool override)
 
 bool CUITextureMaster::IsSh(const shared_str& texture_name)
 {
-    return strchr(texture_name.c_str(), _DELIMITER) == nullptr;
+    return texture_name.c_str() && strchr(texture_name.c_str(), _DELIMITER) == nullptr;
 }
 
 static pcstr GetTextureFallback(pcstr name)
@@ -335,6 +335,8 @@ bool CUITextureMaster::FindItem(const shared_str& texture_name, pcstr default_te
         }
     }
 
+    if (!default_texture || !default_texture[0])
+        return false;
     it = m_textures.find(default_texture);
     if (it != m_textures.end())
     {
