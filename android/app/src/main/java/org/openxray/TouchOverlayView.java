@@ -506,6 +506,19 @@ public class TouchOverlayView extends View {
         }
     }
 
+    // MOVE must include every pointer we still own. A lost pointer must not
+    // leave a virtual key, drag or long-press held until the next ACTION_DOWN.
+    private boolean hasLostPointer(MotionEvent event) {
+        if ((mJoyPointerId != -1 && event.findPointerIndex(mJoyPointerId) < 0)
+                || (mLookPointerId != -1 && event.findPointerIndex(mLookPointerId) < 0)
+                || (mSecondDialogPointerId != -1 && event.findPointerIndex(mSecondDialogPointerId) < 0)
+                || (mModePointerId != -1 && event.findPointerIndex(mModePointerId) < 0)) return true;
+        for (TouchButton button : mButtons) {
+            if (button.pointerId != -1 && event.findPointerIndex(button.pointerId) < 0) return true;
+        }
+        return false;
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (!mInputEnabled || !mInitialized) return true;
@@ -613,6 +626,10 @@ public class TouchOverlayView extends View {
             }
 
             case MotionEvent.ACTION_MOVE: {
+                if (hasLostPointer(event)) {
+                    releaseAllInputs();
+                    return true;
+                }
                 boolean redrawHud = false;
                 final float dragMargin = 28.0f * getResources().getDisplayMetrics().density;
                 if (mSecondDialogPointerId != -1) {
@@ -626,8 +643,12 @@ public class TouchOverlayView extends View {
                         if (mDirectGesture) {
                             float cx = (event.getX(first) + event.getX(second)) * .5f;
                             float cy = (event.getY(first) + event.getY(second)) * .5f;
-                            for (int step = 0; step < Math.abs(ticks); step++)
-                                sendDirect(ticks > 0 ? DirectTouchPolicy.WHEEL_UP : DirectTouchPolicy.WHEEL_DOWN, cx, cy);
+                            for (int step = 0; step < Math.abs(ticks); step++) {
+                                if (!sendDirect(ticks > 0 ? DirectTouchPolicy.WHEEL_UP : DirectTouchPolicy.WHEEL_DOWN, cx, cy)) {
+                                    releaseAllInputs();
+                                    return true;
+                                }
+                            }
                         } else if (ticks != 0) SDLActivity.onNativeMouse(0, MotionEvent.ACTION_SCROLL, 0f, ticks, false);
                     }
                 }
