@@ -46,11 +46,18 @@ void CSoundRender_Source::decompress(void* dest, u32 byte_offset, u32 size, OggV
 {
     ZoneScoped;
 
-    // seek
+    if (!dest || !size)
+        return;
+
+    // Silence any unread tail, including failed reopen/seek and truncated data.
+    memset(dest, 0, size);
+    if (!ovf || !m_data_info.blockAlign)
+        return;
+
     const auto sample_offset = ogg_int64_t(byte_offset / m_data_info.blockAlign);
-    const u32 cur_pos = u32(ov_pcm_tell(ovf));
-    if (cur_pos != sample_offset)
-        ov_pcm_seek(ovf, sample_offset);
+    const auto cur_pos = ov_pcm_tell(ovf);
+    if (cur_pos != sample_offset && ov_pcm_seek(ovf, sample_offset) != 0)
+        return;
 
     // decompress
     if (m_data_info.format == SoundFormat::Float32)
@@ -61,35 +68,46 @@ void CSoundRender_Source::decompress(void* dest, u32 byte_offset, u32 size, OggV
 
 void CSoundRender_Source::i_decompress(OggVorbis_File* ovf, char* _dest, u32 size) const
 {
-    long TotalRet = 0;
-
-    // Read loop
-    while (TotalRet < static_cast<long>(size))
+    u32 TotalRet = 0;
+    unsigned retries = 0;
+    while (TotalRet < size)
     {
-        const auto ret = ov_read(ovf, _dest + TotalRet, size - TotalRet, 0, 2, 1, nullptr);
-        if (ret <= 0 && !ov_can_continue_read(ret))
-            break;
-        TotalRet += ret;
+        const auto ret = ov_read(ovf, _dest + TotalRet, static_cast<int>(std::min(size - TotalRet, u32(0x7fffffff))), 0, 2, 1, nullptr);
+        if (ret <= 0)
+        {
+            if (!ov_can_continue_read(ret) || ++retries >= 8)
+                break;
+            continue;
+        }
+        retries = 0;
+        TotalRet += static_cast<u32>(ret);
     }
 }
 
 void CSoundRender_Source::i_decompress(OggVorbis_File* ovf, float* _dest, u32 size) const
 {
     s32 left = s32(size / m_data_info.blockAlign);
-    while (left)
+    unsigned retries = 0;
+    while (left > 0)
     {
-        float** pcm;
+        float** pcm = nullptr;
         long samples = ov_read_float(ovf, &pcm, left, nullptr);
 
-        if (samples <= 0 && !ov_can_continue_read(samples))
+        if (samples <= 0)
+        {
+            if (!ov_can_continue_read(samples) || ++retries >= 8)
+                break;
+            continue;
+        }
+        if (!pcm)
             break;
-
+        retries = 0;
         if (samples > left)
             samples = left;
 
         for (long j = 0; j < samples; j++)
             for (long i = 0; i < m_data_info.channels; i++)
-                *_dest++ = clampr(pcm[i][j], -1.0f, 1.0f);
+                *_dest++ = _valid(pcm[i][j]) ? clampr(pcm[i][j], -1.0f, 1.0f) : 0.f;
 
         left -= samples;
     }
@@ -101,23 +119,32 @@ constexpr ov_callbacks g_ov_callbacks =
     [](void* ptr, size_t size, size_t nmemb, void* datasource) -> size_t
     {
         auto* file = static_cast<IReader*>(datasource);
-        const size_t exist_block = _max(0ul, iFloor(file->elapsed() / (float)size));
+        if (!file || !size || !nmemb || file->elapsed() <= 0)
+            return 0;
+        const size_t exist_block = static_cast<size_t>(file->elapsed()) / size;
         const size_t read_block = std::min(exist_block, nmemb);
-        file->r(ptr, read_block * size);
+        if (read_block)
+            file->r(ptr, read_block * size);
         return read_block;
     },
     // seek
     [](void* datasource, ogg_int64_t offset, int whence) -> int
     {
-        //SEEK_SET 0 File beginning
-        //SEEK_CUR 1 Current file pointer position
-        //SEEK_END 2 End-of-file
+        auto* file = static_cast<IReader*>(datasource);
+        if (!file)
+            return -1;
+        const auto length = static_cast<ogg_int64_t>(file->length());
+        ogg_int64_t base = 0;
         switch (whence)
         {
-        case SEEK_SET: ((IReader*)datasource)->seek((int)offset); break;
-        case SEEK_CUR: ((IReader*)datasource)->advance((int)offset); break;
-        case SEEK_END: ((IReader*)datasource)->seek((int)offset + ((IReader*)datasource)->length()); break;
+        case SEEK_SET: break;
+        case SEEK_CUR: base = static_cast<ogg_int64_t>(file->tell()); break;
+        case SEEK_END: base = length; break;
+        default: return -1;
         }
+        if (offset < -base || offset > length - base)
+            return -1;
+        file->seek(static_cast<size_t>(base + offset));
         return 0;
     },
     // close
@@ -137,17 +164,28 @@ constexpr ov_callbacks g_ov_callbacks =
 
 OggVorbis_File* CSoundRender_Source::open() const
 {
-    const auto file = FS.r_open(pname.c_str());
-    R_ASSERT3(file && file->length(), "Can't open wave file:", pname.c_str());
-
-    const auto ovf = xr_new<OggVorbis_File>();
-    ov_open_callbacks(file, ovf, nullptr, 0, g_ov_callbacks);
-
+    auto file = FS.r_open(pname.c_str());
+    if (!file)
+        return nullptr;
+    if (!file->length())
+    {
+        FS.r_close(file);
+        return nullptr;
+    }
+    auto ovf = xr_new<OggVorbis_File>();
+    if (ov_open_callbacks(file, ovf, nullptr, 0, g_ov_callbacks) != 0)
+    {
+        FS.r_close(file);
+        xr_delete(ovf);
+        return nullptr;
+    }
     return ovf;
 }
 
 void CSoundRender_Source::close(OggVorbis_File*& ovf) const
 {
+    if (!ovf)
+        return;
     ov_clear(ovf);
     xr_delete(ovf);
 }
@@ -162,8 +200,13 @@ bool CSoundRender_Source::LoadWave(pcstr pName)
     OggVorbis_File ovf;
     {
         IReader* wave = FS.r_open(pname.c_str());
-        R_ASSERT3(wave && wave->length(), "Can't open wave file:", pname.c_str());
-        ov_open_callbacks(wave, &ovf, nullptr, 0, g_ov_callbacks);
+        if (!wave)
+            return false;
+        if (!wave->length() || ov_open_callbacks(wave, &ovf, nullptr, 0, g_ov_callbacks) != 0)
+        {
+            FS.r_close(wave);
+            return false;
+        }
     }
 
     const vorbis_info* ovi = ov_info(&ovf, -1);
@@ -174,6 +217,23 @@ bool CSoundRender_Source::LoadWave(pcstr pName)
         ov_clear(&ovf);
         return false;
     });
+
+    // OpenAL targets support mono and stereo only. Chained streams must
+    // retain the same channel layout and sample rate across every link.
+    if (ovi->channels < 1 || ovi->channels > 2 || ovi->rate <= 0 || ovi->rate > 384000)
+    {
+        ov_clear(&ovf);
+        return false;
+    }
+    for (long link = 0; link < ov_streams(&ovf); ++link)
+    {
+        const auto* info = ov_info(&ovf, static_cast<int>(link));
+        if (!info || info->channels != ovi->channels || info->rate != ovi->rate)
+        {
+            ov_clear(&ovf);
+            return false;
+        }
+    }
 
     m_data_info = {};
 
@@ -193,19 +253,31 @@ bool CSoundRender_Source::LoadWave(pcstr pName)
 
     m_data_info.blockAlign = m_data_info.bitsPerSample / 8 * m_data_info.channels;
     m_data_info.avgBytesPerSec = m_data_info.samplesPerSec * m_data_info.blockAlign;
-    m_data_info.bytesPerBuffer = sdef_target_block * m_data_info.avgBytesPerSec / 1000;
-
+    m_data_info.bytesPerBuffer = static_cast<u32>(
+        (u64(sdef_target_block) * m_data_info.samplesPerSec / 1000) * m_data_info.blockAlign);
     const s64 pcm_total = ov_pcm_total(&ovf, -1);
+    if (pcm_total <= 0 || pcm_total > s64(u32(-1) / m_data_info.blockAlign) || !m_data_info.bytesPerBuffer)
+    {
+        ov_clear(&ovf);
+        return false;
+    }
     dwBytesTotal = u32(pcm_total * m_data_info.blockAlign);
     fTimeTotal = dwBytesTotal / float(m_data_info.avgBytesPerSec);
 
     m_info = {};
 
     const vorbis_comment* ovm = ov_comment(&ovf, -1);
-    if (ovm->comments)
+    if (ovm && ovm->comments > 0 && ovm->user_comments && ovm->user_comments[0] &&
+        ovm->comment_lengths && ovm->comment_lengths[0] >= 4)
     {
         IReader F(ovm->user_comments[0], ovm->comment_lengths[0]);
         const u32 vers = F.r_u32();
+        const int required = vers == 0x0001 ? 16 : vers == 0x0002 ? 20 : vers == OGG_COMMENT_VERSION ? 24 : 4;
+        if (ovm->comment_lengths[0] < required)
+        {
+            ov_clear(&ovf);
+            return false;
+        }
         if (vers == 0x0001)
         {
             m_info.minDist = F.r_float();

@@ -26,6 +26,11 @@ CSoundRender_Source* CSoundRender_Core::i_create_source(pcstr name)
     if (source.load(id))
     {
         ScopeLock scope(&s_sources_lock);
+        // A second loader may have inserted the same asset while this one
+        // was reading its header. Reuse it instead of leaking a duplicate.
+        const auto existing = s_sources.find(id);
+        if (existing != s_sources.end())
+            return existing->second;
         CSoundRender_Source* S = xr_new<CSoundRender_Source>(std::move(source));
         s_sources.emplace(id, S);
         return S;

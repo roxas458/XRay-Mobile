@@ -1,5 +1,10 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.6.9 — Audio, Sound Environment & Music Compatibility
+
+- RC6.9 hardens shared Ogg Vorbis audio streaming: zero-fill unread tails, bound recovery attempts without subtracting error codes from output offsets, validate seeks and stream opens, reject incompatible channel/rate chains, oversized or empty PCM and truncated metadata, and align buffer sizes to sample frames. Fix duplicate concurrent source-cache insertion. Handle missing OpenAL devices and failed context activation, guard shutdown, initialize listener in right-handed coordinates and ignore invalid source/listener positions. Original music, voice, footsteps, ambient assets, attenuation rules and sound quality settings are unchanged. Actual 3D audio, Android backend behavior, audio memory and performance require native compilation and device tests.
+- Manual-only build and disabled publication retained.
+
 ## 1.0.1-rc.6.8 — Physics, Collision & Animation Compatibility
 
 - RC6.8 initializes interpolation history, reads ODE position scalars without vector aliasing, rejects invalid/degenerate rotations, normalizes valid quaternions and retains the latest valid sample on update/reset failures. Handles null bodies and invalid interpolation timing. Deletes original animated-shell joints in reverse index order so erased entries are not skipped; preserves leave_joints=all. Guards invalid physics step/frame deltas and zero animation-speed sampling intervals. Existing collision geometry, fixed-step defaults, solver iterations, ragdoll parameters and original animation assets remain unchanged. No native build or measured physics, collision, door, ragdoll, animation or ARM64 performance validation.

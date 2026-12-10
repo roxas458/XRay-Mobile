@@ -25,6 +25,7 @@ void CSoundRender_CoreA::_initialize_devices_list()
         Log("! SOUND: OpenAL: No sound devices found.");
         bPresent = false;
         xr_delete(pDeviceList);
+        return;
     }
     bPresent = true;
 }
@@ -67,17 +68,24 @@ void CSoundRender_CoreA::_initialize()
         return;
     }
 
-    // clear errors
+    // Set active context before using any AL functions.
+    if (!alcMakeContextCurrent(pContext))
+    {
+        Log("! SOUND: OpenAL: Failed to activate context.");
+        alcDestroyContext(pContext);
+        pContext = nullptr;
+        alcCloseDevice(pDevice);
+        pDevice = nullptr;
+        bPresent = false;
+        return;
+    }
     alGetError();
     alcGetError(pDevice);
-
-    // Set active context
-    AC_CHK(alcMakeContextCurrent(pContext));
 
     // initialize listener
     A_CHK(alListener3f(AL_POSITION, 0.f, 0.f, 0.f));
     A_CHK(alListener3f(AL_VELOCITY, 0.f, 0.f, 0.f));
-    Fvector orient[2] = {{0.f, 0.f, 1.f}, {0.f, 1.f, 0.f}};
+    Fvector orient[2] = {{0.f, 0.f, -1.f}, {0.f, 1.f, 0.f}};
     A_CHK(alListenerfv(AL_ORIENTATION, (const ALfloat*)&orient[0].x));
     A_CHK(alListenerf(AL_GAIN, 1.f));
 
@@ -137,12 +145,18 @@ void CSoundRender_CoreA::_clear()
     }
     s_targets.clear();
     // Reset the current context to NULL.
-    alcMakeContextCurrent(nullptr);
-    // Release the context and the device.
-    alcDestroyContext(pContext);
-    pContext = nullptr;
-    alcCloseDevice(pDevice);
-    pDevice = nullptr;
+    if (pContext)
+    {
+        alcMakeContextCurrent(nullptr);
+        alcDestroyContext(pContext);
+        pContext = nullptr;
+    }
+    if (pDevice)
+    {
+        alcCloseDevice(pDevice);
+        pDevice = nullptr;
+    }
+    bPresent = false;
     xr_delete(pDeviceList);
 }
 
@@ -150,6 +164,9 @@ void CSoundRender_CoreA::update_listener(const Fvector& P, const Fvector& D, con
 {
     inherited::update_listener(P, D, N, R, dt);
 
+    if (!pContext || !_valid(P) || !_valid(D) || !_valid(N) ||
+        D.square_magnitude() <= EPS_S * EPS_S || N.square_magnitude() <= EPS_S * EPS_S)
+        return;
     const auto listener = Listener.ToRHS();
 
     A_CHK(alListener3f(AL_POSITION, listener.position.x, listener.position.y, listener.position.z));

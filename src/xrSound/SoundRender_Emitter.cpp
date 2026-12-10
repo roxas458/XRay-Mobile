@@ -12,6 +12,8 @@ extern float psSoundVEffects;
 
 void CSoundRender_Emitter::set_position(const Fvector& pos)
 {
+    if (!_valid(pos))
+        return;
     if (source()->channels_num() == 1)
         p_source.position = pos;
     else
