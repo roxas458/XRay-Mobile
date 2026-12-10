@@ -235,6 +235,8 @@ public class ControlLayoutEditorView extends View {
     }
 
     private String getButtonLabel(String id) {
+        if ("zoom_in".equals(id)) return "Optical zoom +";
+        if ("zoom_out".equals(id)) return "Optical zoom -";
         if (id.startsWith("menu_")) return "Menu / " + id.substring(5).toUpperCase(Locale.US);
         if ("lmb_main".equals(id)) return "LMB (Fire)";
         if ("rmb_main".equals(id)) return "RMB (Aim)";
@@ -268,6 +270,10 @@ public class ControlLayoutEditorView extends View {
     }
 
     private String getButtonShortLabel(String id) {
+        if ("zoom_in".equals(id)) return "ZOOM +";
+        if ("zoom_out".equals(id)) return "ZOOM -";
+        if ("menu_scroll_up".equals(id)) return "UP";
+        if ("menu_scroll_down".equals(id)) return "DOWN";
         if (id.startsWith("menu_")) return id.substring(5).toUpperCase(Locale.US);
         if ("lmb_main".equals(id) || "lmb_left".equals(id)) return "FIRE";
         if ("rmb_main".equals(id)) return "AIM";
