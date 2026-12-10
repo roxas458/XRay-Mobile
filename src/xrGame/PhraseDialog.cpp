@@ -126,8 +126,12 @@ bool CPhraseDialog::SayPhrase(DIALOG_SHARED_PTR& phrase_dialog, const shared_str
             }
         }
 
-        R_ASSERT2(!phrase_dialog->m_PhraseVector.empty(),
-            make_string("No available phrase to say, dialog[%s]", phrase_dialog->m_DialogId.c_str()));
+        if (phrase_dialog->m_PhraseVector.empty())
+        {
+            Msg("! No available reply in dialog [%s], phrase [%s]; ending conversation",
+                phrase_dialog->m_DialogId.c_str(), phrase_id.c_str());
+            phrase_dialog->m_bFinished = true;
+        }
 
         //упорядочить списко по убыванию благосклонности
         std::sort(phrase_dialog->m_PhraseVector.begin(), phrase_dialog->m_PhraseVector.end(), PhraseGoodwillPred);
@@ -313,6 +317,8 @@ void CPhraseDialog::AddPhrase(
 
 bool CPhraseDialog::Precondition(const CGameObject* pSpeaker1, const CGameObject* pSpeaker2)
 {
+    if (!pSpeaker1 || !pSpeaker2 || !data()->m_PhraseGraph.vertex("0"))
+        return false;
     return data()->m_ScriptDialogHelper.Precondition(pSpeaker1, pSpeaker2, m_DialogId.c_str(), "", "");
 }
 
