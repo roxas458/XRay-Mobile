@@ -1,5 +1,10 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.6.13 — Shader Cache & Loading Optimization
+
+- RC6.13 adds a versioned disposable GL program binary cache for separate shader programs and monolithic linked programs, using the actual expanded shader text, stage/order, compiler options and GPU/driver fingerprint. Checks supported binary formats and entrypoints, fixed-size headers, bounded payload lengths and checksums; rejected binaries fall back to source compilation/linking. Stores actual returned binary length. Keeps shader references when a monolithic link fails. Optional -noshadercache bypasses cache. Monolithic shader stages still compile from source before linking; cache only avoids successful repeated program links. No changes to shader assets, graphics presets or automatic quality selection. Native compilation, cold/warm timing and device validation pending; no FPS gain or faster level loading claimed.
+- Manual-only build and disabled publication retained.
+
 ## 1.0.1-rc.6.12 — Advanced CPU & GPU Optimization
 
 - RC6.12 batches OpenGL vegetation instance vec4 uniforms per existing draw batch instead of four scalar uploads per instance, preserving exact instance transforms, scale and lighting. Uses reflected uniform capacity, stage, type, program and location checks; retains scalar fallback for incompatible shader layouts and fallback uniforms. Supports both monolithic programs and separate vertex programs. Retains uniform capacity in reflection/equality/merge, sizes temporary merge storage by incoming table, avoids unused per-dump lighting computations and guards vegetation distance/fade divisions. No automatic graphics selection, changes to grass density, geometry, draw count, physics, or shader assets. Native compilation and GPU validation pending; no measured FPS gain, new shader binary cache or threading changes.

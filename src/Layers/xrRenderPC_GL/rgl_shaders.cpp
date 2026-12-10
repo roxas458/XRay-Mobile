@@ -2,7 +2,6 @@
 #include "r2.h"
 
 #include "Layers/xrRender/ShaderResourceTraits.h"
-#include "xrCore/FileCRC32.h"
 
 namespace xray::render::RENDER_NAMESPACE
 {
@@ -51,6 +50,27 @@ static GLuint create_shader(cpcstr pTarget, pcstr* buffer, size_t const buffer_s
     default:
         NODEFAULT;
         return 0;
+    }
+}
+
+template <typename T>
+static void adopt_cached_program(GLuint program, T*& result)
+{
+    result->sh = program;
+    result->constants.parse(&program, ShaderTypeTraits<T>::GetShaderDest());
+}
+
+static void adopt_cached_program(cpcstr target, GLuint program, void*& result)
+{
+    switch (target[0])
+    {
+    case 'p': adopt_cached_program(program, (SPS*&)result); break;
+    case 'v': adopt_cached_program(program, (SVS*&)result); break;
+    case 'g': adopt_cached_program(program, (SGS*&)result); break;
+    case 'c': adopt_cached_program(program, (SCS*&)result); break;
+    case 'h': adopt_cached_program(program, (SHS*&)result); break;
+    case 'd': adopt_cached_program(program, (SDS*&)result); break;
+    default: NODEFAULT;
     }
 }
 
@@ -616,108 +636,45 @@ HRESULT CRender::shader_compile(pcstr name, IReader* fs, pcstr pFunctionName,
     char extension[3];
     strncpy_s(extension, pTarget, 2);
 
-    u32 fileCrc = 0;
-    string_path filename, full_path{};
+    string_path filename;
     strconcat(sizeof(filename), filename, "gl" DELIMITER, name, ".", extension, DELIMITER, sh_name.c_str());
-    if (GLAD_GL_ARB_get_program_binary && GLAD_GL_ARB_separate_shader_objects)
-    {
-        string_path file;
-        strconcat(sizeof(file), file, "shaders_cache_oxr" DELIMITER, filename);
-        FS.update_path(full_path, "$app_data_root$", file);
 
-        string_path shadersFolder;
-        FS.update_path(shadersFolder, "$game_shaders$", RImplementation.getShaderPath());
+    // Prepare source once, so cache identity includes the exact expanded
+    // includes, GLES rewrites and all compiler options sent to the driver.
+    shader_sources_manager sources;
+    sources.compile(fs, options);
 
-        getFileCrc32(fs, shadersFolder, fileCrc);
-        fs->seek(0);
-    }
-
+    using namespace shader_binary_cache;
+    const bool cache = GLAD_GL_ARB_separate_shader_objects && supported();
+    u32 source = add_string(magic, filename);
+    u32 driver = 0;
     GLuint program = 0;
-    // NOTE: the desktop GLAD_GL_ARB_get_program_binary flag is not set by the
-    // Android GLES loader; program binaries are core since OpenGL ES 3.0, so
-    // gate the cache on the ES version as well.
-    const bool binaryCacheEnabled =
-        (GLAD_GL_ARB_get_program_binary || GLAD_GL_ES_VERSION_3_0) && GLAD_GL_ARB_separate_shader_objects;
-    if (binaryCacheEnabled && FS.exist(full_path))
+    if (cache)
     {
-        IReader* file = FS.r_open(full_path);
-        if (file->length() > 8)
+        for (size_t i = 0; i < sources.length(); ++i)
+            source = add_string(source, sources.get()[i]);
+        driver = driver_key();
+        program = glCreateProgram();
+        if (program)
         {
-            xr_string renderer, glVer, shadingVer;
-            file->r_string(renderer);
-            file->r_string(glVer);
-            file->r_string(shadingVer);
-
-            if (0 == xr_strcmp(renderer.c_str(), HW.AdapterName) &&
-                0 == xr_strcmp(glVer.c_str(), HW.OpenGLVersionString) &&
-                0 == xr_strcmp(shadingVer.c_str(), HW.ShadingVersion))
+            CHK_GL(glProgramParameteri(program, GL_PROGRAM_SEPARABLE, (GLint)GL_TRUE));
+            if (load(program, driver, source, true))
+                adopt_cached_program(pTarget, program, result);
+            else
             {
-                const GLenum binaryFormat = file->r_u32();
-
-                const u32 savedFileCrc = file->r_u32();
-                if (savedFileCrc == fileCrc)
-                {
-                    const u32 savedBytecodeCrc = file->r_u32();
-                    const u32 bytecodeCrc = crc32(file->pointer(), file->elapsed());
-                    if (bytecodeCrc == savedBytecodeCrc)
-                    {
-#ifdef DEBUG
-                        Log("* Loading shader:", full_path);
-#endif
-                        program = create_shader(pTarget, (pcstr*)file->pointer(), file->elapsed(), filename, result, &binaryFormat);
-                    }
-                }
+                glDeleteProgram(program);
+                program = 0;
             }
         }
-        file->close();
     }
-
-    // Failed to use cached shader, then:
     if (!program)
     {
 #ifdef DEBUG
         Log("- Compile shader:", filename);
 #endif
-        // Compile sources list
-        shader_sources_manager sources;
-        sources.compile(fs, options);
-
-        // Compile the shader from sources
         program = create_shader(pTarget, sources.get(), sources.length(), filename, result, nullptr);
-
-        if (binaryCacheEnabled && program)
-        {
-            GLint binaryLength{};
-            GLenum binaryFormat{};
-            CHK_GL(glGetProgramiv(program, GL_PROGRAM_BINARY_LENGTH, &binaryLength));
-
-            GLvoid* binary = binaryLength ? xr_malloc(binaryLength) : nullptr;
-            if (binary)
-            {
-                CHK_GL(glGetProgramBinary(program, binaryLength, nullptr, &binaryFormat, binary));
-                IWriter* file = FS.w_open(full_path);
-                if (!file)
-                {
-                    Log("- Failed to open shader cache for writing:", filename);
-                    xr_free(binary);
-                    return S_OK; // fall back to in-memory program
-                }
-
-                file->w_string(HW.AdapterName);
-                file->w_string(HW.OpenGLVersionString);
-                file->w_string(HW.ShadingVersion);
-
-                file->w_u32(binaryFormat);
-                file->w_u32(fileCrc);
-
-                const u32 bytecodeCrc = crc32(binary, binaryLength);
-                file->w_u32(bytecodeCrc); // Do not write anything below this line, take a look at reading (crc32)
-
-                file->w(binary, binaryLength);
-                FS.w_close(file);
-                xr_free(binary);
-            }
-        }
+        if (cache && program)
+            save(program, driver, source, true);
     }
 
     if (program)

@@ -1,10 +1,138 @@
 #pragma once
 
 #include "ResourceManager.h"
+#ifdef USE_OGL
+#include <vector>
+#endif
 
 namespace xray::render::RENDER_NAMESPACE
 {
 #ifdef USE_OGL
+// Versioned, disposable driver-specific program cache. Shader assets remain
+// authoritative; a missing, stale or rejected binary is always a cache miss.
+namespace shader_binary_cache
+{
+constexpr u32 magic = 0x58474302u;
+constexpr u32 maxBinary = 32u * 1024u * 1024u;
+inline bool supported()
+{
+    if (strstr(Core.Params, "-noshadercache") ||
+        !(GLAD_GL_ARB_get_program_binary || GLAD_GL_ES_VERSION_3_0) ||
+        !glProgramBinary || !glGetProgramBinary || !glProgramParameteri)
+        return false;
+    GLint formats = 0;
+    glGetIntegerv(GL_NUM_PROGRAM_BINARY_FORMATS, &formats);
+    return formats > 0;
+}
+inline u32 add_string(u32 crc, const char* text)
+{
+    if (!text) text = "";
+    return crc32(text, strlen(text) + 1, crc);
+}
+inline u32 driver_key()
+{
+    u32 key = magic;
+    for (GLenum field : {GL_VENDOR, GL_RENDERER, GL_VERSION, GL_SHADING_LANGUAGE_VERSION})
+        key = add_string(key, reinterpret_cast<const char*>(glGetString(field)));
+    return key;
+}
+inline void make_path(string_path& path, u32 driver, u32 source, bool separable)
+{
+    string_path relative;
+    xr_sprintf(relative, "shaders_cache_oxr_v2" DELIMITER "%08x_%08x_%u.bin",
+        driver, source, separable ? 1u : 0u);
+    FS.update_path(path, "$app_data_root$", relative);
+}
+inline void clear_errors()
+{
+    for (unsigned i = 0; i < 16 && glGetError() != GL_NO_ERROR; ++i) {}
+}
+inline bool load(GLuint program, u32 driver, u32 source, bool separable)
+{
+    string_path path;
+    make_path(path, driver, source, separable);
+    if (!FS.exist(path))
+        return false;
+    IReader* reader = FS.r_open(path);
+    if (!reader)
+        return false;
+    bool valid = false;
+    if (reader->length() >= 6 * sizeof(u32) && reader->length() <= maxBinary + 6 * sizeof(u32))
+    {
+        const u32 version = reader->r_u32();
+        const u32 savedDriver = reader->r_u32();
+        const u32 savedSource = reader->r_u32();
+        const GLenum format = reader->r_u32();
+        const u32 length = reader->r_u32();
+        const u32 checksum = reader->r_u32();
+        if (version == magic && savedDriver == driver && savedSource == source &&
+            length > 0 && length <= maxBinary && reader->elapsed() == length &&
+            crc32(reader->pointer(), length) == checksum)
+        {
+            clear_errors();
+            glProgramBinary(program, format, reader->pointer(), static_cast<GLsizei>(length));
+            const GLenum error = glGetError();
+            GLint linked = GL_FALSE;
+            glGetProgramiv(program, GL_LINK_STATUS, &linked);
+            valid = error == GL_NO_ERROR && linked == GL_TRUE;
+            clear_errors();
+        }
+    }
+    FS.r_close(reader);
+    return valid;
+}
+inline void save(GLuint program, u32 driver, u32 source, bool separable)
+{
+    GLint capacity = 0;
+    glGetProgramiv(program, GL_PROGRAM_BINARY_LENGTH, &capacity);
+    if (capacity <= 0 || static_cast<u32>(capacity) > maxBinary)
+        return;
+    std::vector<char> binary(static_cast<size_t>(capacity));
+    GLsizei written = 0;
+    GLenum format = 0;
+    clear_errors();
+    glGetProgramBinary(program, capacity, &written, &format, binary.data());
+    const GLenum error = glGetError();
+    if (error != GL_NO_ERROR || written <= 0 || written > capacity)
+        return;
+    string_path path;
+    make_path(path, driver, source, separable);
+    IWriter* writer = FS.w_open(path);
+    if (!writer)
+        return;
+    writer->w_u32(magic);
+    writer->w_u32(driver);
+    writer->w_u32(source);
+    writer->w_u32(format);
+    writer->w_u32(static_cast<u32>(written));
+    writer->w_u32(crc32(binary.data(), written));
+    writer->w(binary.data(), written);
+    FS.w_close(writer);
+}
+// Hash the actual text passed to the driver, including stage order and all
+// injected defines. Never reuse a binary based only on a shader filename.
+inline bool add_shader_source(GLuint shader, u32& key)
+{
+    if (!shader)
+    {
+        key = add_string(key, "<absent>");
+        return true;
+    }
+    GLint capacity = 0, stage = 0;
+    glGetShaderiv(shader, GL_SHADER_SOURCE_LENGTH, &capacity);
+    glGetShaderiv(shader, GL_SHADER_TYPE, &stage);
+    if (capacity <= 1 || static_cast<u32>(capacity) > maxBinary)
+        return false;
+    std::vector<char> source(static_cast<size_t>(capacity));
+    GLsizei written = 0;
+    glGetShaderSource(shader, capacity, &written, source.data());
+    if (written <= 0 || written >= capacity)
+        return false;
+    key = crc32(&stage, sizeof(stage), key);
+    key = crc32(source.data(), written + 1, key);
+    return true;
+}
+}
 static void show_compile_errors(cpcstr filename, GLuint program, GLuint shader)
 {
     GLint length;
@@ -114,11 +242,13 @@ inline std::pair<char, GLuint> GLUseBinary(pcstr* buffer, size_t size, const GLe
     }
 #endif
 
-    CHK_GL(glProgramBinary(program, *format, buffer, size));
-    CHK_GL(glGetProgramiv(program, GL_LINK_STATUS, &status));
-    if (GLboolean(status) == GL_FALSE)
+    shader_binary_cache::clear_errors();
+    glProgramBinary(program, *format, buffer, static_cast<GLsizei>(size));
+    const GLenum error = glGetError();
+    glGetProgramiv(program, GL_LINK_STATUS, &status);
+    if (error != GL_NO_ERROR || status != GL_TRUE)
     {
-        show_compile_errors(name, program, 0);
+        shader_binary_cache::clear_errors();
         CHK_GL(glDeleteProgram(program));
         return { 'p', 0 }; // 'p' means "program", 0 means error
     }
@@ -132,9 +262,17 @@ static GLuint GLLinkMonolithicProgram(pcstr name, GLuint ps, GLuint vs, GLuint g
     R_ASSERT(program);
     if (glObjectLabel)
         CHK_GL(glObjectLabel(GL_PROGRAM, program, -1, name));
-    // XXX: support caching for monolithic programs
-    //if (HW.ShaderBinarySupported)
-    //    CHK_GL(glProgramParameteri(program, GL_PROGRAM_BINARY_RETRIEVABLE_HINT, (GLint)GL_TRUE));
+    using namespace shader_binary_cache;
+    u32 source = add_string(magic, name);
+    const bool cache = supported() && add_shader_source(vs, source) &&
+        add_shader_source(ps, source) && add_shader_source(gs, source);
+    const u32 driver = cache ? driver_key() : 0;
+    if (cache)
+    {
+        if (load(program, driver, source, false))
+            return program;
+        CHK_GL(glProgramParameteri(program, GL_PROGRAM_BINARY_RETRIEVABLE_HINT, (GLint)GL_TRUE));
+    }
 
     CHK_GL(glAttachShader(program, ps));
     CHK_GL(glAttachShader(program, vs));
@@ -163,6 +301,8 @@ static GLuint GLLinkMonolithicProgram(pcstr name, GLuint ps, GLuint vs, GLuint g
         CHK_GL(glDeleteProgram(program));
         return 0; // 0 means error
     }
+    if (cache)
+        save(program, driver, source, false);
     return program;
 }
 

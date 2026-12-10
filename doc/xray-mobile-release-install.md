@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC6.12 — Installation and testing
+# XRay-Mobile 1.0.1 RC6.13 — Installation and testing
 
 ## Requirements
 - Android 7.0+ (API 24+), ARM64 Android OS, OpenGL ES 3.0+.
@@ -69,3 +69,5 @@ RC6.10: select Ultra Low in Engine graphics presets, start at 480p or choose exp
 RC6.11: on a fresh install verify None is selected even on low-RAM devices. An existing Ultra Low selection may have been stored by RC6.10; manually select another managed graphics preset to restore its quality settings, or None to retain in-game settings. Compare DXT CPU decoding, texture memory, startup time and first-use model stutter across all three games. Test fast decoder on/off and native compressed paths. No automatic hardware-based quality reduction.
 
 RC6.12: compare grass-heavy scenes at identical camera, weather, density and graphics settings. Verify still/waving grass, full and partial batches, separate/monolithic shader paths, GL errors, modded shaders, frame times and screenshots for all titles. Check that None remains the fresh-install graphics default. No native build or measured performance improvement claimed.
+
+RC6.13: compare first launch and repeat launch with identical settings; compare -noshadercache, cold and warm cache. Verify shader changes/mods, driver/backend switches and corrupt/truncated cache recovery in each title. New cache directory shaders_cache_oxr_v2 under game app data is disposable. Old cache is not used. No measured timings or native validation yet.

@@ -117,11 +117,12 @@ bool CResourceManager::_LinkPP(SPass& pass)
         const GLuint gs = pass.gs ? pass.gs->sh : 0;
         pp.pp = GLLinkMonolithicProgram(pp.cName.c_str(), pass.ps->sh, pass.vs->sh, gs);
         if (pp.pp)
+        {
             pp.constants.parse(&pp.pp, RC_dest_all);
-
-        pass.ps = nullptr;
-        pass.vs = nullptr;
-        pass.gs = nullptr;
+            pass.ps = nullptr;
+            pass.vs = nullptr;
+            pass.gs = nullptr;
+        } // Keep shader references on failure so a later link can retry.
     }
 
     return pp.pp != 0;
