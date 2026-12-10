@@ -8,6 +8,14 @@ class RC9Tests(unittest.TestCase):
     def test_metrics(self):
         for t in ("work.percentile(95)","work.percentile(99)","cadence.percentile(95)"):
             self.assertIn(t,read("src/xrEngine/device.cpp"))
+    def test_cadence_rate(self):
+        src = read("src/xrEngine/device.cpp")
+        self.assertIn("measured_fps=%.2f", src)
+        self.assertIn("rate.add(now - last)", src)
+        self.assertIn("rate.fps()", src)
+        self.assertIn("if (!eligible) return;", src)
+        self.assertIn("g_pGameLevel && b_is_Active && !Paused() && !dwPrecacheFrame", src)
+        self.assertIn("work.reset(); cadence.reset(); rate.reset();", src)
     def test_surface(self):
         self.assertIn("!MobileFrameMetrics::ValidSurface",read("src/xrEngine/device.cpp"))
     def test_focus_generation(self):
