@@ -87,6 +87,8 @@ jobs:
         run: python3 scripts/test_mobile_gameplay_compatibility.py
       - name: Test original mechanics and script compatibility
         run: python3 scripts/test_mobile_original_mechanics.py
+      - name: Test original assets and animation compatibility
+        run: python3 scripts/test_mobile_original_assets.py
       - name: Install Android toolchain
         run: |
           set -euo pipefail
