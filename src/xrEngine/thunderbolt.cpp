@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include <cmath>
 
 #ifndef _EDITOR
 #include "Render.h"
@@ -280,12 +281,20 @@ void CEffect_Thunderbolt::OnFrame(CEnvDescriptorMixer& currentEnv)
 {
     ZoneScoped;
 
-    const bool enabled = currentEnv.thunderbolt;
+    // A weather transition may select a collection before its interpolated
+    // duration or period becomes positive. Do not schedule zero-length bolts.
+    const bool enabled = currentEnv.thunderbolt &&
+        !currentEnv.thunderbolt->palette.empty() &&
+        std::isfinite(currentEnv.bolt_duration) && currentEnv.bolt_duration > EPS &&
+        std::isfinite(currentEnv.bolt_period) && currentEnv.bolt_period > EPS;
     if (bEnabled != enabled)
     {
         bEnabled = enabled;
-        const float period = currentEnv.bolt_period;
-        next_lightning_time = Device.fTimeGlobal + period + Random.randF(-period * 0.5f, period * 0.5f);
+        if (enabled)
+        {
+            const float period = currentEnv.bolt_period;
+            next_lightning_time = Device.fTimeGlobal + period + Random.randF(-period * 0.5f, period * 0.5f);
+        }
     }
     else if (bEnabled && (Device.fTimeGlobal > next_lightning_time))
     {
@@ -294,16 +303,25 @@ void CEffect_Thunderbolt::OnFrame(CEnvDescriptorMixer& currentEnv)
     }
     if (state == stWorking)
     {
-        if (current_time > life_time)
+        if (!current || !current->color_anim || !std::isfinite(life_time) || life_time <= EPS)
+        {
             state = stIdle;
+            return;
+        }
         current_time += Device.fTimeDelta;
+        if (current_time >= life_time)
+        {
+            state = stIdle;
+            return;
+        }
+        const float progress = clampr(current_time / life_time, 0.f, 1.f);
         Fvector fClr;
         int frame;
-        u32 uClr = current->color_anim->CalculateRGB(current_time / life_time, frame);
+        u32 uClr = current->color_anim->CalculateRGB(progress, frame);
         fClr.set(clampr(float(color_get_R(uClr) / 255.f), 0.f, 1.f), clampr(float(color_get_G(uClr) / 255.f), 0.f, 1.f),
             clampr(float(color_get_B(uClr) / 255.f), 0.f, 1.f));
 
-        lightning_phase = 1.5f * (current_time / life_time);
+        lightning_phase = 1.5f * progress;
         clamp(lightning_phase, 0.f, 1.f);
 
         Fvector& sky_color = currentEnv.sky_color;

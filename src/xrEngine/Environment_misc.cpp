@@ -599,7 +599,7 @@ void CEnvDescriptorMixer::lerp(CEnvironment& parent, CEnvDescriptor& A, CEnvDesc
      // Igor. Dynamic sun position.
     if (!GEnv.Render->is_sun_static() && use_dynamic_sun_dir)
     {
-        auto [dir, blend] = calculate_dynamic_sun_dir(exec_time, sun_azimuth);
+        auto [dir, blend] = calculate_dynamic_sun_dir(parent.GetGameTime(), sun_azimuth);
         sun_dir = dir;
         sun_color.mul(blend);
     }

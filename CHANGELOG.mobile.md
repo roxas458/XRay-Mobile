@@ -1,5 +1,10 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.6.6 — Lighting, Weather & Atmospheric Effects Compatibility
+
+- RC6.6 wraps game time across multiple days, uses actual game time for dynamic sun calculations, handles cyclic weather-effect lead-ins and degenerate keyframes before division, guards incomplete weather-effect descriptors, prevents invalid thunderbolt scheduling and stops expired flashes before sampling animation, clears stale rain items/splashes in dry weather and skips splash generation for missed or invalidated drops. Original weather assets, colors, rain density and quality settings are unchanged. No claim of lighting, fog, water or atmospheric visual parity; native compilation and comparative device tests pending.
+- Manual-only build and disabled publication retained.
+
 ## 1.0.1-rc.6.5 — Rendering Accuracy & Original Visual Fidelity
 
 - RC6.5 corrects normalized D3D border colors for GL/GLES sampler objects, maps D3D MAXMIPLEVEL to sampler minimum LOD instead of the invalid sampler MAX_LEVEL parameter, preserves LOD limits when global mip bias changes, and clamps anisotropy to the reported GPU limit. Older GLES edge-clamp fallback remains. No forced graphics-quality changes. Lighting, shadows, particles, weather, transparency and texture fidelity need comparative device testing; this does not establish parity or FPS gains. Manual APK build and disabled publication remain unchanged.

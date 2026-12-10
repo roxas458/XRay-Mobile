@@ -46,7 +46,14 @@ void dxRainRender::Render(CEffect_Rain& owner)
 {
     float factor = g_pGamePersistent->Environment().CurrentEnv.rain_density;
     if (factor < EPS_L)
+    {
+        // Dry weather must not retain old drop positions or splash lifetimes.
+        // clear() retains vector capacity for the next rain cycle.
+        owner.items.clear();
+        while (owner.particle_active)
+            owner.p_free(owner.particle_active);
         return;
+    }
 
     const u32 desired_items = iFloor(0.5f * (1.f + factor) * float(max_desired_items));
 
@@ -86,7 +93,10 @@ void dxRainRender::Render(CEffect_Rain& owner)
         // physics and time control
         CEffect_Rain::Item& one = owner.items[I];
 
-        if (one.dwTime_Hit < Device.dwTimeGlobal)
+        // Misses have a hit timestamp beyond their lifetime; invalidated
+        // drops must not emit a splash at a stale position on the next frame.
+        if (one.dwTime_Life != 0 && one.dwTime_Hit <= one.dwTime_Life &&
+            one.dwTime_Hit < Device.dwTimeGlobal)
             owner.Hit(one.Phit);
         if (one.dwTime_Life < Device.dwTimeGlobal)
             owner.Born(one, source_radius);

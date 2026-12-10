@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include <cmath>
 #pragma hdrstop
 
 #ifndef _EDITOR
@@ -158,12 +159,12 @@ void CEnvironment::SplitTime(float time, u32& hours, u32& minutes, u32& seconds)
 
 float CEnvironment::NormalizeTime(float tm)
 {
-    if (tm < 0.f)
-        return tm + DAY_LENGTH;
-    else if (tm > DAY_LENGTH)
-        return tm - DAY_LENGTH;
-    else
-        return tm;
+    if (!std::isfinite(tm))
+        return 0.f;
+    float wrapped = std::fmod(tm, DAY_LENGTH);
+    if (wrapped < 0.f)
+        wrapped += DAY_LENGTH;
+    return wrapped >= DAY_LENGTH ? 0.f : wrapped;
 }
 
 void CEnvironment::SetWeather(shared_str name, bool forced)
@@ -217,36 +218,42 @@ bool CEnvironment::SetWeatherFX(shared_str name)
         R_ASSERT3(it != WeatherFXs.end(), "Invalid weather effect name.", name.c_str());
         EnvVec* PrevWeather = CurrentWeather;
         VERIFY(PrevWeather);
+        if (!PrevWeather || PrevWeather->empty() || !Current[0] || !Current[1] ||
+            it->second.size() < 4)
+        {
+            Msg("! Weather effect cannot start: incomplete weather descriptors");
+            return false;
+        }
         CurrentWeather = &it->second;
         CurrentWeatherName = it->first;
         CurrentEnv.soc_style = CurrentWeather->soc_style;
 
         float rewind_tm = WFX_TRANS_TIME * fTimeFactor;
         float start_tm = fGameTime + rewind_tm;
-        float current_length;
-        float current_weight;
-        if (Current[0]->exec_time > Current[1]->exec_time)
-        {
-            float x = fGameTime > Current[0]->exec_time ? fGameTime - Current[0]->exec_time :
-                                                          (DAY_LENGTH - Current[0]->exec_time) + fGameTime;
-            current_length = (DAY_LENGTH - Current[0]->exec_time) + Current[1]->exec_time;
-            current_weight = x / current_length;
-        }
-        else
-        {
-            current_length = Current[1]->exec_time - Current[0]->exec_time;
-            current_weight = (fGameTime - Current[0]->exec_time) / current_length;
-        }
-        clamp(current_weight, 0.f, 1.f);
+        const float current_weight = TimeWeight(fGameTime, Current[0]->exec_time, Current[1]->exec_time);
+        const float current_length = TimeDiff(Current[0]->exec_time, Current[1]->exec_time);
 
         std::sort(CurrentWeather->begin(), CurrentWeather->end(), sort_env_etl_pred);
         CEnvDescriptor* C0 = CurrentWeather->at(0);
         CEnvDescriptor* C1 = CurrentWeather->at(1);
         CEnvDescriptor* CE = CurrentWeather->at(CurrentWeather->size() - 2);
         CEnvDescriptor* CT = CurrentWeather->at(CurrentWeather->size() - 1);
-        C0->copy(*Current[0]);
-        C0->exec_time =
-            NormalizeTime(fGameTime - ((rewind_tm / (Current[1]->exec_time - fGameTime)) * current_length - rewind_tm));
+        // Extend the current interpolation into the effect's lead-in using
+        // cyclic weather time, not raw subtraction across midnight.
+        const float remaining_weight = 1.f - current_weight;
+        const float lead_in = remaining_weight > EPS ? rewind_tm * current_weight / remaining_weight : DAY_LENGTH;
+        if (current_length <= EPS || remaining_weight <= EPS || lead_in + rewind_tm >= DAY_LENGTH)
+        {
+            // At (or extremely near) the next keyframe, its descriptor is
+            // already the visual result. Avoid a singular or multi-day lead-in.
+            C0->copy(*Current[1]);
+            C0->exec_time = NormalizeTime(fGameTime);
+        }
+        else
+        {
+            C0->copy(*Current[0]);
+            C0->exec_time = NormalizeTime(fGameTime - lead_in);
+        }
         C1->copy(*Current[1]);
         C1->exec_time = NormalizeTime(start_tm);
         for (auto t_it = CurrentWeather->begin() + 2; t_it != CurrentWeather->end() - 1; ++t_it)
