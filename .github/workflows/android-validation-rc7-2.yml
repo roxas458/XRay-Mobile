@@ -1,0 +1,182 @@
+name: RC7.2 ARM64 Validation (one-time)
+
+on:
+  push:
+    branches:
+      - validation/rc7.2-arm64
+    paths:
+      - '.github/workflows/android-validation-rc7-2.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xray-mobile-android-arm64
+  cancel-in-progress: false
+
+jobs:
+  arm64-debug:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    outputs:
+      artifact_name: ${{ steps.metadata.outputs.artifact_name }}
+      apk_name: ${{ steps.metadata.outputs.apk_name }}
+      version_name: ${{ steps.metadata.outputs.version_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle
+            android/gradle.properties
+            android/gradle/wrapper/gradle-wrapper.properties
+      - name: Resolve Android release metadata
+        id: metadata
+        run: python3 scripts/mobile_release_metadata.py >> "$GITHUB_OUTPUT"
+      - name: Test release metadata extraction
+        run: python3 -m unittest discover -s scripts -p test_mobile_release_metadata.py -v
+      - name: Validate submodules
+        run: |
+          git submodule status --recursive
+          if git submodule status --recursive | grep -Eq '^[-+U]'; then
+            echo "Submodule missing or not at recorded revision" >&2
+            exit 1
+          fi
+      - name: Test APK verification script
+        run: python3 -m unittest discover -s scripts -p test_verify_mobile_apk.py -v
+      - name: Test release packaging policy
+        run: python3 -m unittest discover -s scripts -p test_verify_trilogy_release.py -v
+      - name: Test runtime preflight
+        run: bash scripts/test_mobile_runtime.sh
+      - name: Test rendering policy
+        run: bash scripts/test_mobile_rendering.sh
+      - name: Test touch controls
+        run: bash scripts/test_mobile_touch.sh
+      - name: Test Call of Pripyat data layout
+        run: bash scripts/test_mobile_cop.sh
+      - name: Test Clear Sky data and compatibility
+        run: bash scripts/test_mobile_cs.sh
+      - name: Test Shadow of Chernobyl data and compatibility
+        run: bash scripts/test_mobile_soc.sh
+      - name: Test mobile interface policy
+        run: bash scripts/test_mobile_ui.sh
+      - name: Test mobile performance policy
+        run: bash scripts/test_mobile_performance.sh
+      - name: Test native save header policy
+        run: bash scripts/test_mobile_save_header.sh
+      - name: Test native Lua loading policy
+        run: bash scripts/test_mobile_lua.sh
+      - name: Test mobile mod layout
+        run: bash scripts/test_mobile_mods.sh
+      - name: Test mobile lifecycle policy
+        run: bash scripts/test_mobile_lifecycle.sh
+      - name: Test native script exporter policy
+        run: bash scripts/test_mobile_export.sh
+      - name: Test object factory startup ordering
+        run: python3 scripts/test_mobile_object_factory.py
+      - name: Test texture startup source policy
+        run: python3 scripts/test_mobile_rendering_startup.py
+      - name: Test world startup source policy
+        run: python3 scripts/test_mobile_world_startup.py
+      - name: Test Zone launcher resource structure
+        run: python3 scripts/test_zone_launcher.py
+      - name: Test customizable HUD source policy
+        run: python3 scripts/test_touch_workshop.py
+      - name: Test stability audit source policy
+        run: python3 scripts/test_mobile_stability_audit.py
+      - name: Test targeted engine warning cleanup
+        run: python3 scripts/test_mobile_warning_cleanup.py
+      - name: Test frame pacing and diagnostic throttling
+        run: python3 scripts/test_mobile_frame_pacing.py
+      - name: Test runtime compatibility and log export
+        run: python3 scripts/test_mobile_runtime_compatibility.py
+      - name: Test gameplay compatibility policies
+        run: python3 scripts/test_mobile_gameplay_compatibility.py
+      - name: Test original mechanics and script compatibility
+        run: python3 scripts/test_mobile_original_mechanics.py
+      - name: Test original assets and animation compatibility
+        run: python3 scripts/test_mobile_original_assets.py
+      - name: Test memory and streaming policies
+        run: python3 scripts/test_mobile_memory_streaming.py
+      - name: Test inventory and native UI compatibility
+        run: python3 scripts/test_mobile_native_ui.py
+      - name: Test rendering sampler compatibility
+        run: python3 scripts/test_mobile_visual_fidelity.py
+      - name: Test weather and atmosphere source policies
+        run: python3 scripts/test_mobile_atmosphere.py
+      - name: Test offline A-Life navigation policies
+        run: python3 scripts/test_mobile_alife_navigation.py
+      - name: Test physics and animation source policies
+        run: python3 scripts/test_mobile_physics_animation.py
+      - name: Test audio streaming and OpenAL source policies
+        run: python3 scripts/test_mobile_audio.py
+      - name: Test low-end device source policies
+        run: python3 scripts/test_mobile_low_end.py
+      - name: Test opt-in optimization and reduced DXT decoding
+        run: python3 scripts/test_mobile_extreme_optimization.py
+      - name: Test detail uniform batching source policies
+        run: python3 scripts/test_mobile_cpu_gpu.py
+      - name: Test shader binary cache source policies
+        run: python3 scripts/test_mobile_shader_cache.py
+      - name: Test world streaming and archive memory policies
+        run: python3 scripts/test_mobile_world_streaming.py
+      - name: Test final performance and stability source policies
+        run: python3 scripts/test_mobile_final_stability.py
+      - name: Test FPS counter launcher and native wiring
+        run: python3 scripts/test_mobile_fps_counter.py
+      - name: Test prebuild stability audit
+        run: python3 scripts/test_mobile_prebuild_audit.py
+      - name: Install Android toolchain
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          sdkmanager="$sdk_root/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$sdkmanager" || { echo "Preinstalled SDK manager missing: $sdkmanager"; exit 1; }
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk_root" >> "$GITHUB_ENV"
+          "$sdkmanager" --sdk_root="$sdk_root" --version
+          "$sdkmanager" --sdk_root="$sdk_root" "platforms;android-34" "build-tools;34.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+          sudo apt-get update -qq
+          sudo apt-get install -y build-essential ninja-build
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          bash ../scripts/build_mobile_apk.sh
+      - name: Inspect APK and prepare artifact
+        env:
+          APK_VERSION: ${{ steps.metadata.outputs.version_name }}
+          APK_CODE: ${{ steps.metadata.outputs.version_code }}
+          APK_NAME: ${{ steps.metadata.outputs.apk_name }}
+        run: |
+          set -euo pipefail
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          python3 scripts/verify_mobile_apk.py "$apk"
+          python3 scripts/verify_trilogy_release.py "$apk"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$apk" > apk-signature.txt
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$apk" > apk-badging.txt
+          grep -F "package: name='org.openxray'" apk-badging.txt
+          grep -F "versionName='$APK_VERSION'" apk-badging.txt
+          grep -F "versionCode='$APK_CODE'" apk-badging.txt
+          mkdir -p mobile-artifact
+          cp "$apk" "mobile-artifact/$APK_NAME"
+          mv apk-badging.txt apk-signature.txt mobile-artifact/
+          cp LICENSE mobile-artifact/LICENSE.txt
+          cp doc/xray-mobile-release-install.md mobile-artifact/INSTALL.md
+          cp doc/xray-mobile-release-notes.md mobile-artifact/RELEASE-NOTES.md
+          cp doc/xray-mobile-rc7-validation.md mobile-artifact/VALIDATION.md
+          git rev-parse HEAD > mobile-artifact/commit.txt
+          cd mobile-artifact
+          sha256sum *.apk > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.metadata.outputs.artifact_name }}
+          path: mobile-artifact/
+          if-no-files-found: error
+          retention-days: 30
+
