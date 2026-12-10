@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC6.1 — Installation and testing
+# XRay-Mobile 1.0.1 RC6.2 — Installation and testing
 
 ## Requirements
 - Android 7.0+ (API 24+), ARM64 Android OS, OpenGL ES 3.0+.
@@ -47,3 +47,5 @@ RC5.6: check inventory, PDA, save/load menus and both horizontal/vertical scroll
 RC6: test binocular open/close, optical zoom +/- and reselect, plus PDA, map, contacts, inventory scrolling, dialogue choices, detector and flashlight in each supported campaign. Optional shortcuts are enabled through HUD Workshop; retain existing user layout settings. Test scene transitions and save/load, and compare the same scene FPS at identical graphics settings. If a custom key conflicts, inspect the Launcher log before changing bindings. No automatic APK publication.
 
 RC6.1: test dialogue branching and scripted text, repeat conversations, quest acceptance/completion/failure and rewards, PDA markers, item pickup and use, save/reload and level transitions for each game. Export engine/logcat logs on failure and record the exact quest and dialogue. Check RC6 binoculars and RC5.5 performance changes as part of the same cumulative build. No automatic APK publication.
+
+RC6.2: test HUD animation transitions on both native and 720p resolutions, inspect animation and audio playback, equip/unequip items, open inventory/PDA/menu, start a new game and load existing saves in each campaign. Export logs with exact section/alias and resource names if a required resource is missing. Compare frame timing with identical settings; no automatic publication.
