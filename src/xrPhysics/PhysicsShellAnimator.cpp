@@ -30,9 +30,11 @@ CPhysicsShellAnimator::CPhysicsShellAnimator(CPhysicsShell* _pPhysicsShell, CIni
     if (ini->line_exist(section, "leave_joints") && xr_strcmp(ini->r_string(section, "leave_joints"), "all") == 0)
         return;
 
-    for (u16 i = 0; i < m_pPhysicsShell->get_JointsNumber(); i++)
+    // DeleteJoint erases its vector entry. Walk backwards so that every
+    // original joint is removed exactly once (unless leave_joints is all).
+    for (u16 i = m_pPhysicsShell->get_JointsNumber(); i > 0; --i)
     {
-        ((CPHShell*)(m_pPhysicsShell))->DeleteJoint(i);
+        ((CPHShell*)(m_pPhysicsShell))->DeleteJoint(i - 1);
     }
 }
 

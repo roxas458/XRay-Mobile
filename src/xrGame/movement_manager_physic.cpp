@@ -233,7 +233,7 @@ void CMovementManager::move_along_path(CPHMovementControl* movement_control, Fve
     if (!movement_control->CharacterExist())
         return;
 
-    if (time_delta < EPS)
+    if (!_valid(time_delta) || time_delta < EPS)
         return;
 
     float desirable_speed = old_desirable_speed(); // желаемая скорость объекта

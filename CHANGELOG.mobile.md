@@ -1,5 +1,10 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.6.8 — Physics, Collision & Animation Compatibility
+
+- RC6.8 initializes interpolation history, reads ODE position scalars without vector aliasing, rejects invalid/degenerate rotations, normalizes valid quaternions and retains the latest valid sample on update/reset failures. Handles null bodies and invalid interpolation timing. Deletes original animated-shell joints in reverse index order so erased entries are not skipped; preserves leave_joints=all. Guards invalid physics step/frame deltas and zero animation-speed sampling intervals. Existing collision geometry, fixed-step defaults, solver iterations, ragdoll parameters and original animation assets remain unchanged. No native build or measured physics, collision, door, ragdoll, animation or ARM64 performance validation.
+- Manual-only build and disabled publication retained.
+
 ## 1.0.1-rc.6.7 — Advanced NPC AI & A-Life Compatibility
 
 - RC6.7 validates cached offline routes against the current graph vertex, clears failed/obsolete paths and partial travel state, resets elapsed-time tracking on online/offline transitions or clock rollback, guards zero movement speed and time factor, initializes path speed, and avoids normalizing coincident positions. Patrol navigation stops or reverses without selecting an empty branch; empty/invalid patrol targets are not passed to detail navigation, and first/last point selection uses actual vertex IDs. Existing original AI tasks, spawn rules, update budgets, navigation restrictions and Lua bindings remain unchanged. No native build, device testing, NPC performance measurement or campaign AI parity claim.

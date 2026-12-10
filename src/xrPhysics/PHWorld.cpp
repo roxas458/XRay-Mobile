@@ -113,6 +113,11 @@ CPHWorld::CPHWorld()
 }
 void CPHWorld::SetStep(float s)
 {
+    if (!_valid(s) || s <= EPS_S)
+    {
+        Msg("! Ignoring invalid physics step: %g", s);
+        return;
+    }
     fixed_step = s;
     world_cfm = CFM(SPRING_S(base_cfm, base_erp, base_fixed_step), DAMPING(base_cfm, base_erp));
     world_erp = ERP(SPRING_S(base_cfm, base_erp, base_fixed_step), DAMPING(base_cfm, base_erp));
@@ -121,6 +126,8 @@ void CPHWorld::SetStep(float s)
     if (ph_world && ph_world->Exist())
     {
         float frame_time = Device.fTimeDelta;
+        if (!_valid(frame_time) || frame_time < 0.f)
+            frame_time = 0.f;
         u32 it_number = iFloor(frame_time / fixed_step);
         frame_time -= it_number * fixed_step;
         ph_world->m_previous_frame_time = frame_time;
@@ -439,7 +446,8 @@ void CPHWorld::StepTouch()
 
 u32 CPHWorld::CalcNumSteps(u32 dTime)
 {
-    if (dTime < m_frame_time * 1000)
+    if (!_valid(fixed_step) || fixed_step <= EPS_S || !_valid(m_frame_time) ||
+        dTime < m_frame_time * 1000)
         return 0;
     u32 res = iCeil((float(dTime) - m_frame_time * 1000) / (fixed_step * 1000));
     //	if (dTime < fixed_step*1000) return 0;
@@ -452,8 +460,12 @@ void CPHWorld::FrameStep(dReal step)
     if (IsFreezed())
         return;
 
-    VERIFY(_valid(step));
+    if (!_valid(step) || step < 0.f || !_valid(phTimefactor) || phTimefactor < 0.f ||
+        !_valid(fixed_step) || fixed_step <= EPS_S)
+        return;
     step *= phTimefactor;
+    if (!_valid(step))
+        return;
     // compute contact joints and forces
 
     // step+=astep;

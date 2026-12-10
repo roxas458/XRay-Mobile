@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC6.7 — Installation and testing
+# XRay-Mobile 1.0.1 RC6.8 — Installation and testing
 
 ## Requirements
 - Android 7.0+ (API 24+), ARM64 Android OS, OpenGL ES 3.0+.
@@ -59,3 +59,5 @@ RC6.5: compare the same save/scene, graphics settings, resolution, time of day a
 RC6.6: compare sunrise, sunset, midnight transitions, weather effects at exact keyframes and across midnight, repeated rain/dry transitions and lightning in each title. Check sky, clouds, fog, dynamic sun, shadow edges, water reflections, indoor/outdoor rain and particle behavior at identical settings. Record device/GPU, logs and screenshots; include prior RC6.4 and RC6.5 regressions. No visual parity or FPS measurement is claimed.
 
 RC6.7: for each campaign, observe NPC and creature patrols (including dead ends, single-point and returning patrols), inactive/active transitions as the player travels, stationary offline objects, save/reload and level transitions. Compare original task progression and frame timing with identical settings; report exact location, route and logs for any stalled NPC. No confirmed FPS or AI parity improvement. Prior RC6.4–RC6.6 regressions remain in scope.
+
+RC6.8: compare movement, stairs, slopes, door collisions, movable props, animated physics shells, ragdoll transitions, pause/resume, low frame rate, and save/reload across all three games. Compare frame timing with identical settings; report invalid physics step messages and reproducible glitches with logs. Native build and device validation remain pending.
