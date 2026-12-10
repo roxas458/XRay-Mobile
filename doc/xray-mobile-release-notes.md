@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC5.5 — Frame Pacing & Runtime Compatibility
+# XRay-Mobile 1.0.1 RC5.6 — Runtime Compatibility & Engine Polish
 
 Unofficial native Android development fork of Eternal-Entropia/openxray-android, based on OpenXRay; credit to the upstream developers. Not affiliated with GSC Game World.
 
@@ -15,3 +15,5 @@ RC5.3 hardens texture uploads, early world load, save file metadata and preview,
 RC5.4 reviews RC5.3 compiler diagnostics and corrects selected initialization, null checks, sentinel comparisons, renderer context, AI iteration, empty network backend, and Lua stack trace issues. Adds 17 source checks. It is not a warning-free build; compilation and device tests are pending.
 
 RC5.5 targets actual tester logs from RC5.3 (Moto G200 5G). Optimized engine diagnostic build, fractional FPS pacing, opt-in detailed tracing, bounded repeated diagnostics, path validity guards, native compressed-format checks, Lua probe/hook cleanup and reduced touch HUD redraws. Existing missing legacy assets, map overlaps and NPC path failures still require targeted diagnosis. FPS improvement and native compilation have not been verified.
+
+RC5.6: legacy atlas compatibility, safer navigation candidate handling, log batching and native log discovery. Based on RC5.3 tester logs, not a fresh device run. The old 54 same-vertex navigation failures, missing original resources, and measured FPS improvement still require retesting. No automatic build or publication.
