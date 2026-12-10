@@ -22,5 +22,16 @@ int main(){
     assert(ValidSurface(1920,1080));
     assert(!ValidSurface(0,1080));
     assert(!ValidSurface(1920,-1));
-    std::cout<<"RC9 frame metrics: 13 checks passed\n";
+    CadenceRate rate;
+    assert(rate.fps()==0.0);
+    rate.add(16); rate.add(17); rate.add(17);
+    assert(rate.intervals==3 && rate.elapsedMs==50);
+    assert(rate.fps()==60.0);
+    rate.reset();
+    assert(rate.intervals==0 && rate.elapsedMs==0 && rate.fps()==0.0);
+    rate.add(0);
+    assert(rate.fps()==0.0);
+    rate.add(20);
+    assert(rate.fps()==100.0);
+    std::cout<<"RC9/RC9.8 frame metrics: 19 checks passed\n";
 }
