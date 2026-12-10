@@ -147,6 +147,14 @@ jobs:
           mkdir -p /tmp/xray-responsive-tests
           javac -d /tmp/xray-responsive-tests android/app/src/main/java/org/openxray/MobileUiPolicy.java android/app/src/main/java/org/openxray/MobileResponsivePolicy.java scripts/tests/MobileResponsivePolicyTest.java
           java -cp /tmp/xray-responsive-tests org.openxray.MobileResponsivePolicyTest
+      - name: Test direct mobile touch policy
+        run: |
+          python3 scripts/test_mobile_direct_touch.py
+          mkdir -p /tmp/xray-direct-touch-tests
+          javac -d /tmp/xray-direct-touch-tests android/app/src/main/java/org/openxray/DirectTouchPolicy.java scripts/tests/DirectTouchPolicyTest.java
+          java -cp /tmp/xray-direct-touch-tests org.openxray.DirectTouchPolicyTest
+          g++ -std=c++17 -Wall -Wextra -Werror -I. scripts/tests/MobileDirectTouchTest.cpp -o /tmp/xray-mobile-direct-touch-test
+          /tmp/xray-mobile-direct-touch-test
       - name: Install Android toolchain
         run: |
           set -euo pipefail
@@ -196,7 +204,7 @@ jobs:
           retention-days: 30
 
   publish-prerelease:
-    # RC8.3 is a tester build; publish only after explicit release approval.
+    # RC8.4 is a tester build; publish only after explicit release approval.
     if: ${{ false }}
     needs: arm64-debug
     runs-on: ubuntu-24.04

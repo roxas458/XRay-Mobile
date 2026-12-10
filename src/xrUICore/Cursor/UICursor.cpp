@@ -96,6 +96,14 @@ void CUICursor::SetUICursorPosition(Fvector2 pos)
     std::ignore = pInput->iSetMousePos(p);
 }
 
+void CUICursor::SetDirectTouchPosition(Fvector2 pos)
+{
+    vPrevPos = vPos;
+    vPos = pos;
+    clamp(vPos.x, 0.f, UI_BASE_WIDTH);
+    clamp(vPos.y, 0.f, UI_BASE_HEIGHT);
+}
+
 void CUICursor::UpdateCursorPosition(Fvector2 pos)
 {
     vPrevPos = vPos;

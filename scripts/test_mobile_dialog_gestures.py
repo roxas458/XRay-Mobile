@@ -17,7 +17,7 @@ class DialogGestureTests(unittest.TestCase):
         self.assertIn("!wasDialogDrag && mMenuMode", overlay)
     def test_cancellation(self):
         overlay = (APP / "TouchOverlayView.java").read_text()
-        self.assertIn("public void releaseAllInputs() {\n        removeCallbacks(mStartDialogHold);\n        endDialogDrag();", overlay)
+        self.assertIn("public void releaseAllInputs() {\n        removeCallbacks(mStartDialogHold);\n        cancelDirectGesture();\n        endDialogDrag();", overlay)
         self.assertIn("mSecondDialogPointerId = -1;\n                    mLookPointerId = -1;", overlay)
     def test_wheel_and_buttons(self):
         overlay = (APP / "TouchOverlayView.java").read_text()

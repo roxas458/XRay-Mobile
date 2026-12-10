@@ -1,5 +1,9 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.8.4 — Native Mobile Direct Touch Interface
+
+- RC8.4 adds an opt-in normalized absolute touch bridge for the native main menu, inventory, PDA and other cursor-based dialogs. JNI submits tagged SDL events, dispatched in order on the engine input thread only to the matching active UI receiver. Taps select at the finger location, inventory/PDA long holds initiate primary input and subsequent movement follows the finger, and two-finger wheel gestures target their midpoint. Direct input does not warp the OS mouse or route into gameplay. Context changes and cancellation reset the direct gesture; cancellation attempts to discard active inventory drag rather than drop it. Standard mode, virtual controls, RC8.3 layout and manual gameplay HUD fallback remain. Engine cursor may still be drawn. Native compile, physical-device behavior and precise gesture/drag cancellation validation pending.
+
 ## 1.0.1-rc.8.3 — Native Mobile Responsive Interface
 
 - RC8.3 keeps the Android SDL surface out of display cutouts in Native Mobile Experience, moves the stock minimap roots together within logical screen margins, and fits the original HUD status group and icon scroll window where their existing geometry permits. Runtime-only touch placement avoids conservative stock minimap/status regions where space permits, preserves saved layouts, centers the mode switch, and reduces inventory/PDA overlay button radii. Selected inventory/PDA close controls enlarge when parent geometry permits. This is a conservative layout pass, not a global inventory/PDA scale transform, and does not guarantee no overlap on custom layouts. Standard mode, original graphics, XML and RC8.1 gestures are preserved. Physical device and full native compilation pending.

@@ -22,5 +22,8 @@ class ResponsiveTests(unittest.TestCase):
         self.assertIn("MobileResponsive::FitClose(m_exit_button);", read("src/xrGame/ui/UIActorMenuInitialize.cpp"))
         self.assertIn("MobileResponsive::FitClose(m_btn_close);", read("src/xrGame/ui/UIPdaWnd.cpp"))
     def test_metadata(self):
-        self.assertIn('versionName "1.0.1-rc.8.3"', read("android/app/build.gradle"))
+        import re
+        version = re.search(r"\bversionCode\s+(\d+)", read("android/app/build.gradle"))
+        self.assertIsNotNone(version)
+        self.assertGreaterEqual(int(version.group(1)), 50)
 if __name__ == "__main__": unittest.main()

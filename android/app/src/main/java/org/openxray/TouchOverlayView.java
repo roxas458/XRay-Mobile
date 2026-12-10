@@ -120,6 +120,10 @@ public class TouchOverlayView extends View {
     private final MobileUiPolicy.DialogWheel mDialogWheel = new MobileUiPolicy.DialogWheel();
     private int mSecondDialogPointerId = -1;
     private boolean mDialogDrag;
+    private boolean mDirectGesture;
+    private boolean mDirectBridgeAvailable = true;
+    private int mDirectContext;
+    private static native boolean nativeDirectTouch(int context, int action, float x, float y);
     private final RectF mModeBounds = new RectF();
     private final Paint mModePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mModeText = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -146,6 +150,10 @@ public class TouchOverlayView extends View {
     private final Runnable mStartDialogHold = () -> {
         if (!mInputEnabled || !mInitialized || !itemDialogGestures() || mLookPointerId == -1
                 || mSecondDialogPointerId != -1 || mCurrentMouseButtonState != 0) return;
+        if (mDirectGesture) {
+            mDialogDrag = sendDirect(DirectTouchPolicy.PRESS, mLastLookX, mLastLookY);
+            return;
+        }
         mDialogDrag = true;
         mCurrentMouseButtonState = MotionEvent.BUTTON_PRIMARY;
         SDLActivity.onNativeMouse(mCurrentMouseButtonState, MotionEvent.ACTION_DOWN, 0, 0, true);
@@ -421,6 +429,33 @@ public class TouchOverlayView extends View {
         mButtons.add(button);
     }
 
+    private boolean directTouchEnabled() {
+        return mNativeMobileExperience && mMenuMode && mNativeContext != TouchMath.CONTEXT_GAME
+                && mDirectBridgeAvailable;
+    }
+
+    private boolean sendDirect(int action, float x, float y) {
+        try {
+            return nativeDirectTouch(mDirectContext, action,
+                    DirectTouchPolicy.normalize(x, getWidth()), DirectTouchPolicy.normalize(y, getHeight()));
+        } catch (UnsatisfiedLinkError error) {
+            mDirectBridgeAvailable = false;
+            return false;
+        }
+    }
+
+    private void cancelDirectGesture() {
+        if (!mDirectGesture) return;
+        sendDirect(DirectTouchPolicy.CANCEL, mLastLookX, mLastLookY);
+        mDirectGesture = false;
+        mDialogDrag = false;
+        mLookPointerId = -1;
+        mSecondDialogPointerId = -1;
+        mDialogWheel.reset();
+        mMenuGesture.reset();
+        removeCallbacks(mStartDialogHold);
+    }
+
     private boolean itemDialogGestures() {
         return mNativeMobileExperience && mMenuMode && TouchMath.isItemDialog(mNativeContext);
     }
@@ -458,6 +493,7 @@ public class TouchOverlayView extends View {
 
                 // The persistent mode switch takes priority over virtual controls.
                 if (mModeBounds.contains(x, y) && mModePointerId == -1) {
+                    cancelDirectGesture();
                     mModePointerId = pointerId;
                     invalidate();
                     break;
@@ -482,6 +518,7 @@ public class TouchOverlayView extends View {
                     try {
                         if (mHaptics) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
                     } catch (Exception ignored) {}
+                    cancelDirectGesture();
                     removeCallbacks(mStartDialogHold);
                     sendButtonEvent(closest, true);
                     invalidate();
@@ -526,6 +563,10 @@ public class TouchOverlayView extends View {
                     mLastLookX = x;
                     mLastLookY = y;
                     mLookMotion.reset();
+                    if (directTouchEnabled() && mCurrentMouseButtonState == 0) {
+                        mDirectContext = mNativeContext;
+                        mDirectGesture = sendDirect(DirectTouchPolicy.BEGIN, x, y);
+                    }
                     if (mMenuMode) mMenuGesture.begin(x, y, event.getEventTime(), 10f * getResources().getDisplayMetrics().density);
                     if (itemDialogGestures() && mCurrentMouseButtonState == 0) {
                         postDelayed(mStartDialogHold, 400);
@@ -546,7 +587,12 @@ public class TouchOverlayView extends View {
                                 event.getX(second), event.getY(second));
                         int ticks = mDialogWheel.move(value, 28f * getResources().getDisplayMetrics().density);
                         // The engine routes wheel events to the window under its cursor.
-                        if (ticks != 0) SDLActivity.onNativeMouse(0, MotionEvent.ACTION_SCROLL, 0f, ticks, false);
+                        if (mDirectGesture) {
+                            float cx = (event.getX(first) + event.getX(second)) * .5f;
+                            float cy = (event.getY(first) + event.getY(second)) * .5f;
+                            for (int step = 0; step < Math.abs(ticks); step++)
+                                sendDirect(ticks > 0 ? DirectTouchPolicy.WHEEL_UP : DirectTouchPolicy.WHEEL_DOWN, cx, cy);
+                        } else if (ticks != 0) SDLActivity.onNativeMouse(0, MotionEvent.ACTION_SCROLL, 0f, ticks, false);
                     }
                 }
                 for (int i = 0; i < event.getPointerCount(); i++) {
@@ -564,6 +610,13 @@ public class TouchOverlayView extends View {
                     // Update camera look / relative mouse motion
                     if (pId == mLookPointerId) {
                         if (mSecondDialogPointerId != -1) continue;
+                        if (mDirectGesture) {
+                            if (mMenuGesture.move(x, y)) removeCallbacks(mStartDialogHold);
+                            mLastLookX = x;
+                            mLastLookY = y;
+                            sendDirect(mDialogDrag ? DirectTouchPolicy.DRAG_MOVE : DirectTouchPolicy.MOVE, x, y);
+                            continue;
+                        }
                         // Suppress tiny menu tap jitter until a deliberate drag.
                         if (mMenuMode && !mMenuGesture.move(x, y)) {
                             mLastLookX = x;
@@ -626,6 +679,7 @@ public class TouchOverlayView extends View {
                 // Ending either finger ends the two-finger gesture, without a click.
                 if (mSecondDialogPointerId != -1
                         && (pointerId == mLookPointerId || pointerId == mSecondDialogPointerId)) {
+                    cancelDirectGesture();
                     mSecondDialogPointerId = -1;
                     mLookPointerId = -1;
                     mDialogWheel.reset();
@@ -638,6 +692,19 @@ public class TouchOverlayView extends View {
                 // Release Look
                 if (pointerId == mLookPointerId) {
                     removeCallbacks(mStartDialogHold);
+                    if (mDirectGesture) {
+                        float x = event.getX(actionIndex), y = event.getY(actionIndex);
+                        int directAction = mDialogDrag ? DirectTouchPolicy.RELEASE
+                                : mMenuGesture.isTap(x, y, event.getEventTime())
+                                ? DirectTouchPolicy.TAP : DirectTouchPolicy.CANCEL;
+                        sendDirect(directAction, x, y);
+                        mDirectGesture = false;
+                        mDialogDrag = false;
+                        mLookPointerId = -1;
+                        mLookMotion.reset();
+                        mMenuGesture.reset();
+                        break;
+                    }
                     boolean wasDialogDrag = mDialogDrag;
                     endDialogDrag();
                     if (!wasDialogDrag && mMenuMode && mCurrentMouseButtonState == 0 && mMenuGesture.isTap(event.getX(actionIndex), event.getY(actionIndex), event.getEventTime())) {
@@ -672,6 +739,7 @@ public class TouchOverlayView extends View {
 
     public void releaseAllInputs() {
         removeCallbacks(mStartDialogHold);
+        cancelDirectGesture();
         endDialogDrag();
         mSecondDialogPointerId = -1;
         mDialogWheel.reset();

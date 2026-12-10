@@ -139,6 +139,7 @@ public:
     void IR_OnMouseHold(int btn) override;
     void IR_OnMouseWheel(float x, float y) override;
     void IR_OnMouseMove(int x, int y) override;
+    void IR_OnMobileDirectTouch(int context, int action, float x, float y) override;
 
     void IR_OnKeyboardPress(int dik) override;
     void IR_OnKeyboardRelease(int dik) override;

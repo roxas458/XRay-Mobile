@@ -1,6 +1,9 @@
 #include "StdAfx.h"
 #include "UIDialogHolder.h"
 #include "ui/UIDialogWnd.h"
+#include "ui/UIDragDropListEx.h"
+#include "ui/UICellItem.h"
+#include "xrEngine/MobileDirectTouch.h"
 #include "UIGameCustom.h"
 #include "xrUICore/Cursor/UICursor.h"
 #include "Level.h"
@@ -175,6 +178,7 @@ void CDialogHolder::SetMainInputReceiver(CUIDialogWnd* ir, bool _find_remove)
     if (TopInputReceiver() == ir)
         return;
 
+    CancelMobileDirectTouch();
     if (!ir || _find_remove)
     {
         if (m_input_receivers.empty())
@@ -265,6 +269,7 @@ void CDialogHolder::OnFrame()
 
 void CDialogHolder::CleanInternals()
 {
+    CancelMobileDirectTouch();
     while (!m_input_receivers.empty())
         m_input_receivers.pop_back();
 
@@ -462,6 +467,82 @@ bool CDialogHolder::IR_UIOnMouseWheel(float x, float y)
     const Fvector2 pos = GetUICursor().GetCursorPosition();
     TIR->OnMouseAction(pos.x, pos.y, wheelMessage);
     return true;
+}
+
+void CDialogHolder::CancelMobileDirectTouch()
+{
+    auto* target = m_mobileTouchTarget;
+    const bool pressed = m_mobileTouchPressed;
+    m_mobileTouchTarget = nullptr;
+    m_mobileTouchPressed = false;
+    if (!pressed || !target || target != TopInputReceiver()) return;
+    // Cancelling a native inventory drag must not perform an item drop.
+    if (auto* drag = CUIDragDropListEx::m_drag_item)
+        if (auto* item = drag->ParentItem())
+            if (auto* owner = item->OwnerList())
+                owner->DestroyDragItem();
+    target->Reset();
+    target->ResetAll();
+}
+
+void CDialogHolder::IR_UIOnMobileDirectTouch(int action, float x, float y)
+{
+    using namespace MobileDirectTouch;
+    auto* target = TopInputReceiver();
+    if (action == Cancel) { CancelMobileDirectTouch(); return; }
+    if (action == Begin)
+    {
+        CancelMobileDirectTouch();
+        target = TopInputReceiver();
+        if (!target || !target->NeedCursor() || !target->IR_process()) return;
+        m_mobileTouchTarget = target;
+    }
+    if (!target || target != m_mobileTouchTarget || !target->NeedCursor() || !target->IR_process())
+    {
+        CancelMobileDirectTouch();
+        return;
+    }
+    const Fvector2 pos = { x * UI_BASE_WIDTH, y * UI_BASE_HEIGHT };
+    auto& cursor = GetUICursor();
+    cursor.Show();
+    cursor.SetDirectTouchPosition(pos);
+    // Dispatch position before actions, even when both arrive in the same frame.
+    switch (action)
+    {
+    case Begin: case Move:
+        target->OnMouseAction(pos.x, pos.y, WINDOW_MOUSE_MOVE);
+        break;
+    case Press:
+        if (!m_mobileTouchPressed)
+        {
+            m_mobileTouchPressed = true;
+            target->OnMouseAction(pos.x, pos.y, WINDOW_LBUTTON_DOWN);
+        }
+        break;
+    case DragMove:
+        if (m_mobileTouchPressed) target->OnMouseAction(pos.x, pos.y, WINDOW_MOUSE_MOVE);
+        break;
+    case Release:
+    {
+        const bool pressed = m_mobileTouchPressed;
+        m_mobileTouchPressed = false;
+        m_mobileTouchTarget = nullptr;
+        if (pressed) target->OnMouseAction(pos.x, pos.y, WINDOW_LBUTTON_UP);
+        break;
+    }
+    case Tap:
+        m_mobileTouchPressed = false;
+        m_mobileTouchTarget = nullptr;
+        target->OnMouseAction(pos.x, pos.y, WINDOW_LBUTTON_DOWN);
+        if (TopInputReceiver() == target)
+            target->OnMouseAction(pos.x, pos.y, WINDOW_LBUTTON_UP);
+        break;
+    case WheelUp: case WheelDown:
+        if (!m_mobileTouchPressed)
+            target->OnMouseAction(pos.x, pos.y, action == WheelUp ? WINDOW_MOUSE_WHEEL_UP : WINDOW_MOUSE_WHEEL_DOWN);
+        break;
+    default: break;
+    }
 }
 
 bool CDialogHolder::IR_UIOnMouseMove(int dx, int dy)

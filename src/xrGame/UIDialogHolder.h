@@ -41,6 +41,9 @@ class CDialogHolder : public pureFrame, public CUIDebuggable
     u32 m_become_visible_time{};
     bool m_b_in_update;
     bool m_is_foremost{};
+    CUIDialogWnd* m_mobileTouchTarget{};
+    bool m_mobileTouchPressed{};
+    void CancelMobileDirectTouch();
 
     void StartMenu(CUIDialogWnd* pDialog, bool bDoHideIndicators);
     void StopMenu(CUIDialogWnd* pDialog);
@@ -67,6 +70,7 @@ public:
     virtual void StartStopMenu(CUIDialogWnd* pDialog, bool bDoHideIndicators);
     virtual bool IgnorePause() { return false; }
 
+    void IR_UIOnMobileDirectTouch(int action, float x, float y);
     virtual bool IR_UIOnMouseMove(int dx, int dy);
     virtual bool IR_UIOnMouseWheel(float x, float y);
 

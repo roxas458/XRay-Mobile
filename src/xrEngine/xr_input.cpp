@@ -3,6 +3,11 @@
 
 #include "xr_input.h"
 #include "IInputReceiver.h"
+#include "MobileDirectTouch.h"
+#if defined(XR_PLATFORM_ANDROID)
+#include <jni.h>
+#include <cstdlib>
+#endif
 #include "GameFont.h"
 #include "XR_IOConsole.h"
 #include "xrCore/Text/StringConversion.hpp"
@@ -10,6 +15,25 @@
 #include <locale>
 
 CInput* pInput = nullptr;
+
+#if defined(XR_PLATFORM_ANDROID)
+// SDL's thread-safe event queue preserves touch coordinates and action order.
+// A private marker distinguishes these events from real SDL mouse motion.
+extern "C" JNIEXPORT jboolean JNICALL
+Java_org_openxray_TouchOverlayView_nativeDirectTouch(JNIEnv*, jclass, jint context, jint action, jfloat x, jfloat y)
+{
+    const char* mode = std::getenv("XRAY_NATIVE_MOBILE_UI");
+    if (!mode || mode[0] != '1' || mode[1] != '\0' ||
+        !MobileDirectTouch::Valid(context, action, x, y)) return JNI_FALSE;
+    SDL_Event event{};
+    event.type = SDL_MOUSEMOTION;
+    event.motion.which = MobileDirectTouch::Tag | static_cast<Uint32>(context);
+    event.motion.state = static_cast<Uint32>(action);
+    event.motion.x = static_cast<int>(x * MobileDirectTouch::Units);
+    event.motion.y = static_cast<int>(y * MobileDirectTouch::Units);
+    return SDL_PushEvent(&event) == 1 ? JNI_TRUE : JNI_FALSE;
+}
+#endif
 
 class DummyReceiver : public IInputReceiver
 {
@@ -194,6 +218,28 @@ void CInput::MouseUpdate()
     for (int i = 0; i < count; ++i)
     {
         const SDL_Event& event = events[i];
+#if defined(XR_PLATFORM_ANDROID)
+        if (event.type == SDL_MOUSEMOTION && MobileDirectTouch::IsTagged(event.motion.which))
+        {
+            const int context = static_cast<int>(event.motion.which & 0xfu);
+            const int action = static_cast<int>(event.motion.state);
+            const float x = float(event.motion.x) / MobileDirectTouch::Units;
+            const float y = float(event.motion.y) / MobileDirectTouch::Units;
+            if (MobileDirectTouch::Valid(context, action, x, y))
+            {
+                if (auto* ir = CurrentIR())
+                {
+                    // Inventory drag handlers query the primary mouse state synchronously.
+                    // Do not leak synthetic holds into ordinary gameplay or hardware input.
+                    const bool previous = mouseState[0];
+                    mouseState[0] = previous || MobileDirectTouch::Held(action);
+                    ir->IR_OnMobileDirectTouch(context, action, x, y);
+                    mouseState[0] = previous;
+                }
+            }
+            continue;
+        }
+#endif
 
         switch (event.type)
         {

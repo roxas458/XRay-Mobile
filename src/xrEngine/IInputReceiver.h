@@ -29,6 +29,8 @@ public:
     virtual void IR_OnMouseHold(int /*btn*/) {}
     virtual void IR_OnMouseWheel(float /*x*/, float /*y*/) {}
     virtual void IR_OnMouseMove(int /*x*/, int /*y*/) {}
+    // Normalized UI-only Android touch; never forwarded to gameplay input.
+    virtual void IR_OnMobileDirectTouch(int /*context*/, int /*action*/, float /*x*/, float /*y*/) {}
 
     virtual void IR_OnKeyboardPress(int /*dik*/) {}
     virtual void IR_OnKeyboardRelease(int /*dik*/) {}

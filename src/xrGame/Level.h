@@ -316,6 +316,7 @@ public:
     void IR_OnMouseHold(int btn) override;
     void IR_OnMouseMove(int, int) override;
     void IR_OnMouseWheel(float x, float y) override;
+    void IR_OnMobileDirectTouch(int context, int action, float x, float y) override;
 
     void IR_OnControllerPress(int key, const ControllerAxisState& state) override;
     void IR_OnControllerRelease(int key, const ControllerAxisState& state) override;

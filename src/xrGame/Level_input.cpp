@@ -73,6 +73,14 @@ void CLevel::IR_OnMouseWheel(float x, float y)
     }
 }
 
+void CLevel::IR_OnMobileDirectTouch(int context, int action, float x, float y)
+{
+    if (g_bDisableAllInput || context < 2 || context > 4) return;
+    auto* ui = CurrentGameUI();
+    if (ui && ui->MobileTouchContext() == context)
+        ui->IR_UIOnMobileDirectTouch(action, x, y);
+}
+
 void CLevel::IR_OnMousePress(int btn) { IR_OnKeyboardPress(btn); }
 void CLevel::IR_OnMouseRelease(int btn) { IR_OnKeyboardRelease(btn); }
 void CLevel::IR_OnMouseHold(int btn) { IR_OnKeyboardHold(btn); }

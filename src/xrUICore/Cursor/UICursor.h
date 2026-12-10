@@ -32,6 +32,8 @@ public:
     void UpdateCursorPosition(Fvector2 pos);
 
     void SetUICursorPosition(Fvector2 pos);
+    // UI coordinates without warping the OS mouse or generating another SDL event.
+    void SetDirectTouchPosition(Fvector2 pos);
 
     [[nodiscard]]
     Fvector2 GetCursorPosition() const;

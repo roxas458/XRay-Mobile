@@ -412,6 +412,12 @@ void CMainMenu::IR_OnMouseMove(int x, int y)
     CDialogHolder::IR_UIOnMouseMove(x, y);
 };
 
+void CMainMenu::IR_OnMobileDirectTouch(int context, int action, float x, float y)
+{
+    if (IsActive() && context == 1)
+        CDialogHolder::IR_UIOnMobileDirectTouch(action, x, y);
+}
+
 bool IWantMyMouseBackScreamed = false;
 void CMainMenu::IR_OnKeyboardPress(int dik)
 {
