@@ -1,5 +1,10 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.6.5 — Rendering Accuracy & Original Visual Fidelity
+
+- RC6.5 corrects normalized D3D border colors for GL/GLES sampler objects, maps D3D MAXMIPLEVEL to sampler minimum LOD instead of the invalid sampler MAX_LEVEL parameter, preserves LOD limits when global mip bias changes, and clamps anisotropy to the reported GPU limit. Older GLES edge-clamp fallback remains. No forced graphics-quality changes. Lighting, shadows, particles, weather, transparency and texture fidelity need comparative device testing; this does not establish parity or FPS gains. Manual APK build and disabled publication remain unchanged.
+- Add source-level sampler regression checks; native compilation and device validation pending.
+
 ## 1.0.1-rc.6.4 — Inventory, HUD & Native UI Compatibility
 
 - Initialize the original SoC outfit silhouette even when the outfit slot is empty; check atlas entries and use the original default icon if an equipped outfit icon is unavailable.

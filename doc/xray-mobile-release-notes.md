@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC6.4 — Inventory, HUD & Native UI Compatibility
+# XRay-Mobile 1.0.1 RC6.5 — Rendering Accuracy & Original Visual Fidelity
 
 Unofficial native Android development fork of Eternal-Entropia/openxray-android, based on OpenXRay; credit to the upstream developers. Not affiliated with GSC Game World.
 
@@ -27,3 +27,5 @@ RC6.2 shares widescreen/normal animation lookup between playback and existence c
 RC6.3 prevents redundant texture sequence uploads, stops failed allocations early, bounds inactive model clones, resets texture state and adds memory telemetry. Asynchronous streaming, a total memory budget and runtime leak measurements remain future work; no device result is claimed.
 
 RC6.4 initializes the original SoC no-outfit silhouette, guards missing outfit icons, synchronizes mobile menu mode with native dialogs, and avoids duplicate top-dialog updates. Original armor visibility is unchanged. Android build and device validation are pending; no measured FPS gain is claimed.
+
+RC6.5 corrects normalized D3D border colors for GL/GLES sampler objects, maps D3D MAXMIPLEVEL to sampler minimum LOD instead of the invalid sampler MAX_LEVEL parameter, preserves LOD limits when global mip bias changes, and clamps anisotropy to the reported GPU limit. Older GLES edge-clamp fallback remains. No forced graphics-quality changes. Lighting, shadows, particles, weather, transparency and texture fidelity need comparative device testing; this does not establish parity or FPS gains. Manual APK build and disabled publication remain unchanged.

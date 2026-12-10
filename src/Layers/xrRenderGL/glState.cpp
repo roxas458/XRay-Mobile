@@ -49,14 +49,11 @@ void glState::Apply()
         {
             glBindSampler(stage, m_samplerArray[stage]);
 
-            if (!fsimilar(m_uiMipLODBias, ps_r__tf_Mipbias))
-            {
-                CHK_GL(glSamplerParameterf(m_samplerArray[stage], GL_TEXTURE_MIN_LOD, 0.f));
-                CHK_GL(glSamplerParameterf(m_samplerArray[stage], GL_TEXTURE_MAX_LOD, FLT_MAX));
 #if !defined(XR_PLATFORM_ANDROID) && !defined(XRAY_USE_GLES)
+            // Changing global bias must not overwrite the sampler's configured LOD range.
+            if (!fsimilar(m_uiMipLODBias, ps_r__tf_Mipbias))
                 CHK_GL(glSamplerParameterf(m_samplerArray[stage], GL_TEXTURE_LOD_BIAS, ps_r__tf_Mipbias));
 #endif
-            }
         }
     }
 
@@ -238,14 +235,19 @@ void glState::UpdateSamplerState(u32 stage, u32 name, u32 value)
         break;
     case D3DSAMP_BORDERCOLOR: /* D3DCOLOR */
     {
-        // GL_TEXTURE_BORDER_COLOR / glSamplerParameterIuiv are only valid on
-        // GLES 3.2+ (desktop GL always supports them). Skip on older ES.
+        // Border color is supported in GLES 3.2 core. Retain the existing
+        // edge-clamp fallback on older GLES contexts.
 #if defined(XR_PLATFORM_ANDROID) || defined(XRAY_USE_GLES)
         if (!GLAD_GL_ES_VERSION_3_2)
             break;
 #endif
-        GLuint color[] = {color_get_R(value), color_get_G(value), color_get_B(value), color_get_A(value)};
-        CHK_GL(glSamplerParameterIuiv(m_samplerArray[stage], GL_TEXTURE_BORDER_COLOR, color));
+        // D3DCOLOR is packed 8-bit RGBA; normalized textures and shadow
+        // samplers require a floating-point border color in [0, 1].
+        const GLfloat color[] = {
+            color_get_R(value) / 255.0f, color_get_G(value) / 255.0f,
+            color_get_B(value) / 255.0f, color_get_A(value) / 255.0f
+        };
+        CHK_GL(glSamplerParameterfv(m_samplerArray[stage], GL_TEXTURE_BORDER_COLOR, color));
     }
         break;
     case D3DSAMP_MAGFILTER: /* D3DTEXTUREFILTER filter to use for magnification */
@@ -266,11 +268,22 @@ void glState::UpdateSamplerState(u32 stage, u32 name, u32 value)
 #endif
         break;
     case D3DSAMP_MAXMIPLEVEL: /* DWORD 0..(n-1) LOD index of largest map to use (0 == largest) */
-        CHK_GL(glSamplerParameteri(m_samplerArray[stage], GL_TEXTURE_MAX_LEVEL, value));
+        // MAX_LEVEL belongs to texture objects, not sampler objects.
+        // D3D MAXMIPLEVEL selects the finest allowed mip; clamp minimum LOD.
+        CHK_GL(glSamplerParameterf(m_samplerArray[stage], GL_TEXTURE_MIN_LOD, static_cast<GLfloat>(value)));
         break;
     case D3DSAMP_MAXANISOTROPY: /* DWORD maximum anisotropy */
         if (GLAD_GL_ARB_texture_filter_anisotropic || GLAD_GL_EXT_texture_filter_anisotropic)
-            CHK_GL(glSamplerParameteri(m_samplerArray[stage], GL_TEXTURE_MAX_ANISOTROPY, value));
+        {
+            GLfloat maxAnisotropy = 1.0f;
+            CHK_GL(glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY, &maxAnisotropy));
+            GLfloat requested = static_cast<GLfloat>(value);
+            if (requested < 1.0f)
+                requested = 1.0f;
+            if (requested > maxAnisotropy)
+                requested = maxAnisotropy;
+            CHK_GL(glSamplerParameterf(m_samplerArray[stage], GL_TEXTURE_MAX_ANISOTROPY, requested));
+        }
         break;
     case XRDX11SAMP_COMPARISONFILTER:
         CHK_GL(glSamplerParameteri(m_samplerArray[stage], GL_TEXTURE_COMPARE_MODE, value ? (GLint)
