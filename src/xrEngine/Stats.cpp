@@ -151,10 +151,21 @@ void CStats::Show()
 #endif
     font.OnRender();
 
-    if (psDeviceFlags.test(rsShowFPS))
+    if (psDeviceFlags.test(rsShowFPS) && fpsFont)
     {
-        const auto fps = u32(Device.GetStats().fFPS);
+        const float measured = Device.GetStats().fFPS;
+        // Reuse actual engine frame statistics, not the configured FPS cap.
+        const auto fps = _valid(measured) && measured > 0.f
+            ? static_cast<u32>(std::min(measured, 9999.f) + 0.5f) : 0u;
+#if defined(XR_PLATFORM_ANDROID)
+        fpsFont->SetAligment(CGameFont::alRight);
+        fpsFont->SetHeightI(0.035f);
+        const float inset = std::max(8.f, float(Device.dwWidth) * 0.018f);
+        fpsFont->Out(std::max(0.f, float(Device.dwWidth) - inset),
+            std::max(5.f, float(Device.dwHeight) * 0.015f), "%u", fps);
+#else
         fpsFont->Out(static_cast<float>(Device.dwWidth - 40), 5, "%3d", fps);
+#endif
         fpsFont->OnRender();
     }
     if (psDeviceFlags.test(rsShowFPSGraph))

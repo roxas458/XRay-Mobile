@@ -124,6 +124,8 @@ jobs:
         run: python3 scripts/test_mobile_world_streaming.py
       - name: Test final performance and stability source policies
         run: python3 scripts/test_mobile_final_stability.py
+      - name: Test FPS counter launcher and native wiring
+        run: python3 scripts/test_mobile_fps_counter.py
       - name: Install Android toolchain
         run: |
           set -euo pipefail
@@ -173,7 +175,7 @@ jobs:
           retention-days: 30
 
   publish-prerelease:
-    # RC7 is a tester build; publish only after explicit release approval.
+    # RC7.1 is a tester build; publish only after explicit release approval.
     if: ${{ false }}
     needs: arm64-debug
     runs-on: ubuntu-24.04

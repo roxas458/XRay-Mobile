@@ -284,6 +284,14 @@ CApplication::CApplication(pcstr commandLine, GameModule* game, const std::array
     Console->OnDeviceInitialize();
 
     execUserScript();
+#if defined(XR_PLATFORM_ANDROID)
+    // Apply after user.ltx so the launcher choice is not overwritten by an
+    // old saved rs_fps value. Neither option enables full engine statistics.
+    if (strstr(Core.Params, "-mobile_show_fps "))
+        Console->Execute("rs_fps on");
+    else if (strstr(Core.Params, "-mobile_hide_fps "))
+        Console->Execute("rs_fps off");
+#endif
     InitializeDiscord();
 
     TaskScheduler->Wait(createSoundDevicesList);

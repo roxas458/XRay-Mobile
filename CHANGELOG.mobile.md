@@ -1,5 +1,9 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.7.1 — In-Game FPS Counter
+
+- RC7.1 adds an optional Show FPS counter checkbox in Engine (off by default), saves the choice, applies native rs_fps after user.ltx and uses existing measured engine FPS, not the configured cap. Mobile counter is right-aligned near the top edge with resolution-relative sizing. Full stats and logging are independent. Console rs_fps on/off remains usable during a session; launcher choice is reapplied at next launch. Native compilation and on-device HUD positioning remain unverified.
+
 ## 1.0.1-rc.7 — Complete Trilogy Validation
 
 - RC7 consolidates RC5–RC6.15 into a manual validation candidate. Fixes stale CI badging versionCode (33 versus 41 in RC6.15) by deriving version, code, artifact and APK filenames from Gradle. Adds metadata tests and explicit checks for both packaged vegetation shaders in each title; updates the old texture-memory test to match retained mip accounting. Repository tree review confirms required mode configurations, script files and 444 GL shader files per title; no retail .db/.xdb entries under res. Host Java policy suites passed 45 cases using copies verified against the repository blob hashes. Full native compile, packaged APK checks, device gameplay, performance and long-session validation are pending. Manual dispatch only; publication disabled; original graphics settings unchanged.

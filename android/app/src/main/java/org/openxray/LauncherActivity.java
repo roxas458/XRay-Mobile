@@ -68,6 +68,7 @@ public class LauncherActivity extends AppCompatActivity {
     private Spinner mSpinnerGraphicsPreset;
     private Spinner mSpinnerPerformance;
     private CheckBox mCheckPerformanceLog;
+    private CheckBox mCheckShowFps;
     private java.util.List<GraphicsPresetItem> mGraphicsPresetList = new java.util.ArrayList<>();
     private ArrayAdapter<GraphicsPresetItem> mGraphicsPresetAdapter;
     private Spinner mSpinnerResolution;
@@ -309,6 +310,7 @@ public class LauncherActivity extends AppCompatActivity {
         setupGraphicsPresetSpinner();
         mSpinnerPerformance = findViewById(R.id.spinner_performance);
         mCheckPerformanceLog = findViewById(R.id.check_performance_log);
+        mCheckShowFps = findViewById(R.id.check_show_fps);
         ArrayAdapter<String> performanceAdapter = new ArrayAdapter<>(this, R.layout.item_resolution_spinner, PerformancePolicy.LABELS);
         performanceAdapter.setDropDownViewResource(R.layout.item_resolution_dropdown);
         mSpinnerPerformance.setAdapter(performanceAdapter);
@@ -416,6 +418,7 @@ public class LauncherActivity extends AppCompatActivity {
 
         mSpinnerPerformance.setSelection(PerformancePolicy.profileIndex(mPrefs.getString("performance_profile", "smooth")));
         mCheckPerformanceLog.setChecked(mPrefs.getBoolean("performance_log", false));
+        mCheckShowFps.setChecked(mPrefs.getBoolean("show_fps", false));
         loadModForMode(selectedGameMode());
         // Graphics quality is a user choice, never selected by RAM or GPU class.
         String savedPreset = RenderPolicy.graphicsPresetOrDefault(mPrefs.getString("graphics_preset", null));
@@ -529,6 +532,7 @@ public class LauncherActivity extends AppCompatActivity {
             .putInt("touch_scale", Math.max(70, mSeekTouchScale.getProgress()))
             .putString("performance_profile", selectedPerformanceProfile().id)
             .putBoolean("performance_log", mCheckPerformanceLog.isChecked())
+            .putBoolean("show_fps", mCheckShowFps.isChecked())
             .apply();
 
         if (mSpinnerResolution != null && mSpinnerResolution.getSelectedItem() instanceof ResolutionItem) {
@@ -687,6 +691,8 @@ public class LauncherActivity extends AppCompatActivity {
 
         // OpenGL (-rgl) is always enabled
         argsBuilder.append("-rgl ");
+        // Independent of the selected graphics preset, FPS limit and logging.
+        argsBuilder.append(mCheckShowFps.isChecked() ? "-mobile_show_fps " : "-mobile_hide_fps ");
         if (mCheckNoIntro.isChecked()) {
             argsBuilder.append("-nointro ");
         }

@@ -324,6 +324,13 @@
                         android:textColor="#A7AE9B"
                         android:textSize="13sp" />
                     <CheckBox
+                        android:id="@+id/check_show_fps"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/show_fps_counter"
+                        android:textColor="#E0E2D6"
+                        android:textSize="13sp" />
+                    <CheckBox
                         android:id="@+id/check_performance_log"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
