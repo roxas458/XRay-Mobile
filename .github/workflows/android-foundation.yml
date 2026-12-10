@@ -2,11 +2,6 @@ name: Android ARM64 APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - build/1.0.1-rc9.8
-    paths:
-      - '.github/workflows/android-foundation.yml'
 
 permissions:
   contents: read
@@ -250,7 +245,7 @@ jobs:
           retention-days: 30
 
   publish-prerelease:
-    # RC9.8 is a tester build; publish only after explicit release approval.
+    # RC9.6 is a tester build; publish only after explicit release approval.
     if: ${{ false }}
     needs: arm64-debug
     runs-on: ubuntu-24.04
