@@ -377,7 +377,7 @@ public class TouchOverlayView extends View {
     }
 
     private void adaptDialogControls() {
-        // Smaller controls at the side edges leave more original inventory/PDA content exposed.
+        // Smaller controls leave more original inventory/PDA content exposed.
         // Keep configured vertical positions and use the same hit radius as the drawn circle.
         for (TouchButton button : mButtons) {
             button.radius = MobileResponsivePolicy.dialogRadius(mSafeArea, button.radius);
