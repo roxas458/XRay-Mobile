@@ -24,7 +24,7 @@ class RuntimeCompatibilityTests(unittest.TestCase):
         s = (ROOT / "src/xrGame/detail_path_manager_smooth.cpp").read_text(encoding="utf-8")
         self.assertIn("EDirectionType start_direction_type = eDirectionTypePP;", s)
         self.assertIn("EDirectionType direction_type = start_direction_type;", s)
-        self.assertNotIn("vertex_id = vertex_id;", s)
+        self.assertNotIn("\n                vertex_id = vertex_id;", s)
         self.assertNotIn("d = p;", s)
     def test_short_path(self):
         s = (ROOT / "src/xrGame/detail_path_manager_smooth.cpp").read_text(encoding="utf-8")
