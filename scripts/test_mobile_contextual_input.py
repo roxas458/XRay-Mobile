@@ -6,7 +6,7 @@ class ContextualInputTests(unittest.TestCase):
     def test_native_context(self):
         s = (ROOT / "src/xrGame/GamePersistent.cpp").read_text()
         self.assertIn('onNativeTouchContextChanged", "(I)V"', s)
-        self.assertIn("PublishMobileTouchContext(main_menu ? 1 : (dialog ? 2 : 0))", s)
+        self.assertIn("PublishMobileTouchContext(main_menu ? 1 : (dialog ? game_ui->MobileTouchContext() : 0))", s)
     def test_main_menu_filter(self):
         s = (APP / "TouchOverlayView.java").read_text()
         self.assertIn("mNativeContext != TouchMath.CONTEXT_MAIN_MENU", s)

@@ -4,10 +4,21 @@ package org.openxray;
 final class TouchMath {
     private TouchMath() {}
 
-    static final int CONTEXT_GAME = 0, CONTEXT_MAIN_MENU = 1, CONTEXT_DIALOG = 2;
+    static final int CONTEXT_GAME = 0, CONTEXT_MAIN_MENU = 1, CONTEXT_DIALOG = 2,
+            CONTEXT_INVENTORY = 3, CONTEXT_PDA = 4;
 
     static int context(int value) {
-        return value == CONTEXT_MAIN_MENU || value == CONTEXT_DIALOG ? value : CONTEXT_GAME;
+        return value >= CONTEXT_GAME && value <= CONTEXT_PDA ? value : CONTEXT_GAME;
+    }
+
+    // Standard Experience must preserve the RC7.4 three-context behavior.
+    static int effectiveContext(int value, boolean nativeMobile) {
+        int ctx = context(value);
+        return !nativeMobile && isItemDialog(ctx) ? CONTEXT_DIALOG : ctx;
+    }
+
+    static boolean isItemDialog(int ctx) {
+        return ctx == CONTEXT_INVENTORY || ctx == CONTEXT_PDA;
     }
 
     static float distanceSquared(float x, float y, float cx, float cy) {

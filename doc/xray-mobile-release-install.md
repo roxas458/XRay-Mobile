@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC8 — Installation and testing
+# XRay-Mobile 1.0.1 RC8.1 — Installation and testing
 
 ## Requirements
 - Android 7.0+ (API 24+), ARM64 Android OS, OpenGL ES 3.0+.
@@ -87,3 +87,5 @@ RC7.3: Controls > Edit layout > Presets > Modern, then Save to replace existing 
 RC7.4: verify transitions from main menu to gameplay, inventory/PDA/dialog and back, held input release, overlapping controls, menu tap/drag and manual switching in all three campaigns. No object-specific interaction prompts or analog movement changes.
 
 RC8: Controls > Native Mobile Experience (experimental). Compare off/on using the same saved layout in all three campaigns; check labels in gameplay/editor, menu pointer response, cutouts, and switch between modes. Disable before restarting to return to the standard RC7.4 experience. Original native game UI is unchanged.
+
+RC8.1: Enable Native Mobile Experience, open the inventory and position the virtual cursor on an item. Hold a free touch area for 400 ms, slide, then release to test drag/drop. Position the cursor over a scrollable list and move two free fingers vertically. In PDA, place the cursor over the map and pinch/spread two free fingers. Verify cancellation, mode switching, both fingers lifting in either order, virtual button priority, and unchanged standard mode in SoC, CS and CoP. These are trackpad gestures, not direct touch at screen coordinates; map zoom depends on the active control accepting wheel input.

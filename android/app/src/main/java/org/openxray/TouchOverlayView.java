@@ -117,6 +117,16 @@ public class TouchOverlayView extends View {
     private boolean mInputEnabled = false;
     private final TouchMath.MotionAccumulator mLookMotion = new TouchMath.MotionAccumulator();
     private final MobileUiPolicy.MenuGesture mMenuGesture = new MobileUiPolicy.MenuGesture();
+    private final MobileUiPolicy.DialogWheel mDialogWheel = new MobileUiPolicy.DialogWheel();
+    private int mSecondDialogPointerId = -1;
+    private boolean mDialogDrag;
+    private final Runnable mStartDialogHold = () -> {
+        if (!mInputEnabled || !mInitialized || !itemDialogGestures() || mLookPointerId == -1
+                || mSecondDialogPointerId != -1 || mCurrentMouseButtonState != 0) return;
+        mDialogDrag = true;
+        mCurrentMouseButtonState = MotionEvent.BUTTON_PRIMARY;
+        SDLActivity.onNativeMouse(mCurrentMouseButtonState, MotionEvent.ACTION_DOWN, 0, 0, true);
+    };
     private final RectF mModeBounds = new RectF();
     private final Paint mModePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mModeText = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -125,6 +135,7 @@ public class TouchOverlayView extends View {
     private boolean mMenuMode;
     private boolean mNativeMobileExperience;
     private int mNativeContext = TouchMath.CONTEXT_GAME;
+    private int mReportedContext = TouchMath.CONTEXT_GAME;
     private int mModePointerId = -1;
 
     // Mouse button bitmask currently active
@@ -147,7 +158,8 @@ public class TouchOverlayView extends View {
     }
 
     public void setNativeContext(int context) {
-        int next = TouchMath.context(context);
+        mReportedContext = TouchMath.context(context);
+        int next = TouchMath.effectiveContext(mReportedContext, mNativeMobileExperience);
         boolean changed = next != mNativeContext;
         mNativeContext = next;
         boolean menu = next != TouchMath.CONTEXT_GAME;
@@ -213,6 +225,7 @@ public class TouchOverlayView extends View {
         if (mNativeMobileExperience == enabled) return;
         mNativeMobileExperience = enabled;
         mSkin.setNativeMobileExperience(enabled);
+        mNativeContext = TouchMath.effectiveContext(mReportedContext, enabled);
         reloadLayout();
     }
 
@@ -366,6 +379,27 @@ public class TouchOverlayView extends View {
         mButtons.add(button);
     }
 
+    private boolean itemDialogGestures() {
+        return mNativeMobileExperience && mMenuMode && TouchMath.isItemDialog(mNativeContext);
+    }
+
+    private float dialogWheelValue(float x1, float y1, float x2, float y2) {
+        return mNativeContext == TouchMath.CONTEXT_PDA
+                ? (float) Math.hypot(x1 - x2, y1 - y2) : (y1 + y2) * 0.5f;
+    }
+
+    private void endDialogDrag() {
+        if (!mDialogDrag) return;
+        mDialogDrag = false;
+        for (TouchButton button : mButtons) {
+            if (button.isMouseLeft && button.isPressed) return;
+        }
+        if ((mCurrentMouseButtonState & MotionEvent.BUTTON_PRIMARY) != 0) {
+            mCurrentMouseButtonState &= ~MotionEvent.BUTTON_PRIMARY;
+            SDLActivity.onNativeMouse(mCurrentMouseButtonState, MotionEvent.ACTION_UP, 0, 0, true);
+        }
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (!mInputEnabled || !mInitialized) return true;
@@ -406,6 +440,7 @@ public class TouchOverlayView extends View {
                     try {
                         if (mHaptics) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
                     } catch (Exception ignored) {}
+                    removeCallbacks(mStartDialogHold);
                     sendButtonEvent(closest, true);
                     invalidate();
                     break;
@@ -430,6 +465,19 @@ public class TouchOverlayView extends View {
                     break;
                 }
 
+                // Two free fingers: inventory scrolling or PDA pinch-to-wheel.
+                if (itemDialogGestures() && mLookPointerId != -1 && mSecondDialogPointerId == -1
+                        && !mDialogDrag && mCurrentMouseButtonState == 0) {
+                    int first = event.findPointerIndex(mLookPointerId);
+                    if (first >= 0) {
+                        removeCallbacks(mStartDialogHold);
+                        mMenuGesture.reset();
+                        mLookMotion.reset();
+                        mSecondDialogPointerId = pointerId;
+                        mDialogWheel.begin(dialogWheelValue(event.getX(first), event.getY(first), x, y));
+                        break;
+                    }
+                }
                 // 3. Any touch not on a button or joystick is trackpad / camera look
                 if (mLookPointerId == -1) {
                     mLookPointerId = pointerId;
@@ -437,6 +485,9 @@ public class TouchOverlayView extends View {
                     mLastLookY = y;
                     mLookMotion.reset();
                     if (mMenuMode) mMenuGesture.begin(x, y, event.getEventTime(), 10f * getResources().getDisplayMetrics().density);
+                    if (itemDialogGestures() && mCurrentMouseButtonState == 0) {
+                        postDelayed(mStartDialogHold, 400);
+                    }
                     break;
                 }
                 break;
@@ -445,6 +496,17 @@ public class TouchOverlayView extends View {
             case MotionEvent.ACTION_MOVE: {
                 boolean redrawHud = false;
                 final float dragMargin = 28.0f * getResources().getDisplayMetrics().density;
+                if (mSecondDialogPointerId != -1) {
+                    int first = event.findPointerIndex(mLookPointerId);
+                    int second = event.findPointerIndex(mSecondDialogPointerId);
+                    if (first >= 0 && second >= 0) {
+                        float value = dialogWheelValue(event.getX(first), event.getY(first),
+                                event.getX(second), event.getY(second));
+                        int ticks = mDialogWheel.move(value, 28f * getResources().getDisplayMetrics().density);
+                        // The engine routes wheel events to the window under its cursor.
+                        if (ticks != 0) SDLActivity.onNativeMouse(0, MotionEvent.ACTION_SCROLL, 0f, ticks, false);
+                    }
+                }
                 for (int i = 0; i < event.getPointerCount(); i++) {
                     int pId = event.getPointerId(i);
                     float x = event.getX(i);
@@ -459,12 +521,14 @@ public class TouchOverlayView extends View {
 
                     // Update camera look / relative mouse motion
                     if (pId == mLookPointerId) {
+                        if (mSecondDialogPointerId != -1) continue;
                         // Suppress tiny menu tap jitter until a deliberate drag.
                         if (mMenuMode && !mMenuGesture.move(x, y)) {
                             mLastLookX = x;
                             mLastLookY = y;
                             continue;
                         }
+                        if (mMenuMode) removeCallbacks(mStartDialogHold);
                         float scale = MobileUiPolicy.pointerScale(mNativeMobileExperience, mMenuMode,
                                 mLookSensitivity, getHeight(), mSafeArea.height());
                         mLookMotion.add((x - mLastLookX) * scale, (y - mLastLookY) * scale * (!mMenuMode && mInvertLookY ? -1f : 1f));
@@ -517,9 +581,24 @@ public class TouchOverlayView extends View {
                     invalidate();
                 }
 
+                // Ending either finger ends the two-finger gesture, without a click.
+                if (mSecondDialogPointerId != -1
+                        && (pointerId == mLookPointerId || pointerId == mSecondDialogPointerId)) {
+                    mSecondDialogPointerId = -1;
+                    mLookPointerId = -1;
+                    mDialogWheel.reset();
+                    mLookMotion.reset();
+                    mMenuGesture.reset();
+                    removeCallbacks(mStartDialogHold);
+                    break;
+                }
+
                 // Release Look
                 if (pointerId == mLookPointerId) {
-                    if (mMenuMode && mCurrentMouseButtonState == 0 && mMenuGesture.isTap(event.getX(actionIndex), event.getY(actionIndex), event.getEventTime())) {
+                    removeCallbacks(mStartDialogHold);
+                    boolean wasDialogDrag = mDialogDrag;
+                    endDialogDrag();
+                    if (!wasDialogDrag && mMenuMode && mCurrentMouseButtonState == 0 && mMenuGesture.isTap(event.getX(actionIndex), event.getY(actionIndex), event.getEventTime())) {
                         SDLActivity.onNativeMouse(MotionEvent.BUTTON_PRIMARY, MotionEvent.ACTION_DOWN, 0, 0, true);
                         SDLActivity.onNativeMouse(0, MotionEvent.ACTION_UP, 0, 0, true);
                     }
@@ -550,6 +629,10 @@ public class TouchOverlayView extends View {
     }
 
     public void releaseAllInputs() {
+        removeCallbacks(mStartDialogHold);
+        endDialogDrag();
+        mSecondDialogPointerId = -1;
+        mDialogWheel.reset();
         mJoyPointerId = -1;
         mJoyTouchOffsetX = 0; mJoyTouchOffsetY = 0;
         mLookPointerId = -1;
@@ -627,7 +710,7 @@ public class TouchOverlayView extends View {
         }
         if (btn.isMouseLeft || btn.isMouseRight) {
             int mask = btn.isMouseLeft ? MotionEvent.BUTTON_PRIMARY : MotionEvent.BUTTON_SECONDARY;
-            boolean held = false;
+            boolean held = btn.isMouseLeft && mDialogDrag;
             for (TouchButton b : mButtons) {
                 if (b.isPressed && (btn.isMouseLeft ? b.isMouseLeft : b.isMouseRight)) {
                     held = true;
@@ -678,7 +761,9 @@ public class TouchOverlayView extends View {
         canvas.drawRoundRect(mModeBounds, round, round, mModePaint);
         mModeText.setTextSize(mModeBounds.height() * 0.36f);
         String label = mNativeMobileExperience
-                ? (mMenuMode ? "GAME HUD" : "MENU HUD") : (mMenuMode ? "PLAY" : "MENU");
+                ? (mMenuMode ? (mNativeContext == TouchMath.CONTEXT_INVENTORY ? "BAG / HUD"
+                        : mNativeContext == TouchMath.CONTEXT_PDA ? "PDA / HUD" : "GAME HUD") : "MENU HUD")
+                : (mMenuMode ? "PLAY" : "MENU");
         mModeText.setTextSize(MobileUiPolicy.fitText(mModeText.getTextSize(), mModeText.measureText(label), mModeBounds.width() * 0.85f));
         canvas.drawText(label, mModeBounds.centerX(), mModeBounds.centerY() - (mModeText.ascent() + mModeText.descent()) / 2f, mModeText);
     }

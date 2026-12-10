@@ -532,7 +532,7 @@ void CGamePersistent::OnFrame()
         const bool main_menu = !g_pGameLevel || !g_pGameLevel->bReady ||
             (m_pMainMenu && m_pMainMenu->IsActive());
         const bool dialog = game_ui && game_ui->TopInputReceiver();
-        PublishMobileTouchContext(main_menu ? 1 : (dialog ? 2 : 0));
+        PublishMobileTouchContext(main_menu ? 1 : (dialog ? game_ui->MobileTouchContext() : 0));
     }
 #endif
 

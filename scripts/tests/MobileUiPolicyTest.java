@@ -46,6 +46,20 @@ public final class MobileUiPolicyTest {
         gesture.begin(0, 0, 500, 10);
         check(!gesture.isTap(0, 0, 499));
         check(!gesture.isTap(20, 0, 550));
+        MobileUiPolicy.DialogWheel wheel = new MobileUiPolicy.DialogWheel();
+        check(wheel.move(100, 20) == 0);
+        wheel.begin(100);
+        check(wheel.move(109, 20) == 0);
+        check(wheel.move(121, 20) == 1);
+        check(wheel.move(99, 20) == -1);
+        check(wheel.move(300, 20) == 3);
+        check(wheel.move(300, 20) == 0);
+        check(wheel.move(Float.NaN, 20) == 0);
+        wheel.reset();
+        check(wheel.move(0, 20) == 0);
+        wheel.begin(50);
+        check(wheel.move(40, 0) == 0);
+        check(wheel.move(29, 20) == -1);
         System.out.println("Mobile interface policy: " + cases + " tests passed");
     }
 }

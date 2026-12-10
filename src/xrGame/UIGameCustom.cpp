@@ -51,6 +51,15 @@ CUIGameCustom::~CUIGameCustom()
     g_b_ClearGameCaptions = false;
 }
 
+int CUIGameCustom::MobileTouchContext()
+{
+    auto* top = TopInputReceiver();
+    if (!top) return 0;
+    if (ActorMenu && top == ActorMenu && ActorMenu->GetMenuMode() == mmInventory) return 3;
+    if (PdaMenu && top == PdaMenu) return 4;
+    return 2;
+}
+
 void CUIGameCustom::OnUIReset()
 {
     InventoryUtilities::DestroyShaders();

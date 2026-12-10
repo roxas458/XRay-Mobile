@@ -101,6 +101,8 @@ public:
     virtual void OnUIReset() override;
     IC CUIActorMenu& GetActorMenu() const { return *ActorMenu; }
     IC CUIPdaWnd& GetPdaMenu() const { return *PdaMenu; }
+    // Android touch contexts: 0 game, 2 dialog, 3 inventory, 4 PDA.
+    int MobileTouchContext();
     bool ShowActorMenu();
     void HideActorMenu();
     void UpdateActorMenu(); //Alundaio

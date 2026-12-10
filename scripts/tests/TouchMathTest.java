@@ -30,6 +30,14 @@ public final class TouchMathTest {
         check(TouchMath.context(1) == TouchMath.CONTEXT_MAIN_MENU);
         check(TouchMath.context(2) == TouchMath.CONTEXT_DIALOG);
         check(TouchMath.context(-1) == TouchMath.CONTEXT_GAME);
+        check(TouchMath.context(3) == TouchMath.CONTEXT_INVENTORY);
+        check(TouchMath.context(4) == TouchMath.CONTEXT_PDA);
+        check(TouchMath.context(5) == TouchMath.CONTEXT_GAME);
+        check(TouchMath.effectiveContext(3, false) == TouchMath.CONTEXT_DIALOG);
+        check(TouchMath.effectiveContext(4, false) == TouchMath.CONTEXT_DIALOG);
+        check(TouchMath.effectiveContext(3, true) == TouchMath.CONTEXT_INVENTORY);
+        check(TouchMath.effectiveContext(4, true) == TouchMath.CONTEXT_PDA);
+        check(!TouchMath.isItemDialog(TouchMath.CONTEXT_DIALOG));
         check(TouchMath.distanceSquared(3, 4, 0, 0) == 25f);
         check(TouchMath.distanceSquared(1, 1, 1, 1) == 0f);
         TouchMath.MotionAccumulator motion = new TouchMath.MotionAccumulator();

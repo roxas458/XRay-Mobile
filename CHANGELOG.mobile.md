@@ -1,5 +1,9 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.8.1 — Native Mobile Inventory & PDA
+
+- RC8.1 differentiates the inventory and PDA from generic dialogs via native JNI context IDs. Native Mobile Experience only: hold the free touch area for 400 ms to hold the primary mouse button at the current cursor, then move to drag; two free fingers scroll inventory lists vertically or map pinch sends wheel steps to the control under the cursor. Virtual controls retain priority. Context changes, cancellation, and layout rebuilds clear held input. The mode chip identifies inventory/PDA. Standard mode maps the new contexts back to the original dialog context. Original XML, font rendering, graphics, bindings and saved layouts are unchanged. Direct absolute touch, full native UI reflow and physical-device validation remain pending.
+
 ## 1.0.1-rc.8 — Native Mobile Experience
 
 - RC8 introduces an experimental, opt-in Native Mobile Experience checkbox in Controls, off by default and persisted in launcher preferences. When enabled it adds compact icon captions in gameplay and the layout editor, explicit menu/game HUD switch labels, and separate menu pointer sensitivity normalized to the usable screen height. Off keeps RC7.4 pointer scaling and icon-only skin; the chip fit clamp is a general safety fix. No changes to saved layouts, graphics, original inventory/PDA XML, game font rendering or absolute touch menu coordinates. Device testing and APK build pending.

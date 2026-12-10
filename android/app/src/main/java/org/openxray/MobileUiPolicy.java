@@ -65,6 +65,28 @@ final class MobileUiPolicy {
         return size * Math.min(1f, available / measured);
     }
 
+    /** Convert a two-finger gesture into discrete, bounded wheel steps. */
+    static final class DialogWheel {
+        private float previous, remainder;
+        private boolean active;
+        void begin(float value) {
+            active = Float.isFinite(value);
+            previous = value;
+            remainder = 0f;
+        }
+        int move(float value, float step) {
+            if (!active || !Float.isFinite(value) || !Float.isFinite(step) || step <= 0f) return 0;
+            float delta = value - previous;
+            previous = value;
+            if (!Float.isFinite(delta)) { remainder = 0f; return 0; }
+            remainder += delta;
+            int ticks = (int) (remainder / step);
+            remainder %= step;
+            return Math.max(-3, Math.min(3, ticks));
+        }
+        void reset() { active = false; remainder = 0f; }
+    }
+
     static final class MenuGesture {
         private float startX, startY, slop;
         private long startTime;
