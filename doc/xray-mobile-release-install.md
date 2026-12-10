@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC9.8 — Installation and testing
+# XRay-Mobile 1.0.1 RC9.8.1 — Installation and testing
 
 ## Requirements
 - Android 7.0+ (API 24+), ARM64 Android OS, OpenGL ES 3.0+.
@@ -114,3 +114,5 @@ RC9.6: back up saves before testing. In each campaign, test manual/quick/auto sa
 
 
 RC9.8: use the same game data, scene, settings and device for baseline and candidate. With diagnostics enabled, capture frame_trace.log and performance logs; record measured_fps, cadence_elapsed_ms, cadence_intervals, capped p95/p99 work times, PSS and thermal state. Note long gaps and crashes separately. Repeat each scenario at least three times; test interrupted touch gestures, pause/resume, old saves and level transitions for each title. No device performance results are prefilled.
+
+RC9.8.1: back up saves, install the new APK, then start SoC twice with the same game data and settings used for RC9.8. Verify main menu, new game and existing save loading. If a crash persists, export the complete logs. Optional missing dialog warnings may remain; report them along with any UI regressions.
