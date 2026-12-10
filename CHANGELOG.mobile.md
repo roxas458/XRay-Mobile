@@ -1,5 +1,13 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.9.8 — Final Performance Validation candidate
+
+- Report measured gameplay frame cadence (FPS, interval count and elapsed milliseconds) separately from CPU/render/wait work. Reset partial sampling windows during excluded gameplay states or long gaps; retain existing capped frame-time histograms. Extend host frame-metrics and source checks. No change to graphics quality, simulation budgets or FPS caps. Full engine build and physical-device benchmarks remain pending.
+
+## RC9.7 — Comprehensive Bug Fixes (targeted pass)
+
+- Reset virtual controls when a tracked touch pointer is missing from a MOVE event, and cancel a two-finger gesture when native wheel dispatch fails. Add regression source checks. This is a targeted input audit, not an exhaustive engine audit; full JNI, Android lifecycle and compilation validation remain pending. RC9.7 was not independently packaged.
+
 ## 1.0.1-rc.9.6 — Loading & Savegame Stability
 
 - RC9.6 adds Android same-directory temporary saves with checked writes, flush, fsync and atomic replacement before updating VFS metadata. Old saves are not truncated on a failed write or rename; existing headers, compression and extensions remain unchanged. Rejects oversized serialized saves before compression and validates outer chunk lengths, required chunks, spawn name/GUID framing and object packet sizes/IDs before world unload (preview checks the first object only). Removes unnecessary per-object stack allocation during load. Structural validation is not full semantic validation; original startup fallback behavior and spawn/GUID compatibility rules remain. Directory power-loss durability, full engine/Android compilation and real save regressions remain pending.
