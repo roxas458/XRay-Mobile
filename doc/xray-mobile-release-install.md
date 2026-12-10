@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC5.6 — Installation and testing
+# XRay-Mobile 1.0.1 RC6 — Installation and testing
 
 ## Requirements
 - Android 7.0+ (API 24+), ARM64 Android OS, OpenGL ES 3.0+.
@@ -43,3 +43,5 @@ RC5.4: verify sound debug overlay, inventory and server UI, loading an AI level,
 RC5.5: test the same saved scene with native resolution and the aspect-matched 720p option (Smooth 60 profile). Export logs after 5–10 minutes per run and compare [perf] work_avg, max, >=40ms, update_max, render_max and wait_max. Use -frametrace or -luatrace only for targeted diagnostics; leave them disabled for performance comparisons. Record device and in-game settings. Repeat new game, save/load, suspend/resume and inventory/menu tests. Do not mix versions when comparing results.
 
 RC5.6: check inventory, PDA, save/load menus and both horizontal/vertical scrollbars; compare performance with the same resolution/profile; export logs and confirm native engine log is present if the engine created it. Check NPC movement and map transitions in all three campaigns. Enable -force_flushlog for focused crash investigation only; normal logs are batched and the final buffered ordinary lines can be lost on abrupt termination.
+
+RC6: test binocular open/close, optical zoom +/- and reselect, plus PDA, map, contacts, inventory scrolling, dialogue choices, detector and flashlight in each supported campaign. Optional shortcuts are enabled through HUD Workshop; retain existing user layout settings. Test scene transitions and save/load, and compare the same scene FPS at identical graphics settings. If a custom key conflicts, inspect the Launcher log before changing bindings. No automatic APK publication.
