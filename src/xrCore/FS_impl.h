@@ -103,21 +103,27 @@ IC size_t IReaderBase<T>::find_chunk(u32 ID, bool* bCompressed)
 {
     FIND_CHUNK_AUTO_TIMER;
 
-    u32 dwType;
+    u32 dwType = 0;
     size_t dwSize = 0;
+    if (bCompressed)
+        *bCompressed = false;
 
-    bool success = false;
-
-    if (m_last_pos != 0)
+    const size_t length = impl().length();
+    constexpr size_t header_size = 2 * sizeof(u32);
+    auto read_header = [&]()
     {
-        impl().seek(m_last_pos);
+        const size_t pos = impl().tell();
+        if (pos > length || length - pos < header_size)
+            return false;
         dwType = r_u32();
         dwSize = r_u32();
-
-        if ((dwType & (~CFS_CompressMark)) == ID)
-        {
-            success = true;
-        }
+        return dwSize <= length - impl().tell();
+    };
+    bool success = false;
+    if (m_last_pos != 0 && m_last_pos <= length && length - m_last_pos >= header_size)
+    {
+        impl().seek(m_last_pos);
+        success = read_header() && (dwType & (~CFS_CompressMark)) == ID;
     }
 
     if (!success)
@@ -125,39 +131,27 @@ IC size_t IReaderBase<T>::find_chunk(u32 ID, bool* bCompressed)
         rewind();
         while (!eof())
         {
-            dwType = r_u32();
-            dwSize = r_u32();
+            if (!read_header())
+                break;
             if ((dwType & (~CFS_CompressMark)) == ID)
             {
                 success = true;
                 break;
             }
-            else
-            {
-                impl().advance(dwSize);
-            }
-        }
-
-        if (!success)
-        {
-            m_last_pos = 0;
-            return 0;
+            // Absolute seek avoids narrowing large chunk sizes to signed int.
+            impl().seek(impl().tell() + dwSize);
         }
     }
 
-    VERIFY(impl().tell() + dwSize <= impl().length());
-    if (bCompressed)
-        *bCompressed = dwType & CFS_CompressMark;
-
-    const size_t dwPos = impl().tell();
-    if (dwPos + dwSize < impl().length())
-    {
-        m_last_pos = dwPos + dwSize;
-    }
-    else
+    if (!success)
     {
         m_last_pos = 0;
+        return 0;
     }
+    if (bCompressed)
+        *bCompressed = dwType & CFS_CompressMark;
+    const size_t next = impl().tell() + dwSize;
+    m_last_pos = length - next >= header_size ? next : 0;
 
     return dwSize;
 }

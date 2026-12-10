@@ -36,7 +36,7 @@ void CSoundRender_CoreA::_initialize()
 
     if (!pDeviceList)
     {
-        VERIFY2(pDeviceList, "Probably incorrect initialization order. Make sure to call _initialize_devices_list() first.");
+        Log("! SOUND: OpenAL: No initialized device list.");
         bPresent = false;
         return;
     }
@@ -167,11 +167,11 @@ void CSoundRender_CoreA::_clear()
 
 void CSoundRender_CoreA::update_listener(const Fvector& P, const Fvector& D, const Fvector& N, const Fvector& R, float dt)
 {
-    inherited::update_listener(P, D, N, R, dt);
-
-    if (!pContext || !_valid(P) || !_valid(D) || !_valid(N) ||
-        D.square_magnitude() <= EPS_S * EPS_S || N.square_magnitude() <= EPS_S * EPS_S)
+    if (!pContext || !_valid(P) || !_valid(D) || !_valid(N) || !_valid(R) ||
+        D.square_magnitude() <= EPS_S * EPS_S || N.square_magnitude() <= EPS_S * EPS_S ||
+        !_valid(dt) || dt < 0.f)
         return;
+    inherited::update_listener(P, D, N, R, dt);
     const auto listener = Listener.ToRHS();
 
     A_CHK(alListener3f(AL_POSITION, listener.position.x, listener.position.y, listener.position.z));

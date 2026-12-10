@@ -100,6 +100,11 @@ inline void save(GLuint program, u32 driver, u32 source, bool separable)
     IWriter* writer = FS.w_open(path);
     if (!writer)
         return;
+    if (!writer->valid())
+    {
+        FS.w_close(writer);
+        return;
+    }
     writer->w_u32(magic);
     writer->w_u32(driver);
     writer->w_u32(source);

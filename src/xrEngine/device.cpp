@@ -877,7 +877,10 @@ void CRenderDevice::ProcessFrame()
     const u64 frequency = SDL_GetPerformanceFrequency();
     if (frequency)
     {
-        const double elapsed = double(SDL_GetPerformanceCounter() - frameCounterStart) / double(frequency);
+        const u64 frameCounterEnd = SDL_GetPerformanceCounter();
+        const double elapsed = frameCounterEnd >= frameCounterStart
+            ? double(frameCounterEnd - frameCounterStart) / double(frequency)
+            : 1.0 / double(targetFps);
         const double remaining = 1.0 / double(targetFps) - elapsed;
         if (remaining > 0)
         {
@@ -1053,7 +1056,7 @@ void CRenderDevice::FrameMove()
     dwTimeContinual = TimerMM.GetElapsed_ms() - app_inactive_time;
 
     fTimeDeltaReal = Timer.GetElapsed_sec();
-    if (!_valid(fTimeDeltaReal))
+    if (!_valid(fTimeDeltaReal) || fTimeDeltaReal <= 0.f)
         fTimeDeltaReal = EPS_S + EPS_S;
     Timer.Start(); // previous frame
 

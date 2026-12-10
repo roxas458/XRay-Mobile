@@ -1809,6 +1809,8 @@ CStreamReader* CLocatorAPI::rs_open(pcstr path, pcstr _fname) { return r_open_im
 IReader* CLocatorAPI::r_open(pcstr path, pcstr _fname) { return r_open_impl<IReader>(path, _fname); }
 void CLocatorAPI::r_close(IReader*& fs)
 {
+    if (!fs)
+        return;
     if (m_Flags.test(flDumpFileActivity))
         _unregister_open_file(fs);
 

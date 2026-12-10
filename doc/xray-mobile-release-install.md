@@ -73,3 +73,5 @@ RC6.12: compare grass-heavy scenes at identical camera, weather, density and gra
 RC6.13: compare first launch and repeat launch with identical settings; compare -noshadercache, cold and warm cache. Verify shader changes/mods, driver/backend switches and corrupt/truncated cache recovery in each title. New cache directory shaders_cache_oxr_v2 under game app data is disposable. Old cache is not used. No measured timings or native validation yet.
 
 RC6.14: verify repeated level loading, archive and loose-file/mod loading, save reload, transitions and long sessions for each game. Compare mapped memory/PSS and frame timing with identical settings; include logs for corrupted archive rejection or stream bounds failures. Native compilation and device tests pending.
+
+RC6.15: validate startup and repeat launch, archive/loose resources, malformed mods, low audio resources, pause/resume, level changes and extended gameplay. Compare frame-time samples and PSS on identical settings. Full native compile and trilogy device tests remain required before release.

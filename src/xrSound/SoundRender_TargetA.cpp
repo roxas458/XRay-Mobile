@@ -10,7 +10,15 @@ CSoundRender_TargetA::CSoundRender_TargetA()
 
 bool CSoundRender_TargetA::_initialize()
 {
-    A_CHK(alGenBuffers(sdef_target_count_submit, pBuffers));
+    // A weak device may run out of OpenAL buffers before sources.
+    // Probe both allocations without invoking debug-only fatal assertions.
+    alGetError();
+    alGenBuffers(sdef_target_count_submit, pBuffers);
+    if (alGetError() != AL_NO_ERROR)
+    {
+        _destroy();
+        return false;
+    }
     alGenSources(1, &pSource);
     const ALenum error = alGetError();
     if (AL_NO_ERROR == error)
@@ -29,9 +37,16 @@ bool CSoundRender_TargetA::_initialize()
 void CSoundRender_TargetA::_destroy()
 {
     // clean up target
-    if (alIsSource(pSource))
+    if (pSource && alIsSource(pSource))
         alDeleteSources(1, &pSource);
-    A_CHK(alDeleteBuffers(sdef_target_count_submit, pBuffers));
+    pSource = 0;
+    for (auto& buffer : pBuffers)
+    {
+        if (buffer && alIsBuffer(buffer))
+            alDeleteBuffers(1, &buffer);
+        buffer = 0;
+    }
+    alGetError();
 }
 
 void CSoundRender_TargetA::_restart()

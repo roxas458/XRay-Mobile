@@ -150,10 +150,12 @@ public:
     [[nodiscard]] auto get() const { return m_sources; }
     [[nodiscard]] auto length() const { return m_sources_lines; }
 
-    void compile(IReader* file, shader_options_holder& options)
+    bool compile(IReader* file, shader_options_holder& options)
     {
-        load_includes(file);
+        if (!load_includes(file, 0))
+            return false;
         apply_options(options);
+        return true;
     }
 
 private:
@@ -172,8 +174,13 @@ private:
 #endif
 
     // TODO: OGL: make ignore commented includes
-    void load_includes(IReader* file)
+    bool load_includes(IReader* file, unsigned depth)
     {
+        if (!file || depth >= 64)
+        {
+            Log("! Shader include missing or maximum nesting exceeded");
+            return false;
+        }
         cpcstr sourceData = static_cast<cpcstr>(file->pointer());
         const size_t dataLength = file->length();
 
@@ -251,10 +258,23 @@ private:
         {
             // Get filename of include directive
             str = strstr(str, "#include"); // Find the include directive
-            char* fn = strchr(str, '"') + 1; // Get filename, skip quotation
-            *str = '\0'; // Terminate previous source
-            str = strchr(fn, '"'); // Get end of filename path
-            *str = '\0'; // Terminate filename path
+            char* quote = strchr(str, '"');
+            char* line_end = strchr(str, '\n');
+            if (!quote || (line_end && quote >= line_end))
+            {
+                Log("! Invalid shader include directive");
+                return false;
+            }
+            char* fn = quote + 1;
+            char* closing = strchr(fn, '"');
+            if (!closing || closing == fn || (line_end && closing >= line_end))
+            {
+                Log("! Invalid shader include filename");
+                return false;
+            }
+            *str = '\0';
+            str = closing;
+            *str = '\0';
 
             // Create path to included shader
             strconcat(path, RImplementation.getShaderPath(), fn);
@@ -264,14 +284,21 @@ private:
 
             // Open and read file, recursively load includes
             IReader* R = FS.r_open(path);
-            R_ASSERT2(R, path);
-            load_includes(R);
+            if (!R)
+            {
+                Log("! Missing shader include:", path);
+                return false;
+            }
+            const bool loaded = load_includes(R, depth + 1);
             FS.r_close(R);
+            if (!loaded)
+                return false;
 
             // Add next source, skip quotation
             ++str;
             m_source.push_back(str);
         }
+        return true;
     }
 
     void apply_options(shader_options_holder& options)
@@ -642,7 +669,8 @@ HRESULT CRender::shader_compile(pcstr name, IReader* fs, pcstr pFunctionName,
     // Prepare source once, so cache identity includes the exact expanded
     // includes, GLES rewrites and all compiler options sent to the driver.
     shader_sources_manager sources;
-    sources.compile(fs, options);
+    if (!sources.compile(fs, options))
+        return E_FAIL;
 
     using namespace shader_binary_cache;
     const bool cache = GLAD_GL_ARB_separate_shader_objects && supported();

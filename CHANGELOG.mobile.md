@@ -1,5 +1,10 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.6.15 — Final Performance & Stability Optimization
+
+- RC6.15 audits previous changes and hardens chunk lookup against truncated headers, invalid sizes and signed seek narrowing; avoids registering null reader close. OpenAL target allocation now checks buffer failure and releases only valid handles, zeroes freed IDs, and validates listener inputs before updating shared state. Frame timing rejects nonpositive delta and avoids unsigned counter underflow without changing FPS targets. Shader preprocessing rejects missing/malformed includes and caps nesting; invalid cache writer is closed. Prior graphics and performance settings remain unchanged. No native build, device test, measured FPS or complete leak audit; disk-full cache write failures remain possible in the existing writer.
+- Manual-only build and disabled publication retained.
+
 ## 1.0.1-rc.6.14 — World Streaming & Memory Management
 
 - RC6.14 tracks full mapped lengths separately from logical file/window lengths, unmaps exact regions, bounds archive entries before mapping and uses checked LZO decompression, releases failed allocations, handles empty archive entries, null mapping failures and stream close. Stream reads use bounded windows within the logical file, do not remap at exact EOF, support checked forward/backward seeking, and assemble strings safely across windows. Debug stream build-copy uses bounded 64 KiB buffers rather than full-file allocations. No changes to original archive formats, graphics, gameplay, AI or level assets; no background streaming architecture, native build or measured RAM/loading improvements.
