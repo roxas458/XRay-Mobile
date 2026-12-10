@@ -144,6 +144,7 @@ bool CScriptThread::update()
     catch (...)
     {
         scriptEngine->current_thread(nullptr);
+        scriptEngine->script_log(LuaMessageType::Error, "Script thread failed: %s", m_script_name.c_str());
         m_active = false;
     }
     return m_active;
