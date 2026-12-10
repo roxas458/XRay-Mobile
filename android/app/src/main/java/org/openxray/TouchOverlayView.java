@@ -120,13 +120,6 @@ public class TouchOverlayView extends View {
     private final MobileUiPolicy.DialogWheel mDialogWheel = new MobileUiPolicy.DialogWheel();
     private int mSecondDialogPointerId = -1;
     private boolean mDialogDrag;
-    private final Runnable mStartDialogHold = () -> {
-        if (!mInputEnabled || !mInitialized || !itemDialogGestures() || mLookPointerId == -1
-                || mSecondDialogPointerId != -1 || mCurrentMouseButtonState != 0) return;
-        mDialogDrag = true;
-        mCurrentMouseButtonState = MotionEvent.BUTTON_PRIMARY;
-        SDLActivity.onNativeMouse(mCurrentMouseButtonState, MotionEvent.ACTION_DOWN, 0, 0, true);
-    };
     private final RectF mModeBounds = new RectF();
     private final Paint mModePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mModeText = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -149,6 +142,14 @@ public class TouchOverlayView extends View {
 
     // Artifact detector button (CoP/Clear Sky only — SoC has no detector slot).
     private boolean mDetectorEnabled = false;
+
+    private final Runnable mStartDialogHold = () -> {
+        if (!mInputEnabled || !mInitialized || !itemDialogGestures() || mLookPointerId == -1
+                || mSecondDialogPointerId != -1 || mCurrentMouseButtonState != 0) return;
+        mDialogDrag = true;
+        mCurrentMouseButtonState = MotionEvent.BUTTON_PRIMARY;
+        SDLActivity.onNativeMouse(mCurrentMouseButtonState, MotionEvent.ACTION_DOWN, 0, 0, true);
+    };
 
     /** Manual escape route stays available even if a mod does not report its UI. */
     public void setMenuMode(boolean menu) {
