@@ -79,52 +79,15 @@ public class TouchOverlayView extends View {
         }
 
         public boolean contains(float x, float y) {
-            return bounds.contains(x, y);
+            return TouchMath.insideCircle(x, y, cx, cy, radius);
         }
 
         public boolean containsWithMargin(float x, float y, float margin) {
-            return (x >= bounds.left - margin && x <= bounds.right + margin &&
-                    y >= bounds.top - margin && y <= bounds.bottom + margin);
+            return TouchMath.insideCircle(x, y, cx, cy, radius + Math.max(0f, margin));
         }
     }
 
-    private final Paint mBasePaint;
-    private final Paint mThumbPaint;
-    private final Paint mThumbDotPaint;
-
-    private final Paint mButtonPaint;
-    private final Paint mButtonStrokePaint;
-    private final Paint mButtonPressedPaint;
-
-    private final Paint mLkmPaint;
-    private final Paint mLkmStrokePaint;
-    private final Paint mLkmPressedPaint;
-
-    private final Paint mPkmPaint;
-    private final Paint mPkmStrokePaint;
-    private final Paint mPkmPressedPaint;
-
-    private final Paint mMedkitPaint;
-    private final Paint mMedkitStrokePaint;
-    private final Paint mMedkitPressedPaint;
-
-    private final Paint mBandagePaint;
-    private final Paint mBandageStrokePaint;
-    private final Paint mBandagePressedPaint;
-
-    private final Paint mQePaint;
-    private final Paint mQeStrokePaint;
-    private final Paint mQePressedPaint;
-
-    private final Paint mWeaponPaint;
-    private final Paint mWeaponStrokePaint;
-    private final Paint mWeaponPressedPaint;
-
-    private final Paint mDetectorPaint;
-    private final Paint mDetectorStrokePaint;
-    private final Paint mDetectorPressedPaint;
-
-    private final Paint mTextPaint;
+    private final TouchHudSkin mSkin = new TouchHudSkin();
 
     // Joystick state
     private float mJoyBaseX = 0;
@@ -222,148 +185,11 @@ public class TouchOverlayView extends View {
     public TouchOverlayView(Context context) {
         super(context);
 
-        mBasePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mBasePaint.setStyle(Paint.Style.STROKE);
-        mBasePaint.setStrokeWidth(5);
-
-        mThumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mThumbPaint.setStyle(Paint.Style.FILL);
-
-        mThumbDotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mThumbDotPaint.setStyle(Paint.Style.FILL);
-
-        // Default buttons
-        mButtonPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mButtonPaint.setStyle(Paint.Style.FILL);
-        mButtonStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mButtonStrokePaint.setStyle(Paint.Style.STROKE);
-        mButtonStrokePaint.setStrokeWidth(3);
-        mButtonPressedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mButtonPressedPaint.setStyle(Paint.Style.FILL);
-
-        // LMB
-        mLkmPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mLkmPaint.setStyle(Paint.Style.FILL);
-        mLkmStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mLkmStrokePaint.setStyle(Paint.Style.STROKE);
-        mLkmStrokePaint.setStrokeWidth(5);
-        mLkmPressedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mLkmPressedPaint.setStyle(Paint.Style.FILL);
-
-        // RMB
-        mPkmPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mPkmPaint.setStyle(Paint.Style.FILL);
-        mPkmStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mPkmStrokePaint.setStyle(Paint.Style.STROKE);
-        mPkmStrokePaint.setStrokeWidth(5);
-        mPkmPressedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mPkmPressedPaint.setStyle(Paint.Style.FILL);
-
-        // Medkit (Red/Coral)
-        mMedkitPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mMedkitPaint.setStyle(Paint.Style.FILL);
-        mMedkitStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mMedkitStrokePaint.setStyle(Paint.Style.STROKE);
-        mMedkitStrokePaint.setStrokeWidth(4);
-        mMedkitPressedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mMedkitPressedPaint.setStyle(Paint.Style.FILL);
-
-        // Bandage (Teal/Cyan)
-        mBandagePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mBandagePaint.setStyle(Paint.Style.FILL);
-        mBandageStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mBandageStrokePaint.setStyle(Paint.Style.STROKE);
-        mBandageStrokePaint.setStrokeWidth(4);
-        mBandagePressedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mBandagePressedPaint.setStyle(Paint.Style.FILL);
-
-        // Q/E (Purple/Violet)
-        mQePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mQePaint.setStyle(Paint.Style.FILL);
-        mQeStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mQeStrokePaint.setStyle(Paint.Style.STROKE);
-        mQeStrokePaint.setStrokeWidth(4);
-        mQePressedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mQePressedPaint.setStyle(Paint.Style.FILL);
-
-        // Weapon (Amber/Charcoal)
-        mWeaponPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mWeaponPaint.setStyle(Paint.Style.FILL);
-        mWeaponStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mWeaponStrokePaint.setStyle(Paint.Style.STROKE);
-        mWeaponStrokePaint.setStrokeWidth(3);
-        mWeaponPressedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mWeaponPressedPaint.setStyle(Paint.Style.FILL);
-
-        // Detector (Lime Green / Dark Olive)
-        mDetectorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mDetectorPaint.setStyle(Paint.Style.FILL);
-        mDetectorStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mDetectorStrokePaint.setStyle(Paint.Style.STROKE);
-        mDetectorStrokePaint.setStrokeWidth(3);
-        mDetectorPressedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mDetectorPressedPaint.setStyle(Paint.Style.FILL);
-
-        mTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mTextPaint.setTextAlign(Paint.Align.CENTER);
-        mTextPaint.setTypeface(Typeface.DEFAULT_BOLD);
-        mTextPaint.setShadowLayer(1.5f, 0f, 1f, Color.BLACK);
         mModeText.setTextAlign(Paint.Align.CENTER);
         mModeText.setTypeface(Typeface.DEFAULT_BOLD);
         mModeText.setColor(Color.WHITE);
         mModePaint.setColor(Color.argb(230, 29, 34, 30));
 
-        updatePaints();
-    }
-
-    private void updatePaints() {
-        int a = (int) (mOverlayAlpha * 255);
-
-        mBasePaint.setColor(Color.argb((int) (a * 0.45f), 255, 255, 255));
-        mThumbPaint.setColor(Color.argb((int) (a * 0.55f), 255, 255, 255));
-        mThumbDotPaint.setColor(Color.argb((int) (a * 0.90f), 255, 255, 255));
-
-        // Default buttons
-        mButtonPaint.setColor(Color.argb((int) (a * 0.65f), 27, 35, 29));
-        mButtonStrokePaint.setColor(Color.argb((int) (a * 0.85f), 202, 195, 151));
-        mButtonPressedPaint.setColor(Color.argb((int) (a * 0.85f), 220, 130, 25));
-
-        // LMB (Fire / Primary Action - Amber Orange)
-        mLkmPaint.setColor(Color.argb((int) (a * 0.60f), 65, 38, 12));
-        mLkmStrokePaint.setColor(Color.argb((int) (a * 0.95f), 255, 160, 20));
-        mLkmPressedPaint.setColor(Color.argb((int) (a * 0.95f), 255, 140, 0));
-
-        // RMB (Aim / Secondary Action - Cyan Blue)
-        mPkmPaint.setColor(Color.argb((int) (a * 0.60f), 12, 45, 65));
-        mPkmStrokePaint.setColor(Color.argb((int) (a * 0.95f), 0, 195, 225));
-        mPkmPressedPaint.setColor(Color.argb((int) (a * 0.95f), 0, 180, 220));
-
-        // Medkit (Crimson Red / Salmon)
-        mMedkitPaint.setColor(Color.argb((int) (a * 0.65f), 75, 15, 15));
-        mMedkitStrokePaint.setColor(Color.argb((int) (a * 0.95f), 255, 65, 65));
-        mMedkitPressedPaint.setColor(Color.argb((int) (a * 0.95f), 230, 30, 30));
-
-        // Bandage (Teal / Cyan)
-        mBandagePaint.setColor(Color.argb((int) (a * 0.65f), 15, 60, 55));
-        mBandageStrokePaint.setColor(Color.argb((int) (a * 0.95f), 45, 215, 180));
-        mBandagePressedPaint.setColor(Color.argb((int) (a * 0.95f), 20, 190, 155));
-
-        // Q/E (Purple / Indigo)
-        mQePaint.setColor(Color.argb((int) (a * 0.60f), 48, 25, 65));
-        mQeStrokePaint.setColor(Color.argb((int) (a * 0.95f), 180, 105, 245));
-        mQePressedPaint.setColor(Color.argb((int) (a * 0.95f), 160, 80, 230));
-
-        // Weapons (Deep Charcoal / Amber Border)
-        mWeaponPaint.setColor(Color.argb((int) (a * 0.55f), 24, 24, 28));
-        mWeaponStrokePaint.setColor(Color.argb((int) (a * 0.85f), 240, 170, 40));
-        mWeaponPressedPaint.setColor(Color.argb((int) (a * 0.90f), 220, 140, 20));
-
-        // Detector (Dark Olive / Lime Border)
-        mDetectorPaint.setColor(Color.argb((int) (a * 0.55f), 30, 55, 20));
-        mDetectorStrokePaint.setColor(Color.argb((int) (a * 0.90f), 150, 230, 60));
-        mDetectorPressedPaint.setColor(Color.argb((int) (a * 0.90f), 120, 200, 40));
-
-        mTextPaint.setColor(Color.argb((int) (a * 0.95f), 255, 255, 255));
     }
 
     @Override
@@ -386,7 +212,6 @@ public class TouchOverlayView extends View {
 
     public void setOverlayAlpha(float alpha) {
         this.mOverlayAlpha = Math.max(0.1f, Math.min(1.0f, alpha));
-        updatePaints();
         invalidate();
     }
 
@@ -809,82 +634,18 @@ public class TouchOverlayView extends View {
         super.onDraw(canvas);
         if (!mInitialized) return;
 
-        // 1. Draw Movement Joystick only in gameplay mode.
         if (!mMenuMode) {
-            int baseAlpha = mBasePaint.getAlpha(), thumbAlpha = mThumbPaint.getAlpha(), dotAlpha = mThumbDotPaint.getAlpha();
-            mBasePaint.setAlpha(Math.round(baseAlpha * mJoyOpacity));
-            mThumbPaint.setAlpha(Math.round(thumbAlpha * mJoyOpacity));
-            mThumbDotPaint.setAlpha(Math.round(dotAlpha * mJoyOpacity));
-            canvas.drawCircle(mJoyBaseX, mJoyBaseY, mJoyRadius, mBasePaint);
-            canvas.drawCircle(mJoyThumbX, mJoyThumbY, mJoyRadius * 0.45f, mThumbPaint);
-            canvas.drawCircle(mJoyThumbX, mJoyThumbY, mJoyRadius * 0.15f, mThumbDotPaint);
-            mBasePaint.setAlpha(baseAlpha); mThumbPaint.setAlpha(thumbAlpha); mThumbDotPaint.setAlpha(dotAlpha);
+            mSkin.drawJoystick(canvas, mJoyBaseX, mJoyBaseY, mJoyThumbX, mJoyThumbY,
+                    mJoyRadius, mOverlayAlpha * mJoyOpacity, mJoyActive);
         }
-
-        // 2. Draw Touch Buttons
         for (TouchButton btn : mButtons) {
-            float cornerRadius = btn.bounds.width() * 0.28f;
-
-            Paint fillPaint;
-            Paint strokePaint;
-
-            switch (btn.buttonType) {
-                case TYPE_LMB:
-                    fillPaint = btn.isPressed ? mLkmPressedPaint : mLkmPaint;
-                    strokePaint = mLkmStrokePaint;
-                    break;
-                case TYPE_RMB:
-                    fillPaint = btn.isPressed ? mPkmPressedPaint : mPkmPaint;
-                    strokePaint = mPkmStrokePaint;
-                    break;
-                case TYPE_MEDKIT:
-                    fillPaint = btn.isPressed ? mMedkitPressedPaint : mMedkitPaint;
-                    strokePaint = mMedkitStrokePaint;
-                    break;
-                case TYPE_BANDAGE:
-                    fillPaint = btn.isPressed ? mBandagePressedPaint : mBandagePaint;
-                    strokePaint = mBandageStrokePaint;
-                    break;
-                case TYPE_QE:
-                    fillPaint = btn.isPressed ? mQePressedPaint : mQePaint;
-                    strokePaint = mQeStrokePaint;
-                    break;
-                case TYPE_WEAPON:
-                    fillPaint = btn.isPressed ? mWeaponPressedPaint : mWeaponPaint;
-                    strokePaint = mWeaponStrokePaint;
-                    break;
-                case TYPE_DETECTOR:
-                    fillPaint = btn.isPressed ? mDetectorPressedPaint : mDetectorPaint;
-                    strokePaint = mDetectorStrokePaint;
-                    break;
-                default:
-                    fillPaint = btn.isPressed ? mButtonPressedPaint : mButtonPaint;
-                    strokePaint = mButtonStrokePaint;
-                    break;
-            }
-
-            int fillAlpha = fillPaint.getAlpha(), strokeAlpha = strokePaint.getAlpha(), textAlpha = mTextPaint.getAlpha();
-            float opacity = btn.isPressed ? 1f : btn.opacity;
-            fillPaint.setAlpha(Math.round(fillAlpha * opacity));
-            strokePaint.setAlpha(Math.round(strokeAlpha * opacity));
-            mTextPaint.setAlpha(Math.round(textAlpha * opacity));
-            // Fill
-            canvas.drawRoundRect(btn.bounds, cornerRadius, cornerRadius, fillPaint);
-            // Stroke
-            canvas.drawRoundRect(btn.bounds, cornerRadius, cornerRadius, strokePaint);
-
-            // Text Label
-            float fontSize = btn.bounds.height() * (btn.label.length() > 6 ? 0.22f : (btn.label.length() > 4 ? 0.26f : (btn.label.length() > 2 ? 0.32f : 0.40f)));
-            mTextPaint.setTextSize(fontSize);
-            float measured = mTextPaint.measureText(btn.label);
-            mTextPaint.setTextSize(MobileUiPolicy.fitText(fontSize, measured, btn.bounds.width() * 0.85f));
-
-            float textY = btn.bounds.centerY() - ((mTextPaint.descent() + mTextPaint.ascent()) / 2);
-            canvas.drawText(btn.label, btn.bounds.centerX(), textY, mTextPaint);
-            fillPaint.setAlpha(fillAlpha); strokePaint.setAlpha(strokeAlpha); mTextPaint.setAlpha(textAlpha);
+            mSkin.drawButton(canvas, btn.id, btn.label, btn.cx, btn.cy, btn.radius,
+                    mOverlayAlpha * btn.opacity, btn.isPressed, false);
         }
         // Draw above virtual controls so this escape route is always visible.
-        float round = mModeBounds.height() * 0.22f;
+        float round = mModeBounds.height() * 0.5f;
+        mModePaint.setAlpha(Math.round(180 * mOverlayAlpha));
+        mModeText.setAlpha(Math.round(235 * mOverlayAlpha));
         canvas.drawRoundRect(mModeBounds, round, round, mModePaint);
         mModeText.setTextSize(mModeBounds.height() * 0.36f);
         String label = mMenuMode ? "PLAY" : "MENU";

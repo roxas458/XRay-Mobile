@@ -13,6 +13,12 @@ final class TouchMath {
         return Math.max(min, Math.min(max, value));
     }
 
+    static boolean insideCircle(float x, float y, float cx, float cy, float radius) {
+        if (!(radius > 0f) || !Float.isFinite(radius)) return false;
+        float dx = (x - cx) / radius, dy = (y - cy) / radius;
+        return dx * dx + dy * dy <= 1f;
+    }
+
     static boolean direction(float axis, float deadzone, boolean held) {
         float threshold = clamp(deadzone, 0.1f, 0.4f, 0.25f) * (held ? 0.75f : 1f);
         return axis > threshold;

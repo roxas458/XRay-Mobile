@@ -1,4 +1,4 @@
-# XRay-Mobile 1.0.1 RC7.2 — Prebuild Stability Audit
+# XRay-Mobile 1.0.1 RC7.3 — Complete Touch Controls Redesign
 
 Unofficial native Android development fork of Eternal-Entropia/openxray-android, based on OpenXRay; credit to the upstream developers. Not affiliated with GSC Game World.
 
@@ -55,3 +55,5 @@ RC7 consolidates RC5–RC6.15 into a manual validation candidate. Fixes stale CI
 RC7.1 adds an optional Show FPS counter checkbox in Engine (off by default), saves the choice, applies native rs_fps after user.ltx and uses existing measured engine FPS, not the configured cap. Mobile counter is right-aligned near the top edge with resolution-relative sizing. Full stats and logging are independent. Console rs_fps on/off remains usable during a session; launcher choice is reapplied at next launch. Native compilation and on-device HUD positioning remain unverified.
 
 RC7.2 replaces fixed shader option/name arrays with dynamic strings, serializes the diagnostic open-file registry with one shared mutex (logs outside lock, snapshot for dumps), and recognizes FPS launch flags at argument boundaries including end of command line. These are targeted source fixes, not proof of bug-free runtime. Graphics, FPS defaults and manual development workflow remain unchanged.
+
+RC7.3 replaces colored rounded-square controls with a shared lightweight circular Canvas skin, monochrome vector pictograms, muted warm highlights, transparent concentric movement stick and a pill-shaped menu switch. Round hit testing is shared by the editor and runtime; held inputs retain margin. Modern default positions leave the center and upper-right more open. Classic, Minimal, Full and mirrored layouts remain optional; saved custom positions, visibility, opacity, profiles, key bindings and gesture handling are preserved. No new context-sensitive gameplay actions or true analog movement; native Android visual/input validation pending.

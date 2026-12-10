@@ -50,7 +50,7 @@ public class ControlLayoutEditorActivity extends AppCompatActivity {
         mBtnReset.setOnClickListener(v -> {
             new AlertDialog.Builder(this)
                 .setTitle("Reset to Defaults?")
-                .setMessage("All on-screen buttons and joystick will be restored to their original positions.")
+                .setMessage("All on-screen buttons and joystick will be restored to the new Modern layout.")
                 .setPositiveButton("Reset", (dialog, which) -> {
                     mEditorView.resetToDefaults();
                     Toast.makeText(this, "Layout reset to defaults", Toast.LENGTH_SHORT).show();
@@ -69,12 +69,12 @@ public class ControlLayoutEditorActivity extends AppCompatActivity {
     }
 
     private void showPresets() {
-        String[] labels = {"Balanced / two thumbs", "Full HUD / all buttons", "Left-handed / mirrored", "Load saved profile", "Save draft as profile"};
-        String[] ids = {"balanced", "full", "left"};
+        String[] labels = {"Modern / two thumbs", "Classic / original positions", "Minimal / less clutter", "Full HUD / all buttons", "Left-handed / mirrored", "Load saved profile", "Save draft as profile"};
+        String[] ids = {"modern", "classic", "minimal", "full", "left"};
         new AlertDialog.Builder(this).setTitle("Replace current draft with preset")
                 .setItems(labels, (dialog, index) -> {
                     if (index < ids.length) mEditorView.setLayoutData(TouchLayoutConfig.preset(ids[index]));
-                    else showProfileSlots(index == 4);
+                    else showProfileSlots(index == ids.length + 1);
                 })
                 .setNegativeButton("Cancel", null).show();
     }

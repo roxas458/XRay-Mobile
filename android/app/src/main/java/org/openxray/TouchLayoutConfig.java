@@ -70,7 +70,7 @@ public class TouchLayoutConfig {
     /**
      * Default positions calculated proportionally for landscape screens.
      */
-    public static LayoutData getDefaultLayout() {
+    private static LayoutData classicLayout() {
         LayoutData ld = new LayoutData();
 
         // 1. Movement Joystick
@@ -143,9 +143,42 @@ public class TouchLayoutConfig {
         return ld;
     }
 
+    public static LayoutData getDefaultLayout() {
+        LayoutData ld = classicLayout();
+        ld.joyRelX = .13f;
+        ld.joyRelY = .76f;
+        ld.joyRelRadius = .135f;
+        ld.joyOpacity = .85f;
+        place(ld, "lmb_main", .92f, .66f, .095f);
+        place(ld, "rmb_main", .82f, .64f, .073f);
+        place(ld, "r", .93f, .40f, .060f);
+        place(ld, "f", .84f, .42f, .066f);
+        place(ld, "jump", .93f, .87f, .064f);
+        place(ld, "crouch", .84f, .87f, .064f);
+        place(ld, "sprint", .25f, .77f, .060f);
+        place(ld, "medkit", .27f, .52f, .050f);
+        place(ld, "bandage", .34f, .52f, .050f);
+        // Keep the central view open; reserve the upper right for native FPS.
+        place(ld, "inv", .34f, .10f, .050f);
+        place(ld, "pda", .42f, .10f, .050f);
+        place(ld, "torch", .50f, .10f, .050f);
+        place(ld, "detector", .58f, .10f, .050f);
+        for (int i = 1; i <= 6; i++)
+            place(ld, "wpn_" + i, .32f + (i - 1) * .075f, .92f, .045f);
+        return ld;
+    }
+
+    private static void place(LayoutData layout, String id, float x, float y, float radius) {
+        ButtonPos b = layout.buttons.get(id);
+        b.relX = x; b.relY = y; b.relRadius = radius;
+    }
+
     public static LayoutData preset(String name) {
-        LayoutData ld = getDefaultLayout();
-        if ("full".equals(name)) {
+        LayoutData ld = "classic".equals(name) ? classicLayout() : getDefaultLayout();
+        if ("minimal".equals(name)) {
+            for (String id : new String[]{"zoom_in", "zoom_out", "menu_scroll_up", "menu_scroll_down"})
+                ld.buttons.get(id).enabled = false;
+        } else if ("full".equals(name)) {
             for (ButtonPos bp : ld.buttons.values()) bp.enabled = true;
         } else if ("left".equals(name)) {
             ld.joyRelX = 1f - ld.joyRelX;

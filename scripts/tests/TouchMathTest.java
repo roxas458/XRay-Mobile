@@ -21,6 +21,11 @@ public final class TouchMathTest {
         check(TouchMath.updateMask(1, 2, true) == 3);
         check(TouchMath.updateMask(3, 1, false) == 2);
         check(TouchMath.updateMask(1, 1, true) == 1);
+        check(TouchMath.insideCircle(10, 10, 10, 10, 5));
+        check(TouchMath.insideCircle(15, 10, 10, 10, 5));
+        check(!TouchMath.insideCircle(15, 15, 10, 10, 5));
+        check(!TouchMath.insideCircle(10, 10, 10, 10, 0));
+        check(!TouchMath.insideCircle(Float.NaN, 10, 10, 10, 5));
         TouchMath.MotionAccumulator motion = new TouchMath.MotionAccumulator();
         motion.add(.5f, -.5f);
         check(motion.takeX() == 0 && motion.takeY() == 0);

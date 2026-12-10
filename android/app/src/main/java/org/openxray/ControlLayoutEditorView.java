@@ -18,15 +18,10 @@ import java.util.Map;
 public class ControlLayoutEditorView extends View {
 
     private TouchLayoutConfig.LayoutData mLayout;
+    private final TouchHudSkin mSkin = new TouchHudSkin();
 
     private final Paint mGridPaint;
-    private final Paint mJoyBasePaint;
-    private final Paint mJoyThumbPaint;
-
-    private final Paint mButtonPaint;
-    private final Paint mButtonStrokePaint;
     private final Paint mHighlightStrokePaint;
-    private final Paint mTextPaint;
     private final Paint mInfoBadgePaint;
     private final Paint mInfoTextPaint;
 
@@ -37,7 +32,6 @@ public class ControlLayoutEditorView extends View {
     private float mTouchOffsetX = 0;
     private float mTouchOffsetY = 0;
 
-    private final RectF mTempRect = new RectF();
     private String mSelectedButtonName = null;
     private String mSelectedId;
     private boolean mMenuPreview;
@@ -61,33 +55,10 @@ public class ControlLayoutEditorView extends View {
         mGridPaint.setStrokeWidth(1.5f);
         mGridPaint.setPathEffect(new DashPathEffect(new float[]{8, 8}, 0));
 
-        mJoyBasePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mJoyBasePaint.setColor(Color.argb(120, 255, 255, 255));
-        mJoyBasePaint.setStyle(Paint.Style.STROKE);
-        mJoyBasePaint.setStrokeWidth(4);
-
-        mJoyThumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mJoyThumbPaint.setColor(Color.argb(140, 255, 255, 255));
-        mJoyThumbPaint.setStyle(Paint.Style.FILL);
-
-        mButtonPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mButtonPaint.setColor(Color.argb(180, 35, 35, 40));
-        mButtonPaint.setStyle(Paint.Style.FILL);
-
-        mButtonStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mButtonStrokePaint.setColor(Color.argb(200, 200, 200, 200));
-        mButtonStrokePaint.setStyle(Paint.Style.STROKE);
-        mButtonStrokePaint.setStrokeWidth(3);
-
         mHighlightStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mHighlightStrokePaint.setColor(Color.argb(255, 255, 185, 20)); // Vivid Gold/Amber
         mHighlightStrokePaint.setStyle(Paint.Style.STROKE);
         mHighlightStrokePaint.setStrokeWidth(6);
-
-        mTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mTextPaint.setColor(Color.WHITE);
-        mTextPaint.setTextAlign(Paint.Align.CENTER);
-        mTextPaint.setTypeface(Typeface.DEFAULT_BOLD);
 
         mInfoBadgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mInfoBadgePaint.setColor(Color.argb(220, 20, 20, 22));
@@ -155,7 +126,7 @@ public class ControlLayoutEditorView extends View {
                     float bx = Math.max(br, Math.min(w - br, bp.relX * w));
                     float by = Math.max(br, Math.min(h - br, bp.relY * h));
 
-                    if (Math.abs(x - bx) <= br && Math.abs(y - by) <= br) {
+                    if (TouchMath.insideCircle(x, y, bx, by, br)) {
                         mDraggedId = entry.getKey();
                         mTouchOffsetX = x - bx;
                         mTouchOffsetY = y - by;
@@ -170,9 +141,9 @@ public class ControlLayoutEditorView extends View {
                 }
 
                 // 2. Check if hit joystick
-                float jx = mLayout.joyRelX * w;
-                float jy = mLayout.joyRelY * h;
                 float jr = mLayout.joyRelRadius * h;
+                float jx = Math.max(jr, Math.min(w - jr, mLayout.joyRelX * w));
+                float jy = Math.max(jr, Math.min(h - jr, mLayout.joyRelY * h));
                 float jDist = (float) Math.hypot(x - jx, y - jy);
                 if (!mMenuPreview && jDist <= jr * 1.25f) {
                     mDraggingJoy = true;
@@ -323,13 +294,7 @@ public class ControlLayoutEditorView extends View {
         float jr = mLayout.joyRelRadius * h;
         float jx = Math.max(jr, Math.min(w - jr, mLayout.joyRelX * w));
         float jy = Math.max(jr, Math.min(h - jr, mLayout.joyRelY * h));
-        canvas.drawCircle(jx, jy, jr, mDraggingJoy ? mHighlightStrokePaint : mJoyBasePaint);
-        canvas.drawCircle(jx, jy, jr * 0.45f, mJoyThumbPaint);
-
-        mTextPaint.setTextSize(jr * 0.28f);
-        float joyTextY = jy - ((mTextPaint.descent() + mTextPaint.ascent()) / 2);
-        canvas.drawText("MOVE", jx, joyTextY, mTextPaint);
-
+        mSkin.drawJoystick(canvas, jx, jy, jx, jy, jr, mLayout.joyOpacity, mDraggingJoy);
         }
         // 3. Draw All Buttons
         for (Map.Entry<String, TouchLayoutConfig.ButtonPos> entry : mLayout.buttons.entrySet()) {
@@ -340,51 +305,8 @@ public class ControlLayoutEditorView extends View {
             float br = bp.radius() * h;
             float bx = Math.max(br, Math.min(w - br, bp.relX * w));
             float by = Math.max(br, Math.min(h - br, bp.relY * h));
-            mTempRect.set(bx - br, by - br, bx + br, by + br);
-
-            boolean isSelected = id.equals(mSelectedId);
-            float cornerRadius = br * 0.56f;
-
-            // Set specific colors for button categories
-            if ("lmb_main".equals(id) || "lmb_left".equals(id)) {
-                mButtonPaint.setColor(Color.argb(180, 65, 38, 12));
-                mButtonStrokePaint.setColor(Color.argb(240, 255, 160, 20));
-            } else if ("rmb_main".equals(id)) {
-                mButtonPaint.setColor(Color.argb(180, 12, 45, 65));
-                mButtonStrokePaint.setColor(Color.argb(240, 0, 195, 225));
-            } else if ("medkit".equals(id)) {
-                mButtonPaint.setColor(Color.argb(190, 75, 15, 15));
-                mButtonStrokePaint.setColor(Color.argb(240, 255, 65, 65));
-            } else if ("bandage".equals(id)) {
-                mButtonPaint.setColor(Color.argb(190, 15, 60, 55));
-                mButtonStrokePaint.setColor(Color.argb(240, 45, 215, 180));
-            } else if ("q".equals(id) || "e".equals(id)) {
-                mButtonPaint.setColor(Color.argb(190, 48, 25, 65));
-                mButtonStrokePaint.setColor(Color.argb(240, 180, 105, 245));
-            } else if (id.startsWith("wpn_") || "ammo".equals(id) || "gl".equals(id)) {
-                mButtonPaint.setColor(Color.argb(190, 24, 24, 28));
-                mButtonStrokePaint.setColor(Color.argb(220, 240, 170, 40));
-            } else if ("detector".equals(id)) {
-                mButtonPaint.setColor(Color.argb(190, 30, 55, 20));
-                mButtonStrokePaint.setColor(Color.argb(240, 150, 230, 60));
-            } else {
-                mButtonPaint.setColor(Color.argb(170, 30, 30, 30));
-                mButtonStrokePaint.setColor(Color.argb(200, 200, 200, 200));
-            }
-
-            float opacity = bp.enabled ? bp.opacity : .18f;
-            mButtonPaint.setAlpha(Math.round(mButtonPaint.getAlpha() * opacity));
-            mButtonStrokePaint.setAlpha(Math.round(mButtonStrokePaint.getAlpha() * opacity));
-            canvas.drawRoundRect(mTempRect, cornerRadius, cornerRadius, mButtonPaint);
-            canvas.drawRoundRect(mTempRect, cornerRadius, cornerRadius, isSelected ? mHighlightStrokePaint : mButtonStrokePaint);
-
-            String shortLabel = getButtonShortLabel(id);
-            float fontSize = br * (shortLabel.length() > 4 ? 0.45f : (shortLabel.length() > 2 ? 0.60f : 0.80f));
-            mTextPaint.setTextSize(fontSize);
-            float textY = by - ((mTextPaint.descent() + mTextPaint.ascent()) / 2);
-            mTextPaint.setAlpha(bp.enabled ? Math.round(255 * bp.opacity) : 90);
-            canvas.drawText(shortLabel, bx, textY, mTextPaint);
-            mTextPaint.setAlpha(255);
+            mSkin.drawButton(canvas, id, getButtonShortLabel(id), bx, by, br,
+                    bp.enabled ? bp.opacity : .18f, false, id.equals(mSelectedId));
         }
 
         // 4. Draw Selected Badge Info at top center

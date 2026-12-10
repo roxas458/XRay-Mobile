@@ -1,5 +1,9 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.7.3 — Complete Touch Controls Redesign
+
+- RC7.3 replaces colored rounded-square controls with a shared lightweight circular Canvas skin, monochrome vector pictograms, muted warm highlights, transparent concentric movement stick and a pill-shaped menu switch. Round hit testing is shared by the editor and runtime; held inputs retain margin. Modern default positions leave the center and upper-right more open. Classic, Minimal, Full and mirrored layouts remain optional; saved custom positions, visibility, opacity, profiles, key bindings and gesture handling are preserved. No new context-sensitive gameplay actions or true analog movement; native Android visual/input validation pending.
+
 ## 1.0.1-rc.7.2 — Prebuild Stability Audit
 
 - RC7.2 replaces fixed shader option/name arrays with dynamic strings, serializes the diagnostic open-file registry with one shared mutex (logs outside lock, snapshot for dumps), and recognizes FPS launch flags at argument boundaries including end of command line. These are targeted source fixes, not proof of bug-free runtime. Graphics, FPS defaults and manual development workflow remain unchanged.

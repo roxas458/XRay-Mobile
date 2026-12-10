@@ -20,8 +20,9 @@ class TouchWorkshopTests(unittest.TestCase):
         self.assertEqual(self.overlay.count("if (pos == null || !pos.enabled) return;"), 2)
         self.assertEqual(self.overlay.count("pos.radius() * mSafeArea.height()"), 2)
     def test_opacity_runtime(self):
-        self.assertIn("btn.isPressed ? 1f : btn.opacity", self.overlay)
-        self.assertIn("fillPaint.setAlpha(fillAlpha)", self.overlay)
+        self.assertIn("mOverlayAlpha * btn.opacity, btn.isPressed", self.overlay)
+        self.assertIn("mOverlayAlpha * mJoyOpacity", self.overlay)
+        self.assertIn("bp.enabled ? bp.opacity : .18f", self.editor)
     def test_joystick_home_and_camera(self):
         self.assertIn("mFloatingJoystick && onMovementSide", self.overlay)
         self.assertIn("mJoyBaseX = mJoyHomeX; mJoyBaseY = mJoyHomeY;", self.overlay)
