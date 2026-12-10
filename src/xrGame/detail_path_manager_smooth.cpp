@@ -402,20 +402,22 @@ bool CDetailPathManager::compute_path(STrajectoryPoint& _start, STrajectoryPoint
     xr_vector<STravelParamsIndex>::const_iterator E = start_params.end();
     for (; I != E; ++I)
     {
-        EDirectionType direction_type = eDirectionTypePP;
+        EDirectionType start_direction_type = eDirectionTypePP;
         start = _start;
         (STravelParams&)start = (*I);
         real_straight_line_index = straight_line_index;
         if (is_negative(start.linear_velocity))
         {
             real_straight_line_index = straight_line_index_negative;
-            direction_type = EDirectionType(direction_type | eDirectionTypeFN);
+            start_direction_type = EDirectionType(start_direction_type | eDirectionTypeFN);
             start.direction.mul(-1.f);
         }
         xr_vector<STravelParamsIndex>::const_iterator i = dest_params.begin();
         xr_vector<STravelParamsIndex>::const_iterator e = dest_params.end();
         for (; i != e; ++i)
         {
+            // Each candidate must start with the source sign, not inherit the previous destination sign.
+            EDirectionType direction_type = start_direction_type;
             dest = _dest;
             (STravelParams&)dest = (*i);
 
@@ -685,8 +687,7 @@ IC bool CDetailPathManager::better_key_point(
 void CDetailPathManager::build_path_via_key_points(STrajectoryPoint& start, STrajectoryPoint& dest,
     xr_vector<STravelParamsIndex>& finish_params, const u32 straight_line_index, const u32 straight_line_index_negative)
 {
-    STrajectoryPoint s, d, p;
-    s = start;
+    STrajectoryPoint s = start, d = dest;
     xr_vector<STravelPoint>::const_iterator I = m_key_points.begin(), B = I;
     xr_vector<STravelPoint>::const_iterator E = m_key_points.end();
     for (B != E ? ++I : I; I != E; ++I)
@@ -716,14 +717,22 @@ void CDetailPathManager::build_path_via_key_points(STrajectoryPoint& start, STra
             break;
 
         s = d;
-        VERIFY(m_path.size() > 1);
+        if (m_path.size() <= 1)
+        {
+            m_path.clear();
+            return;
+        }
         s.direction.sub(ai().level_graph().v2d(m_path[m_path.size() - 1].position),
             ai().level_graph().v2d(m_path[m_path.size() - 2].position));
 
         while (fis_zero(s.direction.magnitude()))
         {
             m_path.pop_back();
-            VERIFY(m_path.size() > 1);
+            if (m_path.size() <= 1)
+            {
+                m_path.clear();
+                return;
+            }
             s.direction.sub(ai().level_graph().v2d(m_path[m_path.size() - 1].position),
                 ai().level_graph().v2d(m_path[m_path.size() - 2].position));
         }
@@ -732,7 +741,6 @@ void CDetailPathManager::build_path_via_key_points(STrajectoryPoint& start, STra
         s.direction.normalize();
         m_path.pop_back();
 
-        d = p;
         if (!m_path.empty())
         {
             if (is_negative(velocity(m_path.back().velocity).linear_velocity))
@@ -750,6 +758,8 @@ void CDetailPathManager::build_path_via_key_points(STrajectoryPoint& start, STra
         return;
     }
 
+    if (m_path.empty())
+        return;
     add_patrol_point();
     ai().level_graph().assign_y_values(m_path);
     m_failed = false;
@@ -772,39 +782,8 @@ void CDetailPathManager::postprocess_key_points(const xr_vector<u32>& level_path
         STravelPoint key_point1 =
             compute_better_key_point(m_key_points[i + 1], m_key_points[i], m_key_points[i - 1], true);
 
-        // XXX: check out what is this
-        {
-            u32 vertex_id = ai().level_graph().check_position_in_direction(
-                m_key_points[i - 1].vertex_id, m_key_points[i - 1].position, key_point0.position);
-            if (!ai().level_graph().valid_vertex_id(vertex_id))
-            {
-                vertex_id = vertex_id;
-            }
-        }
-        {
-            u32 vertex_id = ai().level_graph().check_position_in_direction(
-                m_key_points[i - 1].vertex_id, m_key_points[i - 1].position, key_point1.position);
-            if (!ai().level_graph().valid_vertex_id(vertex_id))
-            {
-                vertex_id = vertex_id;
-            }
-        }
-        {
-            u32 vertex_id = ai().level_graph().check_position_in_direction(
-                key_point0.vertex_id, key_point0.position, m_key_points[i + 1].position);
-            if (!ai().level_graph().valid_vertex_id(vertex_id))
-            {
-                vertex_id = vertex_id;
-            }
-        }
-        {
-            u32 vertex_id = ai().level_graph().check_position_in_direction(
-                key_point1.vertex_id, key_point1.position, m_key_points[i + 1].position);
-            if (!ai().level_graph().valid_vertex_id(vertex_id))
-            {
-                vertex_id = vertex_id;
-            }
-        }
+        // Candidate selection already evaluates both routes; the old four
+        // standalone graph probes discarded their results.
         if (better_key_point(m_key_points[i - 1], m_key_points[i + 1], key_point0, key_point1))
             m_key_points[i] = key_point0;
         else
