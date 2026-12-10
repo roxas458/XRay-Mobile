@@ -35,14 +35,21 @@ void HUD_SOUND_ITEM::LoadSound(LPCSTR section, LPCSTR line, ref_sound& snd, int 
 {
     ZoneScoped;
 
+    if (volume) *volume = 1.f;
+    if (delay) *delay = 0.f;
+    if (!pSettings->line_exist(section, line)) return;
     LPCSTR str = pSettings->r_string(section, line);
-    string256 buf_str;
-
+    string256 buf_str{};
+    if (!str || !*str) return;
     int count = _GetItemCount(str);
-    R_ASSERT(count);
+    if (count <= 0) return;
 
     _GetItem(str, 0, buf_str);
-    snd.create(buf_str, st_Effect, type);
+    if (!*buf_str || !snd.create(buf_str, st_Effect, type))
+    {
+        Msg("! HUD sound unavailable [%s/%s]: %s", section, line, buf_str);
+        return;
+    }
 
     if (volume != nullptr)
     {
@@ -94,6 +101,7 @@ void HUD_SOUND_ITEM::PlaySound(
     //Alundaio: Sanity, don't allow PlaySound of index greater then the size, just play last index
     const size_t selected = index == u8(-1) ? Random.randI(hud_snd.sounds.size()) :
         std::min<size_t>(index, hud_snd.sounds.size() - 1);
+    if (!hud_snd.sounds[selected].snd._handle()) return;
     hud_snd.m_activeSnd = &hud_snd.sounds[selected];
 
     //if (hud_snd.m_b_exclusive)
@@ -113,7 +121,7 @@ void HUD_SOUND_ITEM::PlaySound(
 void HUD_SOUND_ITEM::StopSound(HUD_SOUND_ITEM& hud_snd)
 {
     for (auto& sound : hud_snd.sounds)
-        sound.snd.stop();
+        if (sound.snd._handle()) sound.snd.stop();
 
     hud_snd.m_activeSnd = nullptr;
 }
