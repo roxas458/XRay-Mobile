@@ -809,7 +809,7 @@ public class LauncherActivity extends AppCompatActivity {
             }
         } else {
             content.append("=== [Engine Log] ===\n");
-            content.append("No OpenXRay_*.log found: the engine never got far enough to create its log.\n\n");
+            content.append("Native engine log not found in known log folders. See logcat and frame trace for runtime evidence.\n\n");
         }
 
         // fsgame.ltx decides which .db archives get mounted - dump it verbatim.
