@@ -1,5 +1,15 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.6.2 — Original Assets & Animation Compatibility
+
+- Prefer exact widescreen HUD motion aliases, then use the same original alias without the aspect suffix. Use one resolver for playback and existence checks.
+- Recognize cyclic and short animations by motion definition rather than arbitrary duration; compute simulated duration using the configured motion speed. Clear stale motion definitions and validate animation timing.
+- Diagnose empty/malformed animation aliases, missing motion definitions and invalid speed values without manufacturing replacement animations. Required playback still reports missing aliases.
+- Guard unavailable HUD sound handles and malformed optional sound entries while retaining sound-variant indices.
+- Skip absent optional model prefetch entries and overlong names; required model loading remains strict.
+- Reject invalid UI atlas entries and initialize texture lookup results. Preserve original atlas priority.
+- Add source regressions. Native Android compilation and campaign/device testing remain pending; missing original resources are not recreated. Manual-only build; publication disabled.
+
 ## 1.0.1-rc.6.1 — Original Game Mechanics & Script Compatibility
 
 - Validate Lua callback names, handle UTF-8 BOMs and restore stack depth on failed namespace lookup; use raw named field lookup instead of traversing mixed-key tables.
