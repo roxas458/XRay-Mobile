@@ -6,6 +6,7 @@ on:
       - build/1.0.1-rc9.8
     paths:
       - '.github/workflows/android-rc98-validation.yml'
+      - 'scripts/test_mobile_frame_pacing.py'
 
 permissions:
   contents: read
