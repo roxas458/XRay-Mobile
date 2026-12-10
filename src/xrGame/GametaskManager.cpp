@@ -146,6 +146,11 @@ CGameTask* CGameTaskManager::GiveGameTaskToActor(CGameTask* t, u32 timeToComplet
 
 void CGameTaskManager::SetTaskState(CGameTask* task, ETaskState state, TASK_OBJECTIVE_ID objective_id /*= ROOT_TASK_OBJECTIVE*/)
 {
+    if (!task || objective_id >= task->GetObjectivesCount())
+    {
+        Msg("! Invalid task/objective state request: %u", unsigned(objective_id));
+        return;
+    }
     m_flags.set(eChanged, TRUE);
 
     ETaskType type = eTaskTypeStoryline;
@@ -157,11 +162,11 @@ void CGameTaskManager::SetTaskState(CGameTask* task, ETaskState state, TASK_OBJE
     const bool isRoot      = objective_id == ROOT_TASK_OBJECTIVE;
     const bool isActiveObj = task->ActiveObjectiveIdx() == objective_id;
 
-    if ((isRoot || !task->HasObjectiveInProgress()) && ActiveTask() == task)
+    if ((isRoot || !task->HasObjectiveInProgress()) && ActiveTask(type) == task)
     {
         g_active_task_id[type] = "";
     }
-    else if (!isRoot && isActiveObj && objective_id != task->GetObjectivesCount(true))
+    else if (!isRoot && isActiveObj && state == eTaskStateCompleted && objective_id < task->GetObjectivesCount(true))
     { // not last objective
         task->SetActiveObjective(objective_id + 1);
     }
