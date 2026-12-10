@@ -43,6 +43,7 @@ jobs:
       - name: Test release metadata extraction
         run: python3 -m unittest discover -s scripts -p test_mobile_release_metadata.py -v
       - name: Validate submodules
+        id: submodule_validation
         run: |
           git submodule status --recursive
           if git submodule status --recursive | grep -Eq '^[-+U]'; then
@@ -50,109 +51,158 @@ jobs:
             exit 1
           fi
       - name: Test APK verification script
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 -m unittest discover -s scripts -p test_verify_mobile_apk.py -v
       - name: Test release packaging policy
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 -m unittest discover -s scripts -p test_verify_trilogy_release.py -v
       - name: Test runtime preflight
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: bash scripts/test_mobile_runtime.sh
       - name: Test rendering policy
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: bash scripts/test_mobile_rendering.sh
       - name: Test touch controls
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: bash scripts/test_mobile_touch.sh
       - name: Test Call of Pripyat data layout
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: bash scripts/test_mobile_cop.sh
       - name: Test Clear Sky data and compatibility
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: bash scripts/test_mobile_cs.sh
       - name: Test Shadow of Chernobyl data and compatibility
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: bash scripts/test_mobile_soc.sh
       - name: Test mobile interface policy
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: bash scripts/test_mobile_ui.sh
       - name: Test mobile performance policy
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: bash scripts/test_mobile_performance.sh
       - name: Test native save header policy
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: bash scripts/test_mobile_save_header.sh
       - name: Test native Lua loading policy
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: bash scripts/test_mobile_lua.sh
       - name: Test mobile mod layout
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: bash scripts/test_mobile_mods.sh
       - name: Test mobile lifecycle policy
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: bash scripts/test_mobile_lifecycle.sh
       - name: Test native script exporter policy
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: bash scripts/test_mobile_export.sh
       - name: Test object factory startup ordering
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_object_factory.py
       - name: Test texture startup source policy
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_rendering_startup.py
       - name: Test world startup source policy
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_world_startup.py
       - name: Test Zone launcher resource structure
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_zone_launcher.py
       - name: Test customizable HUD source policy
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_touch_workshop.py
       - name: Test stability audit source policy
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_stability_audit.py
       - name: Test targeted engine warning cleanup
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_warning_cleanup.py
       - name: Test frame pacing and diagnostic throttling
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_frame_pacing.py
       - name: Test runtime compatibility and log export
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_runtime_compatibility.py
       - name: Test gameplay compatibility policies
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_gameplay_compatibility.py
       - name: Test original mechanics and script compatibility
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_original_mechanics.py
       - name: Test original assets and animation compatibility
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_original_assets.py
       - name: Test memory and streaming policies
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_memory_streaming.py
       - name: Test inventory and native UI compatibility
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_native_ui.py
       - name: Test rendering sampler compatibility
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_visual_fidelity.py
       - name: Test weather and atmosphere source policies
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_atmosphere.py
       - name: Test offline A-Life navigation policies
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_alife_navigation.py
       - name: Test physics and animation source policies
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_physics_animation.py
       - name: Test audio streaming and OpenAL source policies
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_audio.py
       - name: Test low-end device source policies
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_low_end.py
       - name: Test opt-in optimization and reduced DXT decoding
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_extreme_optimization.py
       - name: Test detail uniform batching source policies
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_cpu_gpu.py
       - name: Test shader binary cache source policies
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_shader_cache.py
       - name: Test world streaming and archive memory policies
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_world_streaming.py
       - name: Test final performance and stability source policies
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_final_stability.py
       - name: Test FPS counter launcher and native wiring
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_fps_counter.py
       - name: Test prebuild stability audit
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_prebuild_audit.py
       - name: Test modern touch HUD source policies
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_touch_redesign.py
       - name: Test contextual mobile input policies
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_contextual_input.py
       - name: Test optional native mobile experience
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_native_experience.py
       - name: Test inventory and PDA touch gestures
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: python3 scripts/test_mobile_dialog_gestures.py
       - name: Test native mobile typography policy
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: |
           python3 scripts/test_mobile_typography.py
           g++ -std=c++17 -Wall -Wextra -Werror -I. scripts/tests/MobileTypographyPolicyTest.cpp -o /tmp/xray-mobile-typography-test
           /tmp/xray-mobile-typography-test
       - name: Test responsive mobile layout policy
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: |
           python3 scripts/test_mobile_responsive.py
           mkdir -p /tmp/xray-responsive-tests
           javac -d /tmp/xray-responsive-tests android/app/src/main/java/org/openxray/MobileUiPolicy.java android/app/src/main/java/org/openxray/MobileResponsivePolicy.java scripts/tests/MobileResponsivePolicyTest.java
           java -cp /tmp/xray-responsive-tests org.openxray.MobileResponsivePolicyTest
       - name: Test direct mobile touch policy
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: |
           python3 scripts/test_mobile_direct_touch.py
           mkdir -p /tmp/xray-direct-touch-tests
@@ -161,42 +211,50 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror -I. scripts/tests/MobileDirectTouchTest.cpp -o /tmp/xray-mobile-direct-touch-test
           /tmp/xray-mobile-direct-touch-test
       - name: Test mobile interface polish
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: |
           python3 scripts/test_mobile_interface_polish.py
           mkdir -p /tmp/xray-interface-polish-tests
           javac -d /tmp/xray-interface-polish-tests android/app/src/main/java/org/openxray/TouchMath.java android/app/src/main/java/org/openxray/DirectTouchPolishPolicy.java scripts/tests/DirectTouchPolishPolicyTest.java
           java -cp /tmp/xray-interface-polish-tests org.openxray.DirectTouchPolishPolicyTest
       - name: Test engine frame metrics
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I. scripts/tests/MobileFrameMetricsTest.cpp -o /tmp/xray-frame-metrics-test
           /tmp/xray-frame-metrics-test
           python3 scripts/test_mobile_rc9.py
       - name: Test task scheduling policy
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: |
           g++ -std=c++17 -pthread -Wall -Wextra -Werror -I. scripts/tests/TaskSchedulingPolicyTest.cpp -o /tmp/xray-task-scheduling-test
           timeout 30s /tmp/xray-task-scheduling-test
           python3 scripts/test_mobile_rc91.py
       - name: Test GPU capability and buffer policy
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I. scripts/tests/MobileGpuPolicyTest.cpp -o /tmp/xray-gpu-policy-test
           /tmp/xray-gpu-policy-test
           python3 scripts/test_mobile_rc92.py
       - name: Test resource memory policy
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I. scripts/tests/MobileResourcePolicyTest.cpp -o /tmp/xray-resource-policy-test
           /tmp/xray-resource-policy-test
           python3 scripts/test_mobile_rc93.py
       - name: Test A-Life and Lua policy
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I. scripts/tests/MobileAlifeLuaPolicyTest.cpp -o /tmp/xray-alife-lua-test
           /tmp/xray-alife-lua-test
           python3 scripts/test_mobile_rc94.py
       - name: Test physics timing policy
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I. scripts/tests/MobilePhysicsPolicyTest.cpp -o /tmp/xray-physics-policy-test
           /tmp/xray-physics-policy-test
           python3 scripts/test_mobile_rc95.py
       - name: Test save transaction and structure
+        if: ${{ !cancelled() && steps.submodule_validation.outcome == 'success' }}
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I. scripts/tests/MobileSaveTransactionTest.cpp -o /tmp/xray-save-transaction-test
           /tmp/xray-save-transaction-test
