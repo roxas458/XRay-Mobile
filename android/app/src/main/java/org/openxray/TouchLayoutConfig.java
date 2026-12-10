@@ -124,13 +124,21 @@ public class TouchLayoutConfig {
         ld.buttons.put("qsave", new ButtonPos("qsave", 0.85f, topY, smallRadius));
         ld.buttons.put("qload", new ButtonPos("qload", 0.95f, topY, smallRadius));
 
+        ld.buttons.put("zoom_in", new ButtonPos("zoom_in", .73f, .29f, .047f));
+        ld.buttons.put("zoom_out", new ButtonPos("zoom_out", .82f, .29f, .047f));
+        ld.buttons.put("map", new ButtonPos("map", .48f, .22f, .047f));
+        ld.buttons.put("contacts", new ButtonPos("contacts", .57f, .22f, .047f));
+        ld.buttons.put("night", new ButtonPos("night", .66f, .22f, .047f));
+        ld.buttons.put("menu_scroll_up", new ButtonPos("menu_scroll_up", .95f, .32f, .055f));
+        ld.buttons.put("menu_scroll_down", new ButtonPos("menu_scroll_down", .95f, .48f, .055f));
+        ld.buttons.put("menu_accept", new ButtonPos("menu_accept", .80f, .90f, .065f));
         ld.buttons.put("menu_back", new ButtonPos("menu_back", .10f, .90f, .075f));
         ld.buttons.put("menu_inv", new ButtonPos("menu_inv", .30f, .90f, .075f));
         ld.buttons.put("menu_pda", new ButtonPos("menu_pda", .50f, .90f, .075f));
         ld.buttons.put("menu_alt", new ButtonPos("menu_alt", .70f, .90f, .075f));
         ld.buttons.put("menu_select", new ButtonPos("menu_select", .90f, .90f, .075f));
         // Keep advanced actions available in the editor without crowding the default HUD.
-        for (String id : new String[]{"lmb_left", "q", "e", "ammo", "gl", "shift", "qsave", "qload"})
+        for (String id : new String[]{"lmb_left", "q", "e", "ammo", "gl", "shift", "qsave", "qload", "map", "contacts", "night", "menu_accept"})
             ld.buttons.get(id).enabled = false;
         return ld;
     }
