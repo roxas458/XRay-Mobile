@@ -6,6 +6,11 @@
 #include "Include/xrRender/Kinematics.h"
 #include "xrEngine/profiler.h"
 #include "MainMenu.h"
+#if defined(XR_PLATFORM_ANDROID)
+#include <SDL_system.h>
+#include <jni.h>
+#include "UIGameCustom.h"
+#endif
 #include "xrUICore/Cursor/UICursor.h"
 #include "game_base_space.h"
 #include "Level.h"
@@ -488,9 +493,42 @@ void CGamePersistent::update_game_intro()
 extern CUISequencer* g_tutorial;
 extern CUISequencer* g_tutorial2;
 
+#if defined(XR_PLATFORM_ANDROID)
+namespace
+{
+void PublishMobileMenuMode(bool menu)
+{
+    static int last_mode = -1;
+    if (last_mode == int(menu)) return;
+    auto* env = static_cast<JNIEnv*>(SDL_AndroidGetJNIEnv());
+    if (!env || env->ExceptionCheck()) return;
+    auto activity = static_cast<jobject>(SDL_AndroidGetActivity());
+    if (!activity) return;
+    jclass cls = env->GetObjectClass(activity);
+    jmethodID method = cls ? env->GetMethodID(cls, "onNativeMenuModeChanged", "(Z)V") : nullptr;
+    if (method) env->CallVoidMethod(activity, method, jboolean(menu));
+    if (env->ExceptionCheck())
+        env->ExceptionClear();
+    else if (method)
+        last_mode = int(menu);
+    if (cls) env->DeleteLocalRef(cls);
+    env->DeleteLocalRef(activity);
+}
+}
+#endif
+
 void CGamePersistent::OnFrame()
 {
     ZoneScoped;
+#if defined(XR_PLATFORM_ANDROID)
+    if (!GEnv.isDedicatedServer)
+    {
+        auto* game_ui = g_pGameLevel && g_pGameLevel->bReady ? CurrentGameUI() : nullptr;
+        PublishMobileMenuMode(!g_pGameLevel || !g_pGameLevel->bReady ||
+            (m_pMainMenu && m_pMainMenu->IsActive()) ||
+            (game_ui && game_ui->TopInputReceiver()));
+    }
+#endif
 
     // Lua bridge for ui_load_dialog/ui_save_dialog: direct Lua->C++ calls
     // (console, device) silently no-op on Android, so the dialogs stash the
