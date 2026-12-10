@@ -1,5 +1,13 @@
 # XRay-Mobile changelog
 
+## 1.0.1-rc.6 — Gameplay Compatibility & Functional Completeness
+
+- Correct binocular zoom direction, optional vision configuration, spawn status, vision lifetime and UI checks; allow the original optical overlay when optional vision is disabled. Guard invalid zoom range.
+- Remove invalid binocular UI objects and free resources on object removal.
+- Safely stop absent optional HUD sounds and bound sound selection indices.
+- Add customizable optical zoom controls, optional map/contact/night vision shortcuts and menu scroll/accept controls. Preserve existing layout profiles and user bindings; report occupied binding slots.
+- Register 11 source regression checks. Full trilogy gameplay, original assets, all quest mechanics, measured frame rate and Android build remain unverified. Keep manual build and publication disabled.
+
 ## 1.0.1-rc.5.6 — Runtime Compatibility & Engine Polish
 
 - Handle real single-tile SoC UI atlas entries without attempting to load nonexistent three-segment assets. Guard zero-area UI geometry and missing default texture names.
