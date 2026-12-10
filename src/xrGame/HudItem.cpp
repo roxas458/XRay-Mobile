@@ -304,6 +304,7 @@ u32 CHudItem::PlayHUDMotion(const shared_str& M, const shared_str& M2, BOOL bMix
 u32 CHudItem::PlayHUDMotion_noCB(const shared_str& motion_name, BOOL bMixIn)
 {
     m_current_motion = motion_name;
+    m_current_motion_def = nullptr;
 
     if (bDebug && item().m_pInventory)
     {
@@ -317,7 +318,7 @@ u32 CHudItem::PlayHUDMotion_noCB(const shared_str& motion_name, BOOL bMixIn)
     else
     {
         m_started_rnd_anim_idx = 0;
-        return g_player_hud->motion_length(motion_name, HudSection(), m_current_motion_def);
+        return g_player_hud ? g_player_hud->motion_length(motion_name, HudSection(), m_current_motion_def) : 0;
     }
 }
 
@@ -386,18 +387,19 @@ bool CHudItem::isHUDAnimationExist(pcstr anim_name, bool silent) const
 {
     if (const auto* data = HudItemData()) // First person
     {
-        string256 anim_name_r;
         const bool is_16x9 = UI().is_widescreen();
         const u16 attach_place_idx = data->m_attach_place_idx;
-        xr_sprintf(anim_name_r, "%s%s", anim_name, (attach_place_idx == 1 && is_16x9) ? "_16x9" : "");
-        if (data->m_hand_motions.find_motion(anim_name_r))
+        if (data->m_hand_motions.resolve_motion(anim_name, attach_place_idx == 1 && is_16x9))
             return true;
     }
     else if (HudSection().c_str()) // Third person
     {
-        const CMotionDef* temp_motion_def;
-        if (g_player_hud->motion_length(anim_name, HudSection(), temp_motion_def) > 100)
-            return true;
+        const CMotionDef* temp_motion_def = nullptr;
+        if (g_player_hud)
+        {
+            g_player_hud->motion_length(anim_name, HudSection(), temp_motion_def);
+            if (temp_motion_def) return true; // cyclic motions also exist
+        }
     }
     else
         return false; // No hud section, no warning
