@@ -26,8 +26,14 @@ class VisualFidelitySourceTests(unittest.TestCase):
     def test_anisotropy_respects_hardware_limits(self):
         block = STATE.split("case D3DSAMP_MAXANISOTROPY:", 1)[1].split("case XRDX11SAMP_COMPARISONFILTER:", 1)[0]
         self.assertIn("GL_MAX_TEXTURE_MAX_ANISOTROPY", block)
-        self.assertIn("requested < 1.0f", block)
-        self.assertIn("requested > maxAnisotropy", block)
+        # RC9.2 centralizes anisotropy bounds in a host-tested GPU policy.
+        self.assertIn("if (HW.HasMobileCaps())", block)
+        self.assertIn("maxAnisotropy = HW.MobileMaxAnisotropy;", block)
+        self.assertIn("MobileGpuPolicy::Anisotropy(static_cast<GLfloat>(value), maxAnisotropy)", block)
+        policy = (ROOT / "src/Layers/xrRenderGL/MobileGpuPolicy.h").read_text(encoding="utf-8")
+        self.assertIn("!std::isfinite(maximum) || maximum < 1.f", policy)
+        self.assertIn("!std::isfinite(requested)", policy)
+        self.assertIn("std::max(1.f, std::min(requested, maximum))", policy)
         self.assertIn("GL_TEXTURE_MAX_ANISOTROPY, requested", block)
 
 if __name__ == "__main__":
