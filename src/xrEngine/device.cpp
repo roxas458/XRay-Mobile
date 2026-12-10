@@ -497,18 +497,20 @@ void level_changed(IGame_Level* lvl)
         lvl, (unsigned long long)(fr + kVerboseFrames));
 }
 // Summarize actual gameplay work every five seconds; never log every frame.
-void sample_frame(u64 now, u64 update, u64 render, u64 wait, u64 total)
+void sample_frame(u64 now, u64 update, u64 render, u64 wait, u64 total, bool eligible)
 {
     static u64 since = 0, count = 0, sum = 0, peak = 0, slow = 0;
     static u64 max_update = 0, max_render = 0, max_wait = 0, last = 0;
     static MobileFrameMetrics::Histogram work, cadence;
-    if (last && (now < last || now - last > 2000)) {
+    static MobileFrameMetrics::CadenceRate rate;
+    if (!eligible || (last && (now < last || now - last > 2000))) {
         since = count = sum = peak = slow = max_update = max_render = max_wait = 0;
-        work.reset(); cadence.reset(); last = 0;
+        work.reset(); cadence.reset(); rate.reset(); last = 0;
     }
+    if (!eligible) return;
     if (!since) since = now;
     work.add(total);
-    if (last) cadence.add(now - last);
+    if (last) { cadence.add(now - last); rate.add(now - last); }
     last = now;
     ++count;
     sum += total;
@@ -518,16 +520,17 @@ void sample_frame(u64 now, u64 update, u64 render, u64 wait, u64 total)
     max_render = std::max(max_render, render);
     max_wait = std::max(max_wait, wait);
     if (now - since < 5000) return;
-    char line[384];
+    char line[512];
     snprintf(line, sizeof(line),
-        "[perf] frames=%llu work_avg=%.2fms max=%llums >=40ms=%llu update_max=%llums render_max=%llums wait_max=%llums work_p95_ms_capped=%u work_p99_ms_capped=%u cadence_p95_ms_capped=%u",
+        "[perf] frames=%llu work_avg=%.2fms max=%llums >=40ms=%llu update_max=%llums render_max=%llums wait_max=%llums work_p95_ms_capped=%u work_p99_ms_capped=%u cadence_p95_ms_capped=%u measured_fps=%.2f cadence_intervals=%llu cadence_elapsed_ms=%llu",
         (unsigned long long)count, (double)sum / count, (unsigned long long)peak,
         (unsigned long long)slow, (unsigned long long)max_update,
-        (unsigned long long)max_render, (unsigned long long)max_wait, work.percentile(95), work.percentile(99), cadence.percentile(95));
+        (unsigned long long)max_render, (unsigned long long)max_wait, work.percentile(95), work.percentile(99), cadence.percentile(95), rate.fps(),
+        (unsigned long long)rate.intervals, (unsigned long long)rate.elapsedMs);
     __android_log_write(ANDROID_LOG_INFO, TAG, line);
     emit_to_file(line, true);
     since = now; count = sum = peak = slow = max_update = max_render = max_wait = 0;
-    work.reset(); cadence.reset();
+    work.reset(); cadence.reset(); rate.reset();
 }
 } // namespace ft
 #endif // Android
@@ -864,10 +867,10 @@ void CRenderDevice::ProcessFrame()
 
 #if defined(XR_PLATFORM_ANDROID) && !defined(_EDITOR)
     const u64 frameWorkEnd = TimerGlobal.GetElapsed_ms();
-    if (g_pGameLevel && b_is_Active && !Paused() && !dwPrecacheFrame)
-        ft::sample_frame(frameWorkEnd, frameUpdateEnd - frameStartTime,
-            frameRenderEnd - frameUpdateEnd, frameWorkEnd - frameRenderEnd,
-            frameWorkEnd - frameStartTime);
+    ft::sample_frame(frameWorkEnd, frameUpdateEnd - frameStartTime,
+        frameRenderEnd - frameUpdateEnd, frameWorkEnd - frameRenderEnd,
+        frameWorkEnd - frameStartTime,
+        g_pGameLevel && b_is_Active && !Paused() && !dwPrecacheFrame);
     ft::note("TaskScheduler->Wait: end");
     ft::vlog("[ft] frame %llu | frame complete (t=%llums) -- all phases OK",
         (unsigned long long)ft_frame, (unsigned long long)(TimerGlobal.GetElapsed_ms() - frameStartTime));
