@@ -21,15 +21,18 @@ CInput* pInput = nullptr;
 namespace {
 std::atomic<Uint32> mobileTouchGeneration{1};
 std::atomic<bool> mobileTouchAccepting{true};
+// Engine-thread only: cancel only a gesture actually dispatched to a receiver.
+int activeMobileTouchContext = 0;
 void InvalidateMobileTouch(IInputReceiver* receiver)
 {
     mobileTouchGeneration.fetch_add(1, std::memory_order_acq_rel);
     SDL_FilterEvents([](void*,SDL_Event* e)->int {
         return !(e->type == SDL_MOUSEMOTION && MobileDirectTouch::IsTagged(e->motion.which));
     },nullptr);
-    if(receiver)
-        for(int context=1;context<=4;++context)
-            receiver->IR_OnMobileDirectTouch(context,MobileDirectTouch::Cancel,0.f,0.f);
+    const int context = activeMobileTouchContext;
+    activeMobileTouchContext = 0;
+    if (receiver && context)
+        receiver->IR_OnMobileDirectTouch(context, MobileDirectTouch::Cancel, 0.f, 0.f);
 }
 }
 // SDL's thread-safe event queue preserves touch coordinates and action order.
@@ -261,6 +264,9 @@ void CInput::MouseUpdate()
                     // Do not leak synthetic holds into ordinary gameplay or hardware input.
                     const bool previous = mouseState[0];
                     mouseState[0] = previous || MobileDirectTouch::Held(action);
+                    if (action == MobileDirectTouch::Begin) activeMobileTouchContext = context;
+                    if (action == MobileDirectTouch::Cancel || action == MobileDirectTouch::Release ||
+                        action == MobileDirectTouch::Tap) activeMobileTouchContext = 0;
                     ir->IR_OnMobileDirectTouch(context, action, x, y);
                     mouseState[0] = previous;
                 }
