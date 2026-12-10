@@ -235,7 +235,8 @@ void CDialogHolder::OnFrame()
     UpdateCursorVisibility();
 
     CUIDialogWnd* wnd = TopInputReceiver();
-    if (wnd && wnd->IsEnabled())
+    const bool top_updated = wnd && wnd->IsEnabled();
+    if (top_updated)
     {
         wnd->Update();
     }
@@ -243,7 +244,7 @@ void CDialogHolder::OnFrame()
     {
         xr_vector<dlgItem>::iterator it = m_dialogsToRender.begin();
         for (; it != m_dialogsToRender.end(); ++it)
-            if ((*it).enabled && (*it).wnd->IsEnabled())
+            if ((*it).enabled && (*it).wnd->IsEnabled() && (!top_updated || (*it).wnd != wnd))
                 (*it).wnd->Update();
     }
 
