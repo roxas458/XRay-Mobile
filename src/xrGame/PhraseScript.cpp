@@ -192,7 +192,6 @@ void CDialogScriptHelper::Action(
         catch (...)
         {
             Msg("! Dialog action failed: [%s] in [%s/%s]", Actions()[i].c_str(), dialog_id, phrase_id);
-            throw;
         }
     }
 }
