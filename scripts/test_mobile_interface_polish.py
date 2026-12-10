@@ -29,6 +29,16 @@ class InterfacePolishTests(unittest.TestCase):
         self.assertIn("drawDirectFeedback(canvas);", cpp)
         self.assertIn("mDirectListScroll.reset();\n        clearDirectFeedback();", cpp)
         self.assertIn("if (!queued) sendDirect(DirectTouchPolicy.CANCEL", cpp)
+    def test_lost_pointer_recovery(self):
+        src = read("android/app/src/main/java/org/openxray/TouchOverlayView.java")
+        policy = src.split("private boolean hasLostPointer(MotionEvent event)", 1)[1].split("@Override", 1)[0]
+        for pointer in ("mJoyPointerId", "mLookPointerId", "mSecondDialogPointerId", "mModePointerId", "button.pointerId"):
+            self.assertIn("event.findPointerIndex(" + pointer + ") < 0", policy)
+        move = src.split("case MotionEvent.ACTION_MOVE:", 1)[1]
+        self.assertRegex(move, r"if \(hasLostPointer\(event\)\)\s*\{\s*releaseAllInputs\(\);\s*return true;")
+    def test_failed_multitouch_dispatch(self):
+        src = read("android/app/src/main/java/org/openxray/TouchOverlayView.java")
+        self.assertRegex(src, r"if \(!sendDirect\(ticks > 0 \? DirectTouchPolicy.WHEEL_UP : DirectTouchPolicy.WHEEL_DOWN, cx, cy\)\)\s*\{\s*releaseAllInputs\(\);\s*return true;")
     def test_metadata(self):
         version = re.search(r"\bversionCode\s+(\d+)", read("android/app/build.gradle"))
         self.assertIsNotNone(version)
